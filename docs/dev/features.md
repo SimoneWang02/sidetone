@@ -433,7 +433,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
     `%LOCALAPPDATA%\sidetone\characters`, named by the drawing's own version.
   - The hub sends each row's sheet (`sprite`, "" while it is drawn) and the layout
     (`sprite_layout`) with the state. The overlay (`Sprite`) only crops a cell: the bubble's
-    session's moment (listening if you are talking to it, speaking, else its state), the time
+    session's moment (listening if you are talking to it and while your words are worked out,
+    working once they are sent, speaking, else its state; before 2026-11-29 it fell back to "done"
+    between letting go of the key and the prompt reaching Claude, the author: "there's like a gap
+    when they're not working, they're in the done status"), the time
     since that moment began, and while it speaks the loudness of its voice for the row.  It
     does not jump when the moment or the session changes: it did at first (rising from below
     the edge, then 4 of its pixels up and down in a third of a second), and the author,

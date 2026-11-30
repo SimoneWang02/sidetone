@@ -4048,10 +4048,12 @@ namespace ClaudeSpeaks
             UpdateSprite();
         }
 
-        // What a session's character acts now: listening while you talk to it, speaking, else its state.
+        // What a session's character acts now: listening while you talk to it and until your words
+        // go out, working once they have (its prompt has not reached Claude yet), speaking, else its state.
         string Moment(Row r)
         {
-            if (r.TalkKind != null && talkState == "listening") return "listen";
+            if (r.TalkKind != null && (talkState == "listening" || talkState == "transcribing" || talkState == "ready")) return "listen";
+            if (r.TalkKind != null && talkState == "sent") return "working";
             if (r.Speaking) return "speaking";
             return r.State == "needs_you" ? "needs" : r.State == "done" || r.State == "failed" || r.State == "working" ? r.State : "idle";
         }
