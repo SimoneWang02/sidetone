@@ -619,6 +619,17 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       **Last, on the author's word** (2026-11-19: "I would do the doc at the end of
       everything so you know there's more features to document and it's like the final
       completion of the product"). Not to be offered as the next thing before then.
+- [ ] Graphics card or processor, in the documentation (the author, by voice, 2026-11-30: "I
+      was playing video games and I was also using Sidetone but I had an issue where the
+      game was lagging at like FPS drops so we have to better document this"). By default
+      (`whisper_device` and `voice_device` both "auto") push-to-talk runs `large-v3-turbo`
+      and the voice runs Kokoro on an NVIDIA card when there is one, so both share it with
+      a game; setting both to "cpu" moves them off it (slower: speeds in
+      `docs/dev/facts.md`). Not yet measured which part caused the drops (Whisper, Kokoro,
+      or the overlay's glass and motion, which Windows draws on the card): measure FPS in a
+      game with each one moved off before writing it down. The page says what runs where,
+      what each choice costs, and what to set while gaming. Maybe a setting or a word in
+      `sidetone status` follows from it; to ask then.
 - [ ] A demo video with sound and screenshots for the README, plus a measured comparison with
       tools that only speak after the reply has ended.
 - [ ] Practice speaking (the author, by voice, 2026-11-20: "put at the end of the to-do list
