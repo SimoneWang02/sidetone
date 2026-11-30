@@ -3890,8 +3890,6 @@ namespace ClaudeSpeaks
                 metricsCard.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             // The same room above the card as below it (10 px), whichever of the two is the
             // panel's edge and whichever the dividing line; more when the history follows.
-            bool linesFollow = historyLines.Children.Count > 0;
-            metricsCard.Margin = Low ? new Thickness(-3, -1, -3, linesFollow ? 6 : 1) : new Thickness(-3, 2, -3, linesFollow ? 6 : -3);
             historyBox.Visibility = showMetrics || historyLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             mutedIcon.Visibility = muted && mutedCardIcon ? Visibility.Visible : Visibility.Collapsed;
             if (muted && mutedLine && asked && !hasBanner)  // with the details, and not twice while "Voice off" is up
@@ -3908,6 +3906,12 @@ namespace ClaudeSpeaks
                 quietBox.Visibility = Visibility.Visible;
             }
             else quietBox.Visibility = Visibility.Collapsed;
+            bool linesFollow = historyLines.Children.Count > 0;
+            // Beside another section the card's edge stands where the hairline it hides would, so
+            // that section's line has the same room on both sides (its body's 8 and 9 px).
+            bool beside = mutedBox.Visibility == Visibility.Visible || quietBox.Visibility == Visibility.Visible || hasRequest || hasBanner;
+            metricsCard.Margin = Low ? new Thickness(-3, -1, -3, linesFollow ? 6 : beside ? -9 : 1)
+                                     : new Thickness(-3, beside ? -8 : 2, -3, linesFollow ? 6 : -3);
             bool talking = talkState.Length > 0;
             foreach (Row row in order)
                 if (talking && row.Name == talkName) row.SetTalk(TalkKind(), TalkWords(), TalkInk(), talkState == "listening" ? mic : null);

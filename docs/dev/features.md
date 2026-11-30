@@ -1293,7 +1293,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   them. So `muted_mark` is off, and `overlay.muted_line` (on) writes "Voice is muted" and the
   key that turns it on in a section of the panel next to the rows (`mutedBox`), whenever the
   details are out, except while the "Voice off" notice is up. Seen in a picture
-  (`mute-line.png`), not by them. Their next idea, the same minute: the struck-out speaker
+  (`mute-line.png`), not by them. On 2026-11-29 they saw the line live: "The label has a different gap
+  underneath". It had 21 px above (the card's own room and the section's) and 10 below; beside
+  a section the card's edge now stands where the hairline it hides would, 10 px on both sides
+  (`beside` in `Render`). Their next idea, the same minute: the struck-out speaker
   in the top right corner of the card of figures (`overlay.muted_icon`, on; `mutedIcon`,
   laid over the card so nothing in it moves; `mute-icon.png`). And a fault they found:
   the repeat key spoke while muted. `_replay` (repeat) and `say` without a
