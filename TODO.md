@@ -217,6 +217,12 @@ voice, and the wait for the transcript.
 
 Roughly easiest first, the larger ones after.
 
+- [ ] A session's permission mode on its row (an idea of the author's, 2026-11-30): a small
+      label (Plan, Auto, Edits, Bypass) only when not the default, as a setting. The hub
+      already has it (`Session.permission_mode`, from every hook); only the overlay lacks it.
+      Worth it where you speak to a session without looking at its terminal: you cannot tell
+      whether it will act or ask. Not measured: whether Shift+Tab fires any hook; if not, the
+      label shows the old mode until the next prompt or tool call. Not urgent, cheap.
 - [ ] Calls left alone while a line is spoken (an idea of 2026-11-26, not asked for: the author
       is fine with Discord going down, "I guess Discord is fine"). A switch beside "Other
       Sound While Speaking", off for a new install or not, to decide. No list of brands: a
