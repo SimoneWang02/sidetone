@@ -3126,6 +3126,45 @@ class OneSessionMuted(HubCase):
         hub.on_event(ev("SessionStart", sid="c", cwd="/w/a", source="clear"))
         self.assertEqual((self.session("c")["name"], self.session("c")["muted"]), ("a", True))
 
+    def test_a_mode_switch_comes_from_claude_codes_telemetry_over_a_port_with_a_secret(self):
+        import http.client
+        import server as server_mod
+        hub = self.two()
+        hub.cfg.mode_events_token = "s3cret"
+        port = __import__("socket").create_server(("127.0.0.1", 0))
+        number = port.getsockname()[1]
+        port.close()
+        listening = server_mod.serve_mode_events(hub, number)
+        self.addCleanup(listening.server_close)
+        self.addCleanup(listening.shutdown)
+
+        def record(name, sid, **attrs):
+            pairs = {"event.name": name, "session.id": sid, "user.email": "someone@example.com", **attrs}
+            return {"body": {"stringValue": "claude_code." + name},
+                    "attributes": [{"key": k, "value": {"stringValue": v}} for k, v in pairs.items()]}
+
+        def post(records, token="s3cret", path="/v1/logs"):
+            c = http.client.HTTPConnection("127.0.0.1", number, timeout=5)
+            c.request("POST", path, json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": records}]}]}),
+                      {"x-sidetone-token": token} if token else {})
+            status = c.getresponse().status
+            c.close()
+            return status
+
+        def modes():
+            hub.publish()
+            return {r["name"]: r["mode"] for r in self.overlay.of("state")[-1]["sessions"]}
+        switch = [record("tool_result", "a"), record("permission_mode_changed", "a", from_mode="default", to_mode="plan", trigger="shift_tab")]
+        self.assertEqual((post(switch, token=""), post(switch, token="wrong"), post(switch, path="/state")), (403, 403, 403))
+        self.assertEqual(modes(), {"a": "", "b": ""}, "refused unread")
+        self.assertEqual(post(switch), 200)
+        self.assertEqual(modes(), {"a": "Plan", "b": ""})
+        self.assertEqual(post([record("user_prompt", "b", command_name="plan")]), 200)  # /plan posts no mode change
+        self.assertEqual(modes(), {"a": "Plan", "b": "Plan"})
+        self.assertEqual(post([record("permission_mode_changed", "nobody", to_mode="auto")]), 200)
+        self.assertEqual(server_mod.mode_changes({"resourceLogs": "garbage"}), [])
+        self.assertEqual(server_mod.mode_changes([]), [])
+
     def test_its_permission_mode_is_a_tag_that_stays_across_a_clear(self):
         hub = self.two()
 

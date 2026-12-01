@@ -90,7 +90,8 @@ Where the code is:
 
 - `hub/`: the one background process, Python in the Kokoro venv. HTTP over a Unix socket at
   `$XDG_RUNTIME_DIR/sidetone/hub.sock` (no TCP port, so no web page or other machine can
-  make it speak, approve or type). Started lazily by the hooks, one at a time by `flock`, exits
+  make it speak, approve or type). The one exception, opt-in (`sidetone mode-events on`): a port
+  on 127.0.0.1 with a secret for Claude Code's telemetry, which only sets permission modes. Started lazily by the hooks, one at a time by `flock`, exits
   after 30 min with no sessions. `hub.py` the `Hub` and `main`; `base.py` settings (`Config`),
   small records and helpers; `permissions.py` and `talk.py` are parts of the `Hub` class
   (requests and questions; push-to-talk, words on their way, side questions, stopping,

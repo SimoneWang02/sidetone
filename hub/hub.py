@@ -41,7 +41,7 @@ from base import (ASIDE_ASK, ASIDE_PROMPT, Aside, BUSY, CONFIRM_WINDOW, Config, 
                   TAKE_BACK, TAP, VOICE_AT_PROMPT, _ago, _answerable, _elapsed, _end, _read_out, _runs,  # noqa: E402,F401
                   _same_call, _spoken_name, aside_question, context_mode, log, session_model, spoken_answer)  # noqa: E402,F401
 from permissions import Permissions  # noqa: E402
-from server import Handler, Server, serve  # noqa: E402,F401
+from server import Handler, Server, serve, serve_mode_events  # noqa: E402,F401
 from talk import NEW_WAIT, Talk  # noqa: E402
 
 
@@ -133,6 +133,16 @@ class Hub(Permissions, Talk):
                                   on_loaded=self._voice_loaded)
 
     # --- hook events -------------------------------------------------------------------------
+
+    def mode_changed(self, sid: str, mode: str) -> None:
+        """Claude Code's telemetry says a session's permission mode changed (see server.ModeEvents)."""
+        with self.lock:
+            s = self.sessions.by_id.get(sid)
+            if not s or s.permission_mode == mode:
+                return
+            s.permission_mode = mode
+        log(self.cfg, "hub.log", f"mode [{sid[:8]}] {mode}, from telemetry")
+        self.publish()
 
     def on_event(self, ev: dict) -> None:
         """Update a session from any hook payload other than MessageDisplay."""
@@ -1201,6 +1211,8 @@ def main() -> int:
         hub.recorder.on_chunk = hub._mic_heard
         hub.transcriber = stt.Transcriber(cfg.whisper_model, cfg.whisper_language, cfg.whisper_device, cfg.whisper_gpu_model)
     server = serve(hub, cfg.sock)
+    if cfg.mode_events_port and cfg.mode_events_token:
+        serve_mode_events(hub, cfg.mode_events_port)
     stop = lambda *_: threading.Thread(target=server.shutdown, daemon=True).start()  # noqa: E731
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)

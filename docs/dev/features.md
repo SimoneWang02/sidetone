@@ -2114,6 +2114,20 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   notice ("api-server" and its tag) show the next mode in Claude Code's order at once
   (`base.MODE_NEXT`), corrected by the session's next event; wrong where Auto is turned off or
   Bypass is on. Claimed only where an editor can type it. Pictures `mode-key`, `mode-key-refused`.
+- **Mode events** (2026-11-30, `sidetone mode-events on|off`, `install.sh --mode-events`,
+  `mode_events_port`, `mode_events_token`). The author: "it's only visual ... it's like kind of
+  one way ... can you run an agent and do some research if there's a better way". No hook and
+  no file reports a Shift+Tab; Claude Code's OpenTelemetry log `permission_mode_changed` does,
+  with the exact mode, 0.5 s after the key (`docs/dev/facts.md`). Telemetry cannot use a Unix
+  socket, so the hub listens on 127.0.0.1 (`server.ModeEvents`), refuses a post without the
+  secret header unread, keeps only mode changes (and `/plan`'s prompt) and drops the rest, the
+  account's email among it. The command writes the port and secret to `config.json` and the
+  `env` block to `~/.claude/settings.json` (a backup first), and refuses when the user's own
+  telemetry is set there; `off` and `uninstall.sh` take it back. Measured: no turn slower, with
+  the hub up, down or hung; `/exit` 1.3 s with a hung hub (the 1 s export timeout). The author
+  on the port, once explained: "that's good. Yeah, you can do that." On a shared machine the
+  secret is readable where `settings.json` is: at worst a wrong tag. Not in the settings
+  window: it changes Claude Code's own settings. Checked on real posts from a lab session.
 - **No line between the rows and the card** (2026-11-26). The panel's hairline above the history (`Section`) is hidden while the figures' card shows: its own background already parts it from the rows. The author: "there's a divider between the session bar and the metrics bar ... you can remove that". The "line" style, with no card, keeps it.
 - **The card's figures are the session's totals** (2026-11-20). The author found "This
   reply" and "This turn" "not very intuitive"; "Tokens" and "Running" alone would read as

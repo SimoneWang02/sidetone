@@ -4,14 +4,15 @@
 # Re-running is safe. Options: --no-models (skip downloads), --hooks-only (only settings.json),
 # --languages CODES (what you will speak to it, for example en,it; without it the script asks once),
 # --vscode or --no-vscode (the VS Code extension; without either the script asks once),
-# --gpu or --no-gpu (push-to-talk and the voice on an NVIDIA graphics card; asked once where one is found).
+# --gpu or --no-gpu (push-to-talk and the voice on an NVIDIA graphics card; asked once where one is found),
+# --mode-events (Claude Code's telemetry to the hub alone, so a permission mode switch shows at once).
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 KOKORO_DIR=${KOKORO_DIR:-$HOME/.local/share/kokoro}
 SETTINGS=$HOME/.claude/settings.json
 MODELS=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/sidetone/config.json
-models=1 hooks_only=0 languages= vscode=ask gpu=ask
+models=1 hooks_only=0 languages= vscode=ask gpu=ask mode_events=0
 EXTENSION=sidetone.sidetone
 while [ $# -gt 0 ]; do
   case $1 in
@@ -24,6 +25,7 @@ while [ $# -gt 0 ]; do
     --no-vscode) vscode=no ;;
     --gpu) gpu=yes ;;
     --no-gpu) gpu=no ;;
+    --mode-events) mode_events=1 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -141,6 +143,7 @@ jq --arg root "$ROOT" 'walk(if type == "string" then split("$HOME/personal/sidet
 jq -e . "$SETTINGS.tmp" >/dev/null
 mv "$SETTINGS.tmp" "$SETTINGS"
 echo "Hooks registered in $SETTINGS (backup: $backup)"
+[ "$mode_events" = 0 ] || "$ROOT/bin/sidetone" mode-events on
 
 # Put the command on the PATH as `sidetone` and the short `st`. A name that already
 # belongs to something else is left alone.

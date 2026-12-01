@@ -2,6 +2,7 @@
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import select
@@ -9,12 +10,12 @@ import socket
 import socketserver
 import threading
 import time
-from http.server import BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import demo
 import settings as settings_mod
 import terminal as terminal_mod
-from base import EDITOR_WAIT
+from base import EDITOR_WAIT, log
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -264,4 +265,82 @@ def serve(hub: Hub, sock: str) -> Server:
     finally:
         os.umask(old)
     server.hub = hub
+    return server
+
+
+MODE_EVENTS_MAX = 1 << 20  # bytes in one telemetry post; a busy turn's batch is about 20 KB
+
+
+def mode_changes(body) -> list[tuple[str, str]]:
+    """(session id, its new permission mode) for each change in a batch of Claude Code's telemetry
+    (OTLP logs as JSON). `/plan` posts no mode change, only its prompt (measured): taken as "plan".
+    Everything else in the batch, the account's email among it, is dropped here."""
+    out = []
+    try:
+        for res in body.get("resourceLogs") or []:
+            shared = (res.get("resource") or {}).get("attributes") or []
+            for scope in res.get("scopeLogs") or []:
+                for rec in scope.get("logRecords") or []:
+                    attrs = {a.get("key"): (a.get("value") or {}).get("stringValue")
+                             for a in shared + (rec.get("attributes") or []) if isinstance(a, dict)}
+                    name = str((rec.get("body") or {}).get("stringValue") or attrs.get("event.name") or "")
+                    sid = attrs.get("session.id")
+                    if not isinstance(sid, str) or not sid:
+                        continue
+                    if name.endswith("permission_mode_changed") and isinstance(attrs.get("to_mode"), str):
+                        out.append((sid, attrs["to_mode"]))
+                    elif name.endswith("user_prompt") and attrs.get("command_name") == "plan":
+                        out.append((sid, "plan"))
+    except (AttributeError, TypeError):  # not the shape OTLP has: what was read so far stands
+        pass
+    return out
+
+
+class ModeEvents(BaseHTTPRequestHandler):
+    """Claude Code's telemetry, on 127.0.0.1: a post without the secret is refused unread, and
+    nothing here can make the hub speak, approve or type; it only sets a session's mode."""
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args) -> None:
+        pass
+
+    def do_POST(self) -> None:
+        hub: Hub = self.server.hub
+        secret = hub.cfg.mode_events_token.encode()
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = -1
+        if not (secret and hmac.compare_digest(self.headers.get("x-sidetone-token", "").encode(), secret)
+                and self.path == "/v1/logs" and 0 <= size <= MODE_EVENTS_MAX):
+            self.close_connection = True
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        raw = self.rfile.read(size)
+        self.send_response(200)  # at once: Claude Code waits for it before its next export
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"{}")
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            return
+        for sid, mode in mode_changes(body):
+            hub.mode_changed(sid, mode)
+
+
+def serve_mode_events(hub: Hub, port: int) -> ThreadingHTTPServer | None:
+    """Listen for the telemetry on 127.0.0.1:port in a thread of its own; None if the port is taken."""
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), ModeEvents)
+    except OSError as e:
+        log(hub.cfg, "hub.log", f"mode events: 127.0.0.1:{port} cannot be used ({e}); modes come from the hooks alone")
+        return None
+    server.daemon_threads = True
+    server.hub = hub
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    log(hub.cfg, "hub.log", f"mode events: listening on 127.0.0.1:{port}")
     return server

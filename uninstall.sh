@@ -33,6 +33,7 @@ jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" '
   | if .hooks == {} then del(.hooks) else . end' "$backup" > "$SETTINGS.tmp"
 jq -e . "$SETTINGS.tmp" >/dev/null
 mv "$SETTINGS.tmp" "$SETTINGS"
+"$ROOT/bin/sidetone" mode-events off >/dev/null 2>&1 || true
 "$ROOT/bin/sidetone" hub stop >/dev/null 2>&1 || true
 for name in sidetone st; do
   link=$HOME/.local/bin/$name

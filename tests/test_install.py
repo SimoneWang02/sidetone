@@ -58,6 +58,36 @@ class Installing(unittest.TestCase):
         return subprocess.run([os.path.join(ROOT, script), *args], env=self.env, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=60)
 
+    def test_mode_events_on_writes_telemetry_for_the_hub_alone_and_off_takes_it_back(self):
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            json.dump({"env": {"MY_VAR": "1"}, "model": "opus"}, f)
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(self.settings) as f:
+            env = json.load(f)["env"]
+        with open(os.path.join(self.tmp, "cfg", "sidetone", "config.json")) as f:
+            config = json.load(f)
+        self.assertEqual(env["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"], f"http://127.0.0.1:{config['mode_events_port']}/v1/logs")
+        self.assertEqual(env["OTEL_EXPORTER_OTLP_LOGS_HEADERS"], "x-sidetone-token=" + config["mode_events_token"])
+        self.assertGreater(len(config["mode_events_token"]), 20)
+        self.assertEqual((env["MY_VAR"], env["CLAUDE_CODE_ENABLE_TELEMETRY"]), ("1", "1"))
+        again = self.run_it("bin/sidetone", "mode-events", "on")  # the same port and secret
+        with open(os.path.join(self.tmp, "cfg", "sidetone", "config.json")) as f:
+            self.assertEqual(json.load(f), config, again.stderr)
+        self.run_it("bin/sidetone", "mode-events", "off")
+        with open(self.settings) as f:
+            self.assertEqual(json.load(f), {"env": {"MY_VAR": "1"}, "model": "opus"})
+        with open(self.settings, "w") as f:  # telemetry of the user's own: left alone
+            json.dump({"env": {"CLAUDE_CODE_ENABLE_TELEMETRY": "1", "OTEL_METRICS_EXPORTER": "otlp"}}, f)
+        refused = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertEqual(refused.returncode, 1)
+        with open(self.settings) as f:
+            self.assertEqual(json.load(f), {"env": {"CLAUDE_CODE_ENABLE_TELEMETRY": "1", "OTEL_METRICS_EXPORTER": "otlp"}})
+        self.run_it("bin/sidetone", "mode-events", "off")
+        with open(self.settings) as f:
+            self.assertEqual(json.load(f)["env"]["CLAUDE_CODE_ENABLE_TELEMETRY"], "1")
+
     def at_a_terminal(self, *args, typed=""):
         """A whole install as a person at a terminal would run it, minus the downloads: `uv`
         and the Python it would have set up are stand-ins. Returns what the terminal showed."""

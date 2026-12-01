@@ -226,6 +226,10 @@ Roughly easiest first, the larger ones after.
       the extension 0.9.0 typing Shift+Tab, never while a dialog is open. Tests and pictures
       only; **not tried by the author**. Not tried at all: Shift+Tab through VS Code's own
       `sendText` (only through tmux).
+      Both ways now (2026-11-30): with `sidetone mode-events on`, Claude Code's telemetry tells
+      the hub the exact mode 0.5 s after any switch, Shift+Tab in the terminal too
+      (`docs/dev/features.md`, "Mode events"). Tests and a lab only; **not on for the author yet**
+      until the hub is restarted and sessions are started anew.
 - [ ] Calls left alone while a line is spoken (an idea of 2026-11-26, not asked for: the author
       is fine with Discord going down, "I guess Discord is fine"). A switch beside "Other
       Sound While Speaking", off for a new install or not, to decide. No list of brands: a
@@ -679,7 +683,7 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       lists every reach outside its own folder, checked against the code, each with why,
       how to turn it off, and how `uninstall.sh` undoes it. Known so far, to be added to as
       features come: the hooks merged into `~/.claude/settings.json`; a Unix socket, owner
-      only, no TCP port (a local port if the telemetry route for permission modes is built);
+      only; a port on 127.0.0.1 with a secret if `sidetone mode-events on` (telemetry);
       a keyboard hook on Windows that sees the hotkeys (`share_taken_keys`) and hides Ctrl and
       Alt while you talk; the VS Code extension typing Escape, /clear, /exit, Enter and
       Shift+Tab into terminals; other programs' volume lowered while a line is spoken; the
