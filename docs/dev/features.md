@@ -875,6 +875,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   typed (`sid in _clearing`, `Hub._apply`) now takes the light along with its terminal as any
   clear does, and the other terminal's conversation is a session of its own when it next reports
   (it is not put in `_ended`). Typed by hand it is as before: no hook says in which terminal.
+  Cleared and back under a new name (2026-11-30): "sidetone 2", cleared with the key, came back as
+  "sidetone 3" beside its old light for 30 s. listen.sh also runs on SessionStart and its /listen
+  reached the hub before report.sh's SessionStart, so `touch` made a new session; /listen now
+  passes `after_clear` from the same payload, and whichever comes first takes the cleared place.
   Bug hunt in a lab, 2026-11-22 (a hub of its own run inside a script, keys handed to it as the
   overlay hands them, haiku sessions in tmux, a stand-in for the extension typing into the
   panes): clear, end and new session in every order, and the clear key next to mute, cancel,

@@ -208,7 +208,8 @@ class Handler(BaseHTTPRequestHandler):
         sid = body.get("session_id")
         if not sid:
             return self._reply(None)
-        listener = hub.listen(sid, body.get("cwd", ""))
+        listener = hub.listen(sid, body.get("cwd", ""), after_clear=body.get("hook_event_name") == "SessionStart"
+                              and body.get("source") == "clear")
         hub.publish()
         while not listener.wake.wait(0.5):
             if self._client_gone():  # the session exited and took its hook with it

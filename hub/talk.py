@@ -1288,7 +1288,7 @@ class Talk:
             self.speech.skip()
         self.publish()
 
-    def listen(self, sid: str, cwd: str = "") -> Listener:
+    def listen(self, sid: str, cwd: str = "", after_clear: bool = False) -> Listener:
         """A session's hook starts waiting for follow-ups; it replaces that session's older one."""
         with self.lock:
             if sid in self._ended:
@@ -1298,7 +1298,9 @@ class Talk:
                 listener = Listener(sid, released=True)
                 listener.wake.set()
                 return listener
-            self.sessions.touch(sid, cwd)  # after a hub restart this is how an idle session reappears
+            # After a hub restart this is how an idle session reappears. After /clear this hook and
+            # report.sh's SessionStart race, and whichever comes first must take the cleared place.
+            self.sessions.touch(sid, cwd, after_clear=after_clear)
             self._release(sid)
             listener = self.listeners[sid] = Listener(sid)
             s = self.sessions.by_id.get(sid)

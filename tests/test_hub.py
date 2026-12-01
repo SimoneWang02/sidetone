@@ -1975,6 +1975,19 @@ class PushToTalk(HubCase):
         hub.on_event(ev("SessionStart", sid="e", cwd="/w/proj", source="startup"))
         self.assertEqual(list(hub.sessions.by_id)[-1], "e")  # a session that was only closed leaves its place
 
+    def test_a_cleared_session_keeps_its_name_when_its_listener_comes_first(self):
+        """The author cleared "sidetone 2" and it came back as "sidetone 3", the old light beside
+        it: listen.sh's SessionStart reached the hub before report.sh's (2026-11-30)."""
+        hub = self.make()
+        for sid in ("x", "y"):
+            hub.on_event(ev("SessionStart", sid=sid, cwd="/w/proj"))
+        before = hub.sessions.by_id["y"].name
+        hub.on_event(ev("SessionEnd", sid="y", cwd="/w/proj", reason="clear"))
+        hub.listen("y2", "/w/proj", after_clear=True)
+        hub.on_event(ev("SessionStart", sid="y2", cwd="/w/proj", source="clear"))
+        self.assertEqual(hub.sessions.by_id["y2"].name, before)
+        self.assertNotIn("cleared:y", hub.sessions.by_id)
+
     def test_clear_the_chat_is_only_typed_for_a_session_at_its_prompt(self):
         """It is typed with an Enter, which would answer a dialog that is open in the terminal:
         said during a turn, it waits for the session to be back at its prompt."""
