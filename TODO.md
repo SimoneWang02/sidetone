@@ -655,6 +655,20 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       game with each one moved off before writing it down. The page says what runs where,
       what each choice costs, and what to set while gaming. Maybe a setting or a word in
       `sidetone status` follows from it; to ask then.
+- [ ] What Sidetone does to your machine (the author, by voice, 2026-11-30: "the overlay
+      interacts with the system, the host system, which is something that people might be
+      very skeptical. So maybe documenting this stuff is very important"; to do once the
+      product is done, with several agents inspecting the whole project). One page that
+      lists every reach outside its own folder, checked against the code, each with why,
+      how to turn it off, and how `uninstall.sh` undoes it. Known so far, to be added to as
+      features come: the hooks merged into `~/.claude/settings.json`; a Unix socket, owner
+      only, no TCP port (a local port if the telemetry route for permission modes is built);
+      a keyboard hook on Windows that sees the hotkeys (`share_taken_keys`) and hides Ctrl and
+      Alt while you talk; the VS Code extension typing Escape, /clear, /exit, Enter and
+      Shift+Tab into terminals; other programs' volume lowered while a line is spoken; the
+      microphone only while the talk key is held; recordings kept on disk (`keep_recordings`);
+      terminal tints; links in `~/.local/bin`; what is downloaded (models, packs) and from
+      where; that nothing leaves the machine.
 - [ ] A demo video with sound and screenshots for the README, plus a measured comparison with
       tools that only speak after the reply has ended.
 - [ ] Practice speaking (the author, by voice, 2026-11-20: "put at the end of the to-do list
