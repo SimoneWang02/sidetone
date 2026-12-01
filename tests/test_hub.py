@@ -3151,16 +3151,21 @@ class OneSessionMuted(HubCase):
             c.close()
             return status
 
-        def modes():
-            hub.publish()
-            return {r["name"]: r["mode"] for r in self.overlay.of("state")[-1]["sessions"]}
+        def modes(settled=None):  # the hub answers before it reads the batch: wait for it
+            for _ in range(200):
+                hub.publish()
+                now = {r["name"]: r["mode"] for r in self.overlay.of("state")[-1]["sessions"]}
+                if now == settled:
+                    break
+                time.sleep(0.01)
+            return now
         switch = [record("tool_result", "a"), record("permission_mode_changed", "a", from_mode="default", to_mode="plan", trigger="shift_tab")]
         self.assertEqual((post(switch, token=""), post(switch, token="wrong"), post(switch, path="/state")), (403, 403, 403))
         self.assertEqual(modes(), {"a": "", "b": ""}, "refused unread")
         self.assertEqual(post(switch), 200)
-        self.assertEqual(modes(), {"a": "Plan", "b": ""})
+        self.assertEqual(modes({"a": "Plan", "b": ""}), {"a": "Plan", "b": ""})
         self.assertEqual(post([record("user_prompt", "b", command_name="plan")]), 200)  # /plan posts no mode change
-        self.assertEqual(modes(), {"a": "Plan", "b": "Plan"})
+        self.assertEqual(modes({"a": "Plan", "b": "Plan"}), {"a": "Plan", "b": "Plan"})
         self.assertEqual(post([record("permission_mode_changed", "nobody", to_mode="auto")]), 200)
         self.assertEqual(server_mod.mode_changes({"resourceLogs": "garbage"}), [])
         self.assertEqual(server_mod.mode_changes([]), [])

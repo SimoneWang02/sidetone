@@ -1211,8 +1211,7 @@ def main() -> int:
         hub.recorder.on_chunk = hub._mic_heard
         hub.transcriber = stt.Transcriber(cfg.whisper_model, cfg.whisper_language, cfg.whisper_device, cfg.whisper_gpu_model)
     server = serve(hub, cfg.sock)
-    if cfg.mode_events_port and cfg.mode_events_token:
-        serve_mode_events(hub, cfg.mode_events_port)
+    events = serve_mode_events(hub, cfg.mode_events_port) if cfg.mode_events_port and cfg.mode_events_token else None
     stop = lambda *_: threading.Thread(target=server.shutdown, daemon=True).start()  # noqa: E731
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
@@ -1247,6 +1246,9 @@ def main() -> int:
     try:
         server.serve_forever()
     finally:
+        if events:  # before the socket goes: a restart waits for that, and the next hub needs the port
+            events.shutdown()
+            events.server_close()
         hub.speech.close()
         hub.terminals.close()
         if hub.overlay:
