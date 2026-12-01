@@ -560,7 +560,7 @@ class Hub(Permissions, Talk):
                         s.named = info["name"]
                         if not s.given:  # its own words for what it is doing say more than that name
                             s.title = short_title(info["name"])
-                    if (info["status"] == "idle" and s.state in ("working", "needs_you") and quiet > 3
+                    if (info["status"] in claude_sessions.AT_PROMPT and s.state in ("working", "needs_you") and quiet > 3
                             and time.time() - info["status_at"] > 2
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks
                         self._settle(s.id, "interrupted")

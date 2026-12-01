@@ -20,6 +20,11 @@ def alive(pid: int) -> bool:
     return True
 
 
+# At its prompt: "shell" is idle with a command of its own left running in the background, and
+# /clear there clears at once with no dialog (measured 2026-11-30, Claude Code 2.1.333).
+AT_PROMPT = ("idle", "shell")
+
+
 def read(directory: str) -> dict[str, dict]:
     """session id -> {"pid", "pids", "status", "status_at": epoch seconds, "waiting_for", "name": its title}
     for running sessions. `status`: "busy", "idle", "shell" (at its prompt with a command of

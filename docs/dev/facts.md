@@ -474,8 +474,12 @@ Measured facts about Claude Code, Windows, WPF, sound, speech models and this ma
   running, where `idle` was. `waiting`, with `waitingFor` saying for what: `permission prompt`
   while a tool asks, `dialog open` for the /model picker and for the question before exiting
   above (there 0.3 s after /exit), and `shell` again when read a second after Escape. The
-  hub takes only `idle` for "at its prompt" (`Talk._cannot_clear`, the interrupted turn in
-  `reconcile`): not yet looked at for a session with a command left running.
+  hub took only `idle` for "at its prompt". Measured 2026-11-30 (2.1.333, a throwaway
+  session with `sleep 900` in the background): `/clear` in `shell` clears at once, no dialog,
+  the command goes on running and the status stays `shell`. So both count as at its prompt
+  (`claude_sessions.AT_PROMPT`, for `Talk._cannot_clear` and the interrupted turn in
+  `reconcile`); before, the clear key on such a session only ever said "Clears when it is
+  done" (the author's nyc-restaurant-grades, a command left running for 12 minutes).
 - Session-file facts (measured): `status` is only `busy` or `idle`; it stays `busy` during a
   permission dialog and flips to `idle` within 0.2 s of Esc. The file is removed when the
   session exits. A command the Bash tool runs is a child of the session's pid (measured

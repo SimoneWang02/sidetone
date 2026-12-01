@@ -1999,7 +1999,7 @@ class PushToTalk(HubCase):
         file_says("busy")
         hub.reconcile()
         self.assertFalse(editor.wake.is_set())
-        file_says("idle")
+        file_says("shell")  # at its prompt with a command left running in the background
         hub.reconcile()
         self.assertEqual(hub.editor_done(editor), [{"pid": 4001, "key": "clear"}])
         self.assertEqual(hub._clear_after, {})

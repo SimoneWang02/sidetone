@@ -625,7 +625,7 @@ class Talk:
         if s.state in BUSY or s.id in self._stopping or any(r.session == s.id for r in self.requests):
             return CLEAR_BUSY
         info = claude_sessions.read(self.cfg.sessions_dir).get(s.id)
-        if info and info.get("status") != "idle":
+        if info and info.get("status") not in claude_sessions.AT_PROMPT:
             return CLEAR_BUSY
         return ""
 
