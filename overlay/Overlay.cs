@@ -3863,9 +3863,9 @@ namespace ClaudeSpeaks
 
         // A session's permission mode when it is not the default ("Plan", "Edits", "Auto", "Bypass"):
         // a small tag in that mode's own color, as Claude Code colors it in the terminal.
-        internal static Border ModeLabel(string label)
+        static Border ModeLabel(string label)
         {
-            string hex = label == "Plan" ? "#5FB3A8" : label == "Edits" ? "#B392F0" : label == "Bypass" ? "#FF6B6B" : label == "Default" ? "#A8ADB4" : "#E3B341";
+            string hex = label == "Plan" ? "#5FB3A8" : label == "Edits" ? "#B392F0" : label == "Bypass" ? "#FF6B6B" : "#E3B341";
             return new Border {
                 Background = Ui.Alpha(((SolidColorBrush)Ui.Paint(hex)).Color, 0.16), CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(7, 0, 0, 0),
@@ -5624,11 +5624,9 @@ namespace ClaudeSpeaks
                     if (wait.Length > 0) bannerTitle.Inlines.Add(new Run("   " + wait) { Foreground = Ui.Faint, FontSize = 11.5 });
                     bannerHint.Text = "";
                 }
-                else if (icon == "mode")  // the mode key: the session and the mode it was moved to, as its tag in the rows
+                else if (icon == "mode")  // the mode key could not switch: a dialog is open
                 {
                     bannerTitle.Inlines.Add(new Run(Str(msg, "text")) { Foreground = Ui.Dim });
-                    string label = Str(msg, "hint");
-                    if (label.Length > 0) bannerTitle.Inlines.Add(new InlineUIContainer(ModeLabel(label)) { BaselineAlignment = BaselineAlignment.Center });
                     bannerHint.Text = "";
                 }
                 else if (icon == "cleared")

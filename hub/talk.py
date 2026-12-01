@@ -438,7 +438,8 @@ class Talk:
 
     def mode_key(self) -> str | None:
         """The mode key: Shift+Tab typed into the terminal of the session in focus, which moves
-        it to its next permission mode, and that mode on its row at once (`MODE_NEXT`). Only
+        it to its next permission mode, and that mode on its tag at once (`MODE_NEXT`): no notice,
+        as the card's heading already shows it. Only
         while Claude Code's own file says it is at its prompt or working: in a dialog Shift+Tab
         answers it (in the plan's, it approved the plan). Returns the mode it now shows, or
         None when nothing was typed."""
@@ -452,7 +453,7 @@ class Talk:
                 self._clear_shown = ""
                 if self.overlay:
                     self.overlay.send({"type": "banner", "icon": "mode", "text": f"{s.name} is asking you something: answer it first",
-                                       "hint": "", "seconds": 3})
+                                       "seconds": 3})
                 log(self.cfg, "hub.log", f"mode [{s.id[:8]}] not switched: its file says {info['status'] if info else 'nothing'}")
                 return None
             for editor in self.editors:
@@ -462,13 +463,7 @@ class Talk:
                     break
             else:  # its editor is between two requests: the next one is handed it
                 self._editor_wanted.append(("mode", s.tty, time.monotonic()))
-            s.permission_mode = base.MODE_NEXT.get(s.permission_mode, "default")
-            mode, name = s.permission_mode, s.name
-            self._clear_armed = self._end_armed = None
-            self._clear_shown = ""
-            if self.overlay:
-                self.overlay.send({"type": "banner", "icon": "mode", "text": name, "hint": base.MODE_LABELS.get(mode, "Default"),
-                                   "seconds": 2})
+            s.permission_mode = mode = base.MODE_NEXT.get(s.permission_mode, "default")
         log(self.cfg, "hub.log", f"mode [{s.id[:8]}] Shift+Tab asked of the editor, shown as {mode}")
         self.publish()
         return mode
