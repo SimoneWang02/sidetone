@@ -453,15 +453,16 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
         types with it. Measured on Italian (`VkKeyScanEx`): `]` is Ctrl+Alt+Plus, `[` Ctrl+Alt+è,
         `@` Ctrl+Alt+ò, `#` Ctrl+Alt+à. Known for others, not measured: Polish ł (Ctrl+Alt+L,
         toggle, always claimed), ś (Ctrl+Alt+S, settings), ń (Ctrl+Alt+N); German `~` on Plus;
-        French `}` on `=`. Proposed: let a press through when right Alt is down (left Ctrl+Alt
-        still works), which means taking these keys in the keyboard hook, since a registered
-        hotkey has already swallowed the keystroke.
+        French `}` on `=`. **Built 2026-11-30** (the author: "fix that"): while AltGr is down the
+        Ctrl+Alt hotkeys are given back (`altGr` in `Overlay.cs`, see `features.md`); left
+        Ctrl+Alt still works. Tried with injected keys only; not yet tried by hand on a real
+        AltGr.
       - **The VK follows the layout in front.** The author has Italian, Chinese Pinyin and a
         stray US layout loaded; under US and Pinyin their `+` key sends `]` (VK_OEM_6) and `-`
         sends `/`, so Plus and Minus never fire. Letters are not affected. Proposed: find the
         physical key in the main layout and also listen for what it sends in the other loaded
         layouts. Smaller: only people with two layouts whose punctuation differs.
-      Not decided; the author asked whether it pleases most people.
+      The second not decided: it helps few people (the author asked whether it pleases most).
 - [ ] A version that runs on Windows itself, without WSL (the author, 2026-11-17, on learning
       that Claude Code started from PowerShell or cmd does not start any of this: it reads
       `C:\Users\<name>\.claude\settings.json`, which has no hooks). This is what a program

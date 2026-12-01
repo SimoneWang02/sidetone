@@ -3306,6 +3306,13 @@ namespace ClaudeSpeaks
         // watches for them and lets them through, so the other program acts on them as well.
         readonly Dictionary<string, uint[]> shared = new Dictionary<string, uint[]>();
         readonly HashSet<uint> sharedDown = new HashSet<uint>();  // so a held key acts once, not on every repeat
+        // AltGr is down on a layout that has it. Windows reports AltGr as Ctrl+Alt, so a Ctrl+Alt
+        // hotkey would swallow the character it types (Italian "]" is AltGr and the Plus key);
+        // while it is down those hotkeys are given back. Right Alt on a layout without AltGr is
+        // plain Alt and does not set this.
+        bool altGr;
+        bool ctrlAltKeys;  // a Ctrl+Alt hotkey is wanted, so the hook stays in to see AltGr
+        const uint AltGrCtrl = 0x21D;  // the scan code of the Left Ctrl that Windows sends ahead of AltGr, never of a real Ctrl
         readonly HashSet<int> masked = new HashSet<int>();  // those keys: still held as far as we know, though Windows was told they are up
         double maskedUntil;  // once talking is over, how long we go on believing that without a sign of it
         const double MaskGrace = 3;
@@ -4737,7 +4744,9 @@ namespace ClaudeSpeaks
             bool ahead = talkKey != 0 && (keepTalk == "always" || (keepTalk == "held" && talkMods != 0 && AnyMod(talkMods)));
             // Shared keys keep the hook in for as long as there are any: a press that came before
             // the hook would go to the other program alone.
-            KeepKey((keepTalk != "off" && (holding || ahead || masked.Count > 0)) || shared.Count > 0);
+            KeepKey((keepTalk != "off" && (holding || ahead || masked.Count > 0)) || shared.Count > 0 || ctrlAltKeys);
+            // Both keys up: AltGr has been let go (Windows' own Left Ctrl comes up with it).
+            if (altGr && !Down(VK_RMENU) && !Down(VK_LCONTROL)) { altGr = false; RegisterHotkeys(); }
             // Should the release ever get past us, the repeats stopping says the key is up.
             if (holding && taken && repeated && Ui.Now - lastRepeat > 1.0) EndHold();
         }
@@ -4890,6 +4899,8 @@ namespace ClaudeSpeaks
             uint key = (uint)Marshal.ReadInt32(lParam);
             int message = wParam.ToInt32();
             bool down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
+            // Given back here and not later: the key typed with AltGr comes next.
+            if (down && key == VK_LCONTROL && (uint)Marshal.ReadInt32(lParam, 4) == AltGrCtrl && !altGr) { altGr = true; RegisterHotkeys(); }
             if (masked.Remove((int)key))  // really let go, or pressed anew: from here on Windows is right about this key again
                 return CallNextHookEx(keyHook, code, wParam, lParam);
             // A keyboard repeats only the key pressed last. Once another key goes down during a
@@ -5752,6 +5763,7 @@ namespace ClaudeSpeaks
             claims.Clear();
             shared.Clear();
             talkKey = talkMods = 0;
+            ctrlAltKeys = false;
             if (typingKey) return;  // the keys pressed now are a new hotkey being chosen, not ours to act on
             // Each key keeps its own number, whichever of the others are claimed just now. Counted
             // over the claimed ones only, a press still on its way when that list changed was
@@ -5789,6 +5801,11 @@ namespace ClaudeSpeaks
                 }
                 catch (Exception) { vk = 0; }
                 if (vk == 0) { if (complained.Add(combo)) Error("hotkey not understood: " + combo); continue; }
+                if ((modifiers & (MOD_CONTROL | MOD_ALT)) == (MOD_CONTROL | MOD_ALT))
+                {
+                    ctrlAltKeys = true;
+                    if (altGr) continue;
+                }
                 if (RegisterHotKey(hwnd, next, modifiers, vk))
                 {
                     hotkeys[next] = entry.Key; hotkeyKeys[next] = vk;

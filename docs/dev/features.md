@@ -1282,6 +1282,21 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   muted and unmuted. Then M became the default for everyone, on the author's word: "can you
   not make it Ctrl+Alt+M by default for everyone? And if there's conflict just do both." So
   with the NVIDIA overlay, the key also switches its microphone.
+  AltGr types, it does not press hotkeys (2026-11-30; `altGr`, `ctrlAltKeys`, `AltGrCtrl` in
+  `Overlay.cs`; no setting, a fix). Windows reports AltGr as Ctrl+Alt, so every claimed Ctrl+Alt
+  key swallowed the character AltGr types with it: on Italian (measured with `VkKeyScanEx`) `]`
+  is Ctrl+Alt+Plus, so with an editor open typing `]` asked for a new session. Polish ł, ś, ń
+  (L, S, N), German `~` and French `}` are the same case, not measured. Found when the author
+  asked "does this please the majority of people?" about a smaller layout fix; "fix that".
+  On a layout with AltGr, Windows sends a Left Ctrl with scan code 0x21D ahead of it, which a
+  real Ctrl never has; the hook sees it, and the Ctrl+Alt hotkeys are unregistered before the
+  next key arrives (a registered hotkey has already swallowed the keystroke by the time any
+  code of ours could pass it on). The 30 ms timer registers them again once Right Alt and
+  Left Ctrl are both up. Right Alt on a US layout sends no such Ctrl, so there it is still
+  Alt. The hook stays in while any Ctrl+Alt key is wanted. Tried from WSL with `keybd_event`
+  in a window of its own on the Italian layout, against the live hub: AltGr+Minus reached
+  nothing, AltGr+Plus typed `]` and asked for no session, left Ctrl+Alt+Minus still asked
+  "End sidetone 2?".
   The mark while muted (2026-11-19, `overlay.muted_mark`, true; `muteChip`, `ShowMuteChip` in
   `Overlay.cs`): the "Voice off" notice goes after 2.5 s, so while the voice is off a small
   glass square with a struck-out speaker stands just past the far end of the bar (under a bar
