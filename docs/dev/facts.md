@@ -986,3 +986,21 @@ Claude Code's telemetry sent it.
   itself to) and `sendKeybindingsToShell` is off. The command would tell the hub "this terminal
   switched" and type `\x1b[Z` itself. It learns that a key was pressed, not the mode (dialogs
   use the same key, see above).
+
+## Background sessions, `claude --bg` (measured 2026-11-30, Claude Code 2.1.333, a haiku session)
+
+Started from this repo with `claude --bg -w NAME --model haiku "task"`, against the live hub:
+
+- It runs in a new git worktree under `.claude/worktrees/NAME` on a branch `worktree-NAME`.
+  `claude rm ID` removes both, but only after the session's process has exited (a lock on the
+  worktree names it). In a folder never trusted, `--bg` refuses until `claude` is run there once.
+- The user's hooks run: `report.sh` reached the hub, which listed the session by its worktree's
+  name with no terminal (`tty` null). `SessionStart` output reaches Claude.
+- **`UserPromptSubmit` output does not reach Claude**, not for the first task, not for a
+  cross-session message (`SendMessage`), not even for a prompt typed after `claude attach` in a
+  terminal. So no speak tag and nothing spoken. The session itself said it had no "VOICE MODE"
+  text in its context, and its transcript has no `hook_success` entry for the event.
+- Every prompt it got moved the hub's focus to it ("a prompt was typed to it"), away from the
+  sessions in terminals.
+- Messages reach it: `SendMessage`, `sidetone follow-up -s NAME` (through `listen.sh`, shown as
+  "Stop hook feedback"), and typing after `claude attach ID` in a terminal.

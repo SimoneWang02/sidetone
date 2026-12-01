@@ -409,6 +409,23 @@ Roughly easiest first, the larger ones after.
       run): until then a companion leaves when the turn ends, without its cheer. What they
       think of it live is not said yet.
 
+- [ ] From the study of tools that run several agents (2026-11-30, `docs/dev/inspiration.md`,
+      the two sections at its end); the author: "put them in the to-do list. We'll work on those
+      later". Smallest useful first:
+      - Background sessions speak (Claude Code's Agent View, `claude --bg`). Measured the same
+        day (`docs/dev/facts.md`, "Background sessions"): they never get the voice instruction
+        and each prompt they get takes the focus. To do: the instruction from `SessionStart` for
+        a session with no terminal, and no focus for one. Then the allow and deny keys answer
+        their prompts, which Agent View's own peek cannot. Test against a silent hub.
+      - The terminal that needs you turns amber (cmux's rings), the same write as the tint, as
+        a setting.
+      - Roll call (Happy): one key speaks one line for every session ("hub needs you, docs is
+        working, tests finished four minutes ago").
+      - Tiny: no "done" line while your words are on their way to that session (Happy); the
+        same line not said twice in a row (Agent Orchestrator). Check what the hub does today.
+      - Ask the author first: a key to the session that has waited longest (Conductor); they
+        dropped the catch-up key before.
+
 ### Larger extras
 
 - [ ] Make more of the overlay a setting: sizes, colors (session palette, status colors, glass
