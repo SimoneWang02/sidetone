@@ -222,10 +222,10 @@ Roughly easiest first, the larger ones after.
       (`docs/dev/features.md`). **Not seen live by the author**; to judge: Auto's amber beside
       the yellow "needs you", Edits' violet beside a purple name, a mark on the bar's light too.
       Measured: Shift+Tab fires no hook, so an idle session's tag is stale until its next prompt.
-      Next, asked the same day: a hotkey that switches the mode of the session in focus. The way
-      found: the extension types Shift+Tab ("\x1b[Z") into its terminal, only while the session
-      file says `idle` or `busy` (in the plan dialog it approved the plan). Open: which key, and
-      what the tag shows right after a press, since no hook reports the switch.
+      The mode key, asked the same day: built as "Switch Permission Mode" (Ctrl+Alt+P), through
+      the extension 0.9.0 typing Shift+Tab, never while a dialog is open. Tests and pictures
+      only; **not tried by the author**. Not tried at all: Shift+Tab through VS Code's own
+      `sendText` (only through tmux).
 - [ ] Calls left alone while a line is spoken (an idea of 2026-11-26, not asked for: the author
       is fine with Discord going down, "I guess Discord is fine"). A switch beside "Other
       Sound While Speaking", off for a new install or not, to decide. No list of brands: a

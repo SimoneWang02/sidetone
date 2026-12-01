@@ -25,6 +25,10 @@ MIN_SHOWN = 0.7  # a request must be on screen this long before a hotkey can ans
 TAP = 0.35  # a talk-key press shorter than this picks the next session instead of recording
 CONFIRM_WINDOW = 20.0  # seconds a follow-up waits for its confirming tap before it is dropped
 PROMPTING_MODES = ("", "default", "plan")  # permission modes in which Claude asks before acting
+# Where one Shift+Tab goes from each mode (measured, Claude Code 2.1.333). No hook reports the
+# switch, so the mode key shows this until the session's next event says what it really is.
+# shortcut: guesses wrong where Auto is turned off or Bypass is on; upgrade if Claude Code reports a switch.
+MODE_NEXT = {"": "acceptEdits", "default": "acceptEdits", "acceptEdits": "plan", "plan": "auto", "auto": "default", "bypassPermissions": "auto"}
 MODE_LABELS = {"plan": "Plan", "acceptEdits": "Edits", "auto": "Auto", "bypassPermissions": "Bypass"}  # the overlay's tag; others show none
 
 
@@ -59,6 +63,7 @@ class Editor:
     close: list = field(default_factory=list)  # terminals it is asked to close, by process id
     windows: bool = False  # it can also bring another of the editor's windows up (0.7.0 on)
     confirms: bool = False  # it can also type the Enter that answers what Claude Code asks before it exits with work in the background (0.8.0 on)
+    modes: bool = False  # it can also type Shift+Tab, which switches the permission mode (0.9.0 on)
     window: str = ""  # the folder of the window it is asked to bring up, if it is the one in front
     folder: str = ""  # what its own window has open, as a URI
 

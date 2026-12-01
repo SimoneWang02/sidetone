@@ -310,6 +310,8 @@ SECTIONS = [
         # read from config.json, with off.
         hotkey("cancel", "Cancel or Stop", "Drops a recording, takes back words not yet sent, cuts the line being spoken, or stops the turn."),
         hotkey("mute", "Mute", "Turns the voice off for every session, and on again."),
+        hotkey("mode_session", "Switch Permission Mode", "Moves the session in focus to its next permission mode, as Shift+Tab in its "
+               "terminal does. Not while it is asking you something. Needs the VS Code extension."),
         hotkey("mute_session", "Mute One Session", "Turns the voice off for the session in focus only, and on again. The others go on speaking."),
         hotkey("repeat", "Say It Again", "Repeats the last line of the session in focus."),
         heading("keys.answering", "Answering"),

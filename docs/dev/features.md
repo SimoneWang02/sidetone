@@ -2104,6 +2104,16 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   prompt keeps the old tag until its next prompt (measured, `docs/dev/facts.md`, "Permission
   mode"). Kept across /clear (SessionStart carries no mode). Pictures `mode-open`; **not yet
   seen live by the author**.
+- **Switch Permission Mode** (2026-11-30, hotkey `mode_session`, Ctrl+Alt+P). The author: "a
+  shortcut to switch the mode is pretty important", after Claude advised against it (the hub
+  cannot see the switch; dialogs). `Hub.mode_key` has the VS Code extension (0.9.0, key `mode`)
+  type Shift+Tab (`\x1b[Z`) into the terminal of the session in focus, only while Claude Code's
+  own file says `idle`, `busy` or `shell`: in the plan's dialog Shift+Tab approved the plan, in
+  a permission prompt it moves between answers (`docs/dev/facts.md`). Otherwise a notice "web-app
+  is asking you something: answer it first". No hook reports the switch, so the tag and a
+  notice ("api-server" and its tag) show the next mode in Claude Code's order at once
+  (`base.MODE_NEXT`), corrected by the session's next event; wrong where Auto is turned off or
+  Bypass is on. Claimed only where an editor can type it. Pictures `mode-key`, `mode-key-refused`.
 - **No line between the rows and the card** (2026-11-26). The panel's hairline above the history (`Section`) is hidden while the figures' card shows: its own background already parts it from the rows. The author: "there's a divider between the session bar and the metrics bar ... you can remove that". The "line" style, with no card, keeps it.
 - **The card's figures are the session's totals** (2026-11-20). The author found "This
   reply" and "This turn" "not very intuitive"; "Tokens" and "Running" alone would read as

@@ -430,6 +430,49 @@ class Talk:
             self._editor_wanted.append(("confirm", tty, time.monotonic()))
         log(self.cfg, "hub.log", f"end [{s.id[:8]}] Enter (\"Exit and stop tasks\") asked of the editor for its terminal ({tty}): {why}")
 
+    def _modable(self, s) -> bool:
+        """Whether an editor can type Shift+Tab into this session's terminal now or in a moment
+        (the mode key is claimed only then). Call with the lock held."""
+        return bool(s and not s.standin and s.tty and (any(e.modes and s.tty in e.ttys for e in self.editors)
+                                                        or time.monotonic() - self._modes_by.get(s.tty, base.NEVER) < base.EDITOR_GAP))
+
+    def mode_key(self) -> str | None:
+        """The mode key: Shift+Tab typed into the terminal of the session in focus, which moves
+        it to its next permission mode, and that mode on its row at once (`MODE_NEXT`). Only
+        while Claude Code's own file says it is at its prompt or working: in a dialog Shift+Tab
+        answers it (in the plan's, it approved the plan). Returns the mode it now shows, or
+        None when nothing was typed."""
+        with self.lock:
+            s = self._target()
+            if not self._modable(s):
+                return None
+            info = claude_sessions.read(self.cfg.sessions_dir).get(s.id)
+            if not info or info["status"] not in ("idle", "busy", "shell"):
+                self._clear_armed = self._end_armed = None
+                self._clear_shown = ""
+                if self.overlay:
+                    self.overlay.send({"type": "banner", "icon": "mode", "text": f"{s.name} is asking you something: answer it first",
+                                       "hint": "", "seconds": 3})
+                log(self.cfg, "hub.log", f"mode [{s.id[:8]}] not switched: its file says {info['status'] if info else 'nothing'}")
+                return None
+            for editor in self.editors:
+                if editor.modes and s.tty in editor.ttys and not editor.wake.is_set():
+                    editor.keys.append({"pid": editor.ttys[s.tty], "key": "mode"})
+                    editor.wake.set()
+                    break
+            else:  # its editor is between two requests: the next one is handed it
+                self._editor_wanted.append(("mode", s.tty, time.monotonic()))
+            s.permission_mode = base.MODE_NEXT.get(s.permission_mode, "default")
+            mode, name = s.permission_mode, s.name
+            self._clear_armed = self._end_armed = None
+            self._clear_shown = ""
+            if self.overlay:
+                self.overlay.send({"type": "banner", "icon": "mode", "text": name, "hint": base.MODE_LABELS.get(mode, "Default"),
+                                   "seconds": 2})
+        log(self.cfg, "hub.log", f"mode [{s.id[:8]}] Shift+Tab asked of the editor, shown as {mode}")
+        self.publish()
+        return mode
+
     def _can_confirm(self, tty: str) -> bool:
         """Whether an editor can type that Enter into this terminal: one that holds it is waiting
         to be asked, or was a moment ago and is about to ask again. Call with the lock held."""
@@ -1082,7 +1125,8 @@ class Talk:
         return False
 
     def editor_waits(self, pids: list, shows: bool = False, clears: bool = False, opens: bool = False,
-                     theme: str = "", windows: bool = False, folder: str = "", confirms: bool = False) -> Editor:
+                     theme: str = "", windows: bool = False, folder: str = "", confirms: bool = False,
+                     modes: bool = False) -> Editor:
         """An editor's window asks to be told when a key is wanted in one of its terminals,
         which it names by the process each one runs (its shell). `shows`: it can also bring
         one of them to the front. `clears`: it can also type /clear into one. `opens`: it can
@@ -1090,9 +1134,9 @@ class Talk:
         `theme`: "light" or "dark", what its terminals' tint is mixed into. `windows`: it can
         also bring up another window of the editor. `folder`: what its own window has open.
         `confirms`: it can also type the Enter that answers what Claude Code asks before it
-        exits with work in the background."""
+        exits with work in the background. `modes`: it can also type Shift+Tab."""
         ttys = {tty: pid for pid in pids for tty in [terminal_mod.tty_of(pid)] if tty}
-        editor = Editor(ttys, shows=shows, clears=clears, opens=opens, windows=windows, confirms=confirms, folder=folder)
+        editor = Editor(ttys, shows=shows, clears=clears, opens=opens, windows=windows, confirms=confirms, modes=modes, folder=folder)
         repaint = False
         with self.lock:
             self.editors.append(editor)
@@ -1106,16 +1150,16 @@ class Talk:
             if windows and time.monotonic() - self._window_wanted[1] < WINDOW_GAP:  # asked for between two requests
                 editor.window = self._window_wanted[0]
                 editor.wake.set()
-            if opens:
+            if opens or modes:
                 now, kept = time.monotonic(), []
                 for what, tty, since in self._editor_wanted:
                     if now - since >= base.EDITOR_GAP:
                         continue
-                    if what == "close" and tty in ttys:
+                    if what == "close" and opens and tty in ttys:
                         editor.close.append(ttys[tty])
                         editor.wake.set()
-                    elif what == "confirm" and confirms and tty in ttys:
-                        editor.keys.append({"pid": ttys[tty], "key": "confirm"})
+                    elif what in ("confirm", "mode") and (confirms if what == "confirm" else modes) and tty in ttys:
+                        editor.keys.append({"pid": ttys[tty], "key": what})
                         editor.wake.set()
                     else:
                         kept.append((what, tty, since))
@@ -1132,7 +1176,7 @@ class Talk:
                     editor.show.append(ttys[tty])
                     editor.wake.set()
                     self._show_wanted = ("", base.NEVER)
-        if shows or repaint:
+        if shows or modes or repaint:
             self.publish()  # the key that goes to a terminal can act now; a new theme, its tint
         return editor
 
@@ -1149,6 +1193,8 @@ class Talk:
                 self._opens_by = time.monotonic()
             if editor.confirms:
                 self._confirms_by.update(dict.fromkeys(editor.ttys, time.monotonic()))
+            if editor.modes:
+                self._modes_by.update(dict.fromkeys(editor.ttys, time.monotonic()))
             return editor.keys
 
     def _showable(self, s) -> bool:

@@ -3863,9 +3863,9 @@ namespace ClaudeSpeaks
 
         // A session's permission mode when it is not the default ("Plan", "Edits", "Auto", "Bypass"):
         // a small tag in that mode's own color, as Claude Code colors it in the terminal.
-        static Border ModeLabel(string label)
+        internal static Border ModeLabel(string label)
         {
-            string hex = label == "Plan" ? "#5FB3A8" : label == "Edits" ? "#B392F0" : label == "Bypass" ? "#FF6B6B" : "#E3B341";
+            string hex = label == "Plan" ? "#5FB3A8" : label == "Edits" ? "#B392F0" : label == "Bypass" ? "#FF6B6B" : label == "Default" ? "#A8ADB4" : "#E3B341";
             return new Border {
                 Background = Ui.Alpha(((SolidColorBrush)Ui.Paint(hex)).Color, 0.16), CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(7, 0, 0, 0),
@@ -5624,6 +5624,13 @@ namespace ClaudeSpeaks
                     if (wait.Length > 0) bannerTitle.Inlines.Add(new Run("   " + wait) { Foreground = Ui.Faint, FontSize = 11.5 });
                     bannerHint.Text = "";
                 }
+                else if (icon == "mode")  // the mode key: the session and the mode it was moved to, as its tag in the rows
+                {
+                    bannerTitle.Inlines.Add(new Run(Str(msg, "text")) { Foreground = Ui.Dim });
+                    string label = Str(msg, "hint");
+                    if (label.Length > 0) bannerTitle.Inlines.Add(new InlineUIContainer(ModeLabel(label)) { BaselineAlignment = BaselineAlignment.Center });
+                    bannerHint.Text = "";
+                }
                 else if (icon == "cleared")
                 {
                     bannerTitle.Inlines.Add(new Run("\uE73E") { FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 14,
@@ -5787,7 +5794,7 @@ namespace ClaudeSpeaks
             foreach (KeyValuePair<string, string> entry in wantedKeys)
             {
                 next++;
-                bool answers = entry.Key == "allow" || entry.Key == "deny" || entry.Key == "cancel" || entry.Key == "jump" || entry.Key == "clear" || entry.Key == "new_session" || entry.Key == "end_session" || entry.Key == "mute_session" || entry.Key.StartsWith("option") || entry.Key.StartsWith("focus_");
+                bool answers = entry.Key == "allow" || entry.Key == "deny" || entry.Key == "cancel" || entry.Key == "jump" || entry.Key == "clear" || entry.Key == "new_session" || entry.Key == "end_session" || entry.Key == "mute_session" || entry.Key == "mode_session" || entry.Key.StartsWith("option") || entry.Key.StartsWith("focus_");
                 // The focus moves with the arrows that point the way the lights run: up and down
                 // for the bar, left and right for the island. The other pair is left to other programs.
                 bool sideways = entry.Key == "focus_left" || entry.Key == "focus_right";

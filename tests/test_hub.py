@@ -1652,6 +1652,41 @@ class PushToTalk(HubCase):
         self.assertEqual((row["state"], row["text"]), ("idle", "stopped"))
         self.assertEqual(self.talks()[-1], ("stopped", "a", "Stopped"))
 
+    def test_the_mode_key_types_shift_tab_only_outside_a_dialog_and_shows_the_next_mode(self):
+        hub = self.make()
+        self.addCleanup(setattr, hub_module.terminal_mod, "tty_of", hub_module.terminal_mod.tty_of)
+        hub_module.terminal_mod.tty_of = lambda pid: {4001: "/dev/pts/41", 4002: "/dev/pts/42"}.get(pid)
+        hub.sessions.by_id["a"].tty, hub.sessions.by_id["b"].tty = "/dev/pts/41", "/dev/pts/42"
+        hub.talk_target = "a"
+        hub.publish()
+        self.assertNotIn("mode_session", self.overlay.of("keys")[-1]["live"])  # no editor: left to other programs
+        old = hub.editor_waits([4001], confirms=True)  # an extension from before this
+        self.assertNotIn("mode_session", self.overlay.of("keys")[-1]["live"])
+        self.assertIsNone(hub.mode_key())
+        hub.editor_done(old)
+        editor = hub.editor_waits([4001, 4002], modes=True)
+        self.assertIn("mode_session", self.overlay.of("keys")[-1]["live"])
+        os.makedirs(hub.cfg.sessions_dir, exist_ok=True)
+
+        def file_says(what):
+            with open(os.path.join(hub.cfg.sessions_dir, f"{os.getpid()}.json"), "w") as f:
+                json.dump({"pid": os.getpid(), "sessionId": "a", "status": what, "statusUpdatedAt": time.time() * 1000}, f)
+
+        def tag():
+            return next(r for r in self.overlay.of("state")[-1]["sessions"] if r["name"] == "a")["mode"]
+        file_says("waiting")  # a dialog: Shift+Tab would answer it
+        self.assertIsNone(hub.mode_key())
+        self.assertFalse(editor.wake.is_set())
+        file_says("busy")
+        self.assertEqual(hub.mode_key(), "acceptEdits")
+        self.assertEqual((hub.editor_done(editor), tag()), ([{"pid": 4001, "key": "mode"}], "Edits"))
+        self.assertEqual(hub.mode_key(), "plan")  # between two requests: the next one is handed it
+        again = hub.editor_waits([4001, 4002], modes=True)
+        self.assertEqual(hub.editor_done(again), [{"pid": 4001, "key": "mode"}])
+        hub.on_event(ev("PostToolUse", sid="a", cwd="/w/a", tool_name="Bash", permission_mode="default"))
+        hub.publish()
+        self.assertEqual(tag(), "", "the session's next event says what it really is")
+
     def test_a_key_brings_the_terminal_of_the_session_in_focus_to_the_front(self):
         hub = self.make()
         self.addCleanup(setattr, hub_module.terminal_mod, "tty_of", hub_module.terminal_mod.tty_of)

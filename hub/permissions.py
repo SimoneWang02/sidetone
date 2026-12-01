@@ -410,3 +410,5 @@ class Permissions:
             self.toggle_mute()
         elif name == "mute_session":
             self.mute_session()
+        elif name == "mode_session":
+            self.mode_key()

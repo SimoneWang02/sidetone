@@ -77,7 +77,9 @@ async function report(why) {
 // answered that dialog's "Yes" and ran /auto-mode-setup (found in a lab, 2026-11-22).
 // confirm: Enter takes the first answer, "Exit and stop tasks", of what Claude Code asks before
 // it exits with work in the background (measured 2026-11-26, Claude Code 2.1.332; Escape is "Stay").
-const KEYS = { escape: ["\x1b"], clear: ["\x1b", "\x03", "/clear\r"], exit: ["\x1b", "\x03", "/exit\r"], confirm: ["\r"] };
+// mode: Shift+Tab, which moves Claude Code to its next permission mode (the hub sends it only
+// while the session's own file says no dialog is open: in the plan's it approved the plan).
+const KEYS = { escape: ["\x1b"], clear: ["\x1b", "\x03", "/clear\r"], exit: ["\x1b", "\x03", "/exit\r"], confirm: ["\r"], mode: ["\x1b[Z"] };
 const START = "claude";  // what a new terminal is given to run, typed as you would
 const BETWEEN = 150;  // ms from one piece to the next: typed in one go, Claude Code may take them as one
 const RETRY = 5000;  // no hub, or one from before this: ask again after this long
@@ -160,7 +162,7 @@ async function listen() {
   if (closed) return;
   const pids = (await Promise.all(vscode.window.terminals.map((terminal) => terminal.processId))).filter(Boolean);
   if (closed || open) return;
-  const data = JSON.stringify({ terminals: pids, can: ["escape", "show", "clear", "open", "window", "confirm"], theme: theme(), folder: folder() });  // what the hub may ask of us
+  const data = JSON.stringify({ terminals: pids, can: ["escape", "show", "clear", "open", "window", "confirm", "mode"], theme: theme(), folder: folder() });  // what the hub may ask of us
   const request = http.request({
     socketPath: socket(), path: "/editor", method: "POST", timeout: 60000,
     headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(data) },

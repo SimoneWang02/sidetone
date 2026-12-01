@@ -221,6 +221,7 @@ DEFAULTS = {
                 # The voice off for the session in focus alone, or on again. The mute key with
                 # Shift; claimed only while there are two or more sessions, or one is muted.
                 "mute_session": "Ctrl+Alt+Shift+M",
+                "mode_session": "Ctrl+Alt+P",
                 # Move the focus to the session before or after; claimed only while there are two or more.
                 # The first pair is for the bar, where the lights run down; the second for the island,
                 # where they run across. Only the pair of the layout in use is claimed.

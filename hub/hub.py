@@ -105,6 +105,7 @@ class Hub(Permissions, Talk):
         self._end_armed: tuple[str, float] | None = None  # the session the end key asked about, and when
         self._end_anyway = False  # that question is the second one, in the place of Claude Code's about work in the background
         self._ending: dict[str, Ending] = {}  # sessions the end key had /exit typed into: each one's terminal is closed once it has ended
+        self._modes_by: dict[str, float] = {}  # terminal -> when a request of an editor that can type Shift+Tab in it last ended
         self._confirms_by: dict[str, float] = {}  # terminal -> when a request of an editor that can answer that question in it last ended
         self._editor_wanted: list = []  # (what, terminal, when) asked while the editor was between two requests: "close"
         self._clearing: dict[str, tuple] = {}  # session -> (its voice, timers) while /clear has been asked for and not yet seen done
@@ -941,7 +942,8 @@ class Hub(Permissions, Talk):
                           + (["jump"] if self._showable(self._target()) else [])
                           + (["clear"] if self._clearable_here(self._target()) else [])
                           + (["new_session"] if self._can_open() else [])
-                          + (["end_session"] if self._endable_here(self._target()) else []))
+                          + (["end_session"] if self._endable_here(self._target()) else [])
+                          + (["mode_session"] if self._modable(self._target()) else []))
             now = time.time()
             # Newest first, and up to four lines of each session: the overlay shows those of the
             # session under the mouse, so one that talks a lot must not push the others out.
