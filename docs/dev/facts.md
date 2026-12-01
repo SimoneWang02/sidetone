@@ -922,3 +922,67 @@ Setting the mode from outside:
   other sessions' messages; not tried for this.
 - Not tested: `\x1b[Z` through VS Code's `terminal.sendText`, other dialogs (`/model`'s picker,
   the exit-with-background-work question), a mode set from another hook's output.
+
+### Learning a switch made in the terminal (measured 2026-11-30, Claude Code 2.1.333)
+
+Three haiku sessions in tmux (`--setting-sources project`), switched with `tmux send-keys BTab`,
+`/plan`, the plan dialog and a permission prompt; a Python listener on 127.0.0.1 logged what
+Claude Code's telemetry sent it.
+
+- **OpenTelemetry carries the exact mode.** With `CLAUDE_CODE_ENABLE_TELEMETRY=1`,
+  `OTEL_LOGS_EXPORTER=otlp`, `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=http/json` and
+  `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=http://127.0.0.1:PORT/v1/logs`, every change posts a log
+  record `claude_code.permission_mode_changed` with `from_mode`, `to_mode`, `trigger` and
+  `session.id` (the hooks' `session_id`; after `/clear` the new id). Documented on
+  code.claude.com/docs/en/monitoring-usage ("Permission mode changed event"). Triggers seen:
+  `shift_tab` (at the prompt and mid-turn), `exit_plan_mode` (plan dialog, "Yes, manually
+  approve edits" gave `to_mode: default`), `bash_permission_prompt_upsell` (a permission
+  prompt's "Yes, and switch to auto mode"). In the binary also `auto_gate_denied`,
+  `startup_reresolve`, `bypass_auto_switch`; the event is skipped when from equals to.
+  - Delay from the key to the POST: 0.10 to 0.51 s with `OTEL_LOGS_EXPORT_INTERVAL=500`;
+    5.01 s every time with the default (5000). Nothing is posted while nothing happens.
+  - **`/plan` sends no mode event**; it sends `claude_code.user_prompt` with
+    `command_name: "plan"`, `command_source: "builtin"` (the prompt itself is `<REDACTED>`
+    unless `OTEL_LOG_USER_PROMPTS=1`), 0.5 s later.
+  - **The starting mode is not sent**: a session started with `--permission-mode acceptEdits`
+    posted only startup events (hooks, plugins, MCP servers), none with a mode.
+  - Where it may be set: the process environment, a `--settings` file's `env` (tested), and per
+    the docs `~/.claude/settings.json`'s `env` or managed settings. A project's
+    `.claude/settings.json` can only turn telemetry off (the binary says so). The endpoint is a
+    URL: exporters are `console` (dropped in the interactive terminal) and `otlp` over grpc or
+    http; no Unix socket. `OTEL_EXPORTER_OTLP_LOGS_HEADERS=x-sidetone-token=SECRET` arrived
+    as a request header, so a listener can refuse posts without it. Without
+    `OTEL_METRICS_EXPORTER` no metrics were sent.
+  - What else arrives: every telemetry event of the session (`tool_decision`, `tool_result`,
+    `api_request`, `hook_execution_*`, `user_prompt`, `mcp_server_connection`, ...), each with
+    the account's id and email as attributes; prompts and tool inputs only with the
+    `OTEL_LOG_*` switches.
+- **The status line knows of a switch but not the mode.** Its JSON on stdin (`session_id`,
+  `model`, `workspace`, `cost`, `context_window`, `rate_limits`, `effort`, `thinking`, ...) has
+  no permission mode in this version, in any mode. The command is re-run 0.31 to 0.33 s after
+  each Shift+Tab: `permissionMode` is in the binary's list of what re-runs it, along with token
+  use, vim mode, model, effort, window size and others, so a re-run alone does not say what
+  changed. The author has no status line of their own (`statusLine` absent from
+  `~/.claude/settings.json`).
+- **No file changes.** `find -newer` over `~/.claude`, the project folder and
+  `$XDG_RUNTIME_DIR` after four switches: the lab's session file and transcript untouched (what
+  changed belonged to other sessions). No hook event exists for it: the binary's list of 34
+  events (with `PreModelSwitch`, `PostModelSwitch`, `UserPromptExpansion`, `CwdChanged`) has
+  none for the mode.
+- **The terminal's output has the footer text.** `tmux pipe-pane` over four switches: each
+  switch rewrote the footer line, e.g. `ESC[38;5;220m⏵⏵ auto mode on ESC[38;5;246m (shift+tab
+  to cycle)`, `⏸ manual mode on`, `⏸ plan mode on`, `⏵⏵ accept edits on`. The renderer writes
+  differences only (one line came as `(shift+tab ESC[30Go cycle)`), so a mode name that shares
+  text with the previous line could arrive cut; reading it means parsing a screen stream.
+  Not tried with `tui: fullscreen`. In VS Code: `onDidWriteTerminalData` is a proposed API
+  (needs `--enable-proposed-api`, not for an installed extension); the stable shell
+  integration `execution.read()` streams a command's output (so all of `claude`'s screen)
+  from the moment it is called, only in terminals with shell integration. From the docs, not
+  tried.
+- **A Shift+Tab keybinding in VS Code** (from the docs and VS Code's source, not tried): an
+  extension can contribute `shift+tab` with `when: terminalFocus`, but a key reaches the
+  workbench instead of the terminal only if its command is in
+  `terminal.integrated.commandsToSkipShell` (a user setting the extension would have to add
+  itself to) and `sendKeybindingsToShell` is off. The command would tell the hub "this terminal
+  switched" and type `\x1b[Z` itself. It learns that a key was pressed, not the mode (dialogs
+  use the same key, see above).
