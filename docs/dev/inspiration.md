@@ -576,3 +576,586 @@ read past the headline, so these come from listings.
   words on Product Hunt only.
 - Willow's processing: its own launch post says cloud, a directory page says local.
 - WinIsland: several projects share the name; the GitHub mirror that was found is gone.
+
+## Inspiration from tools that run several coding agents
+
+Features from cmux, Claude Code's own Agent View and agent teams, Claude Squad, CCManager and
+Emdash that Sidetone could borrow. Researched on 2026-11-30 from READMEs, docs, source files
+and issues on GitHub, plus the Hacker News launch threads. Each line links its source. Star
+counts come from the GitHub API on 2026-11-30. Where something could not be checked, the line
+says so.
+
+None of these five is an overlay or always on top. Four are terminals or terminal UIs, and one
+is a desktop app in a normal window. Sidetone stays the only one you can follow without looking at
+its window. Things Sidetone already has, and ideas already in `inspiration.md` or `TODO.md`,
+get one line saying so. Each idea is marked **Fits well**, **Maybe** or **Not for us**, with how
+small it is.
+
+### Top picks
+
+Ranked by how much they cut the time between a session needing you and you noticing (and back).
+
+1. **Background Sessions Speak and Can Be Answered** (Agent View). Claude Code's own way to run
+   several sessions is now `claude --bg` and `claude agents`. A waiting row turns yellow, but you
+   only see it if you are looking at that terminal. Agent View's peek **cannot answer permission
+   prompts** ("Attach with → to answer them",
+   [agent view](https://code.claude.com/docs/en/agent-view)), so Sidetone's allow and deny keys
+   would do something Claude Code itself can't. Background sessions do run `PermissionRequest`
+   hooks: v2.1.248 shows a hook's invalid answer on the row (same page, version history).
+   `docs/dev/developers.md` already says "Sidetone should make those sessions speak". What to
+   do: test a throwaway `claude --bg` against a silent hub (CLAUDE.md, Testing) to see which hooks
+   fire (`MessageDisplay` with no terminal attached is the doubtful one). For the jump key, open a
+   VS Code terminal running `claude attach <id>`, the way `new_session` already types `claude`.
+   **Fits well.** Testing takes about an hour, and the jump is a few lines. Not checked: which hooks run.
+2. **"2 Need You" in Every Session's Status Line** (Agent View). In a regular session the footer
+   shows `← 2 agents` while background sessions wait, and the tab title reads
+   `2 awaiting input · claude agents` (same page). Sidetone could ship a status line command that
+   asks the hub and prints `2 need you: docs, api`, or nothing. A status line that prints nothing takes
+   no row (`TODO.md`, usage item). This helps when you are deep in one terminal with the overlay
+   out of sight. The author has no status line of their own (`docs/dev/facts.md`).
+   **Fits well**, small: one script and an installer line. It is opt-in, because people who
+   already have a status line would have to chain it.
+3. **The Terminal That Needs You Lights Up** (cmux notification rings). In cmux, panes that need
+   you get a blue ring and their tabs light up
+   ([README](https://github.com/manaflow-ai/cmux)). Sidetone already writes OSC 11 to a
+   session's terminal to tint it with the session's color (`hub/terminal.py`). The same write in
+   amber, while the session needs you, marks the right terminal when you switch to the editor.
+   Windows Terminal also takes OSC 9;4 with state 4 ("paused"), which shows on its tab and taskbar
+   button ([Windows Terminal docs](https://learn.microsoft.com/en-us/windows/terminal/tutorials/progress-bar-sequences)).
+   **Fits well**, small: a new tint state, as a setting. Not checked: whether VS Code's terminal
+   shows OSC 9;4. Only a third-party crate claims it does, and VS Code's release notes for 1.98 to
+   1.104 don't mention it.
+4. **Reminders From Claude Code's Own `idle_prompt`** (cmux's `idle-reminder` category). cmux
+   notification hooks tell "turn-complete", "needs-permission" and "idle-reminder" apart
+   ([notifications](https://cmux.com/docs/notifications)). Claude Code sends the `Notification`
+   type `idle_prompt` about 60 s after a reply if you haven't typed since, and not while a
+   background agent still runs ([hooks](https://code.claude.com/docs/en/hooks)). This is a new
+   detail for `inspiration.md` top pick 4 (Waiting Clock and Reminders): a reminder needs no timer
+   of the hub's own. One more matcher in `notify.sh`, and a short line ("docs is still done").
+   **Fits well**, tiny. Like the other types, it only fires when you seem to be away from that
+   terminal (same page).
+
+### cmux
+
+A macOS terminal built on libghostty, with vertical tabs, notifications, an in-app browser and a
+CLI with a socket API. It is a terminal app, not an overlay. **29,034 stars.** macOS only; Linux
+([#330](https://github.com/manaflow-ai/cmux/issues/330), 221 reactions) and Windows
+([#1012](https://github.com/manaflow-ai/cmux/issues/1012)) are the most-wanted issues
+([README](https://github.com/manaflow-ai/cmux)). It reached #2 on HN on 2026-02-19
+([thread](https://news.ycombinator.com/item?id=47079718)). Its maker built it because Claude
+Code's notification "is always just 'Claude is waiting for your input' with no context"
+(README, "Why cmux?").
+
+Praised most. In the maker's poll ([#469](https://github.com/manaflow-ai/cmux/issues/469)) the votes went:
+vertical tabs 55, scriptable CLI 22, split panes 20, browser 20, notification rings 19.
+
+- **Vertical Tabs With Branch, PR, Folder, Ports and the Latest Notification** (Maybe). Each
+  workspace in the sidebar shows its git branch, its linked PR status and number, its working
+  folder, listening ports, and the last notification's text (README). The branch is already in
+  `inspiration.md` (CodeIsland, Fits well). The PR is new, see Agent View below.
+- **Notification Rings and Lit Tabs** (Fits well, top pick 3) (README).
+- **Jump to Latest Unread, ⌘⇧U** (Maybe). It goes to the workspace with the newest unread
+  notification. ⌃⌘U marks the current one as oldest unread and jumps to the next
+  (README, Keyboard Shortcuts). In Sidetone the focus already moves to whoever says "I need your
+  input", and allow and deny act on the oldest request. A key would only help when another
+  session spoke afterwards. The catch-up key was taken out once (`docs/dev/features.md`, History),
+  so ask before adding a key. Small: the hub picks the oldest "needs you" and calls `focus`.
+- **A Notification Command That Gets Title, Subtitle and Body** (already in `inspiration.md` as
+  webhook forwarding, Maybe). It runs on every notification, and its docs give text-to-speech as
+  the first example ([notifications](https://cmux.com/docs/notifications)). People wire up speech
+  themselves, which is evidence that Sidetone's core is wanted.
+- **No Desktop Alert When That Workspace Is in Front** (Not for us). Alerts are suppressed while
+  cmux is focused or the workspace is active (notifications page). This is close to "stay quiet for
+  the terminal in front", which the author turned down (`inspiration.md`, Coder Island).
+- **Hooks That Can Move a Workspace to the Top** (already in `inspiration.md`, Chimlo, Maybe).
+  `reorderWorkspace` is one of the hook effects (notifications page).
+- **Subagent Notifications Dropped by Default** (check). `automation.suppressSubagentNotifications`
+  is on by default (notifications page). Worth checking that a subagent's Stop never speaks in
+  Sidetone.
+- **Flaky "Running" and "Needs Input" Indicators** (a lesson, not a feature). 45 reactions on
+  wrong states in both directions ([#1027](https://github.com/manaflow-ai/cmux/issues/1027)).
+  Sidetone's states come from hooks, not the screen. A measured "never wrong" claim would stand
+  out on release.
+- **In-App Browser, SSH Workspaces, Session Restore, iOS App** (Not for us) (README).
+
+### Claude Code Agent View (`claude --bg`, `claude agents`)
+
+Part of the Claude Code CLI, in research preview since v2.1.139 (May 2026). It is a full-screen
+terminal UI listing background sessions, with a supervisor process that keeps them running
+([agent view](https://code.claude.com/docs/en/agent-view)). It is not an overlay. Stars:
+Claude Code's repo has 157,661, so there is no separate count. Platforms: macOS, Linux and
+Windows; the version history fixes Windows and WSL cases (same page).
+
+Praised most. The docs are the only source here; the two HN posts have almost no comments.
+
+- **States in Groups: Needs Input, Working, Ready for Review, Completed, Failed, Stopped**
+  (already built, as the lights) (same page).
+- **Peek and Reply Without Attaching**: Space shows the exact question and a reply box (already
+  built, as push-to-talk to the session in focus). Peek can't answer permission prompts, and
+  Sidetone can (top pick 1).
+- **Footer Count `← 2 agents` and the Tab Title** (Fits well, top pick 2).
+- **A Notification and the `agent_needs_input` / `agent_completed` Hook Types** (Maybe). They
+  fire only while `claude agents` is open in a terminal
+  ([hooks](https://code.claude.com/docs/en/hooks)), so on their own they are no route for
+  Sidetone. A background session's own hooks are the route (top pick 1).
+- **Row Summaries by a Haiku-Class Model, Every 15 s While Working** (already built, close:
+  titles that say what a session is doing, `TODO.md` Built).
+- **`waiting 3m` in the Peek Panel** (already in `inspiration.md`, top pick 4) (same page,
+  v2.1.207).
+- **Pull Request Badge, Colored by Checks** (Maybe). Yellow means waiting on checks, review or a
+  failure, green passing, purple merged and grey draft. The session is linked when it runs `gh pr`
+  commands (same page). cmux shows the same in its sidebar, and Emdash monitors CI
+  ([README](https://github.com/generalaction/emdash)). For Sidetone the spoken part matters most:
+  "docs: checks passed" when CI turns green, which ends a wait nobody watches. Medium: get the PR
+  number from a `PostToolUse` of `gh pr create`, then poll `gh pr checks`. A badge alone is
+  small.
+- **Pin, Rename, Reorder, Find by Name** (already built, close: own order, names) (same page).
+- **`/color` Tints the Row's Name** (Maybe). If Sidetone sent each session its own color through
+  the VS Code extension (`/color` is a local command and starts no turn), a session would look the
+  same in Agent View and in the overlay. It is small, but `/color` offers only a few named colors.
+  Not checked: the exact list of names.
+- **Worktree per Dispatched Session** (Maybe, under Claude Squad below).
+
+### Claude Code Agent Teams
+
+An experimental mode, enabled with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. A lead session
+spawns teammates that share a task list and message each other
+([agent teams](https://code.claude.com/docs/en/agent-teams)). Teammates run inside the lead's
+terminal (any terminal) or in split panes (tmux or iTerm2 only). It is not an overlay. It has
+no stars of its own (Claude Code).
+
+Praised most: direct messages to any teammate, a shared task list with dependencies, plan
+approval, and quality-gate hooks (`TeammateIdle`, `TaskCreated`, `TaskCompleted`) (same page). No
+community comments were found.
+
+- **Teammates' Permission Prompts Show in the Lead** (already built, by accident). They "appear
+  in the lead session" (same page), so Sidetone's allow key reaches them. Not tested with a real
+  team.
+- **`TeammateIdle` Hook** (Fits well, a detail for `TODO.md` "Subagents in the Overlay"). It
+  fires when a teammate is about to go idle, and its final answer goes to the lead
+  ([hooks](https://code.claude.com/docs/en/hooks)). Teammates could be rows like subagents and
+  fold away the same way. Small, once that item is built.
+- **Talk to One Teammate Directly** (Not for us). In the lead's agent panel you select it and
+  type. Push-to-talk can't reach it without typing into the lead's panel.
+
+### Claude Squad
+
+A terminal UI (`cs`) on top of tmux, with one git worktree per session. It is not an overlay.
+**8,894 stars.** macOS and Linux; it needs tmux and gh, and the README says nothing about Windows
+(WSL only, not checked) ([README](https://github.com/smtg-ai/claude-squad)). Its last release
+was v1.0.20 on 2026-08-20. An issue asking whether it is abandoned
+([#250](https://github.com/smtg-ai/claude-squad/issues/250)) has 11 reactions.
+
+Praised most: background tasks (including auto-accept), one terminal window for all sessions,
+reviewing the diff before applying, and one isolated worktree per task (README, Highlights).
+
+- **Lines Added and Removed on Each Row** (Maybe). The list shows the branch and `+N −M` per
+  session ([ui/list.go](https://github.com/smtg-ai/claude-squad/blob/main/ui/list.go)). In
+  Sidetone, `git diff --shortstat` in the session's folder after `Stop` could go in the panel row,
+  so a turn that changed nothing can wait. Emdash users ask for the diff of the last turn only
+  ([#1635](https://github.com/generalaction/emdash/issues/1635)). Small. Two sessions in one folder
+  share one diff, so the figure would be the folder's.
+- **New Session in Its Own Worktree** (Maybe). All five tools do this. For Sidetone it would be a
+  choice on the `new_session` key that types `claude --worktree` instead of `claude`. Tiny, as a
+  setting.
+- **AutoYes: Accept Every Prompt** (Not for us). CCManager's README notes that it "bypasses
+  Claude Code's built-in security confirmations" ([CCManager](https://github.com/kbwo/ccmanager)).
+- **Prompt Found by Reading the Screen** (Not for us). It looks for "Yes, allow once" in the tmux
+  pane
+  ([tmux.go](https://github.com/smtg-ai/claude-squad/blob/main/session/tmux/tmux.go)). Sidetone's
+  hooks are more reliable.
+- **Pause and Checkout, Commit and Push From the List** (Not for us) (README).
+
+### CCManager
+
+A terminal UI (`ccmanager`, Node) for sessions across worktrees and projects, with no tmux. It is
+not an overlay. **1,281 stars.** It runs on macOS, Linux and Windows: the README gives the
+`%APPDATA%` path ([README](https://github.com/kbwo/ccmanager)). Last release v4.4.11,
+2026-10-27.
+
+Praised most: live states (busy, waiting, idle) in the menu, which is its stated edge over Claude
+Squad; no tmux; sessions restored after a restart or crash; status-change hooks; `[active/busy/
+waiting]` counts per project; experimental auto-approval (README).
+
+- **Status Change Hooks With Plain Environment Variables** (already in `inspiration.md` as
+  webhook forwarding, Maybe). If it is built, copy the shape: `CCMANAGER_OLD_STATE`,
+  `CCMANAGER_NEW_STATE`, path and branch
+  ([status hooks](https://github.com/kbwo/ccmanager/blob/main/docs/status-hooks.md)).
+- **Waiting Counts per Project** (Maybe). The README shows `[active/busy/waiting]` beside each
+  repository. A closed bar could show one count instead of every light. Small, as a setting.
+- **Filter Sessions by State** (already in `inspiration.md`, the Discord overlay's "only who is
+  speaking") ([#310](https://github.com/kbwo/ccmanager/issues/310)).
+- **Auto Approval by Haiku** (Not for us). Haiku decides whether a prompt needs you
+  ([auto approval](https://github.com/kbwo/ccmanager/blob/main/docs/auto-approval.md)). Claude
+  Code's auto mode now does this itself, and "always allow" is `inspiration.md` top pick 5.
+- **Per-Project Config Merged Over the Global One** (already in `inspiration.md`, Superwhisper's
+  modes per app, Maybe) (README).
+
+### Emdash (Emdash Classic)
+
+An open-source desktop app (Electron) that runs agents in parallel, each in a worktree, with
+diffs, PRs, CI checks, issue trackers and SSH. It is a normal window, not an overlay. **6,324
+stars.** macOS, Windows and Linux ([README](https://github.com/generalaction/emdash)). It is now
+called "Emdash Classic" because Emdash 2.0, a cloud product for teams, is on a waitlist
+([docs](https://emdash.com/docs/tasks)). Launched on HN on 2026-02-24
+([thread](https://news.ycombinator.com/item?id=47140322)).
+
+Praised most, from the README and the HN thread: provider-agnostic (Codex and Claude side by
+side), a worktree per task with setup scripts and a `$EMDASH_PORT` per task, remote work over
+SSH, diff and PR review in one place, and "much better to avoid flipping between agents"
+([thread](https://news.ycombinator.com/item?id=47140322)).
+
+- **A Distinct Icon for "Waiting for Approval", Not a Spinner** (already built: amber "!")
+  ([#531](https://github.com/generalaction/emdash/issues/531)). Users missed approvals because a
+  spinner looks like work.
+- **The Task's Name in the Notification** (already built: each session speaks in its own voice,
+  says its question, and its name shows)
+  ([#1191](https://github.com/generalaction/emdash/issues/1191)).
+- **Badge on the App Icon** (Not for us)
+  ([#2645](https://github.com/generalaction/emdash/issues/2645)). The overlay is on screen
+  already. When it hides in full screen, so does the taskbar.
+- **Custom Notification Sound** (already in `inspiration.md`, Coder Island's sound presets)
+  ([#2085](https://github.com/generalaction/emdash/pull/2085)).
+- **Next and Previous Task, Ctrl+Alt+↓/↑; Jump to Tab 1–9** (already built as `focus_next` and
+  `focus_prev`. Numbered keys: Not for us, since Ctrl+Alt+digits are AltGr characters on the
+  author's Italian layout) ([shortcuts](https://emdash.com/docs/keyboard-shortcuts)).
+- **Issues From Linear or Jira Into an Agent, CI Checks, SSH Machines** (Not for us; CI is part of
+  the PR badge above) (README).
+
+### What could not be verified
+
+- Which Sidetone hooks fire in a `claude --bg` session, especially `MessageDisplay` and the
+  `asyncRewake` listener. `PermissionRequest` is implied by Agent View's v2.1.248 note, not tested.
+- Whether VS Code's terminal shows OSC 9;4: it is not in VS Code's release notes 1.98 to 1.104,
+  and only a third-party crate claims it does.
+- The list of `/color` names.
+- Reddit: no threads came up in search, so "praised most" rests on READMEs, docs, cmux's own
+  poll, GitHub reactions and the two HN launch threads. Agent View and agent teams have no
+  community comments here.
+- Claude Squad on Windows: the README does not say.
+
+## Inspiration from multi-session tools
+
+Features from popular tools for running several coding-agent sessions at once that Sidetone
+could borrow. Researched on 2026-11-30 from the projects' READMEs, docs, changelogs and source,
+plus their most-upvoted GitHub issues and Hacker News threads. Each line links its source.
+Where a source is a third party, or something could not be checked, the line says so. Star
+counts are from the GitHub API on 2026-11-30.
+
+Things Sidetone already has, and ideas already in `docs/dev/inspiration.md` (waiting clock and
+reminders, always allow, plan review, a diff in the permission card, branch on each card,
+webhooks, quiet hours, a phone push while away, calling a session by name, snippets) are left
+out or get one line saying so. Each idea is marked **Fits well**, **Maybe** or **Not for us**,
+with how small it is.
+
+**None of the six is an overlay or always on top.** They are full windows (desktop apps, web
+pages, phone apps) where you go to look at your sessions. The nearest thing is a menu bar or
+tray icon: Conductor's experimental one shows usage and opens recent workspaces, and CloudCLI's
+desktop companion lives in the tray. Sidetone's way, a voice plus a bar you never switch to,
+has no match among them.
+
+### Top picks
+
+Ranked by how much they cut the time between a session needing you and you noticing, and back.
+
+1. **Next Needs-You Key** (Conductor). One key moves the focus to the session that has
+   waited longest for you and brings its terminal to the front. Conductor has "jump to the next
+   session needing attention" in its command palette
+   ([0.39.0](https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6)),
+   a jump between chats that need attention or are unread
+   ([0.36.4](https://www.conductor.build/changelog/0.36.4-next-workspace)), and clicking the
+   selected workspace again goes to its oldest unread chat
+   ([0.44.0](https://www.conductor.build/changelog/0.44.0-new-sidebar-rebuilt-composer-codex-checkpoints)).
+   Sidetone's focus keys go one row at a time, and the jump key has no default. Small: pick the
+   oldest "needs you" (then the oldest unheard line) and reuse `terminal show`.
+2. **Roll Call** (Happy). One key (or `sidetone status say`, like `usage say`) speaks one short line for
+   all sessions in order: "Hub needs you, docs is working, tests finished four minutes ago."
+   Happy's voice agent gets a one-line-per-session directory when a call starts, so it can
+   answer "what's going on"
+   ([voice architecture](https://github.com/slopus/happy/blob/main/docs/voice-architecture.md)).
+   After a phone call or a coffee break, this answers "did anything need me?" with no glance.
+   Small: the hub has every state; it builds one line and queues it.
+   (`inspiration.md` mentions "which one is waiting?" only as an example of a command key.)
+3. **No "Done" While More Is Queued** (Happy). Happy pushes "It's ready!" only when the turn did
+   not fail, nothing is pending and the session's message queue is empty
+   ([claudeRemoteLauncher.ts](https://github.com/slopus/happy/blob/main/packages/happy-cli/src/claude/claudeRemoteLauncher.ts),
+   lines 427 to 440). In Sidetone, when your words are already on their way to a session
+   (`followups.json`, `steer`), its "done" line only tells you what you know, and it is about to
+   start again. Tiny: skip or shorten that line. Check first what the hub does today.
+4. **Limit Reset Line** (Conductor, Crystal). When the five-hour window resets and a session had
+   stopped on the limit, say "Limit reset, hub can go on". As a setting, also send it
+   "continue". Conductor resumes chats by itself once the limit resets, as a setting
+   ([0.99.0](https://www.conductor.build/changelog/0.99.0-auto-resume-for-claude-code-and-codex));
+   Crystal users asked for a countdown and an auto-resume
+   ([issue #18](https://github.com/stravu/crystal/issues/18)). `TODO.md` step 1 already has a
+   look of its own for a session waiting on the limit; the spoken line at the reset and the
+   optional "continue" are new. Small: the hub knows the reset time (`usage_resets`).
+5. **Same Line Not Said Twice** (Agent Orchestrator). A line identical to the last one that
+   session said, within a few minutes, is shown, not spoken. Orchestrator only sends a new nudge
+   when its content changes, "not on every poll"
+   ([reactions guide](https://docs.orchestrator.inc/guides/reactions.md)). It generalises
+   `limit_once` to "I hit an error" repeats and the like. Tiny.
+6. **Words Go Where the Key Was Pressed** (CloudCLI, as a check). A CloudCLI contributor listed
+   three dictation bugs: sending while recording during a running turn aborted the turn, a
+   transcript landed in the session on screen rather than the one it was dictated in, and a
+   failed clip was thrown away
+   ([PR #1470](https://github.com/siteboon/claudecodeui/pull/1470),
+   [issue #1469](https://github.com/siteboon/claudecodeui/issues/1469)). Worth a test each in
+   Sidetone: the focus can move while the key is held (a session that speaks or asks).
+
+### Happy (slopus/happy)
+
+A phone app (iOS, Android, web) plus a CLI that wraps Claude Code and Codex, with a newer
+desktop app for macOS, Windows and Linux. Not an overlay; the phone is the second screen.
+24,921 stars ([repo](https://github.com/slopus/happy)); the desktop app has 122
+([happy-desktop](https://github.com/slopus/happy-desktop)). MIT, end-to-end encrypted relay.
+
+What people praise (README and [Show HN](https://news.ycombinator.com/item?id=44904039)):
+the same session on laptop and phone with no handoff
+([real-time sync](https://happy.engineering/docs/features/real-time-sync/)), end-to-end
+encryption, reusing your Claude and Codex subscriptions, push notifications, and voice
+([README](https://github.com/slopus/happy)). Its top issues are about other agents (OpenCode,
+pi), not about voice ([issues by reactions](https://github.com/slopus/happy/issues?q=is%3Aissue+sort%3Areactions-%2B1-desc)).
+
+#### Voice
+
+On the phone only, through a hosted ElevenLabs agent also called Happy
+([voice page](https://happy.engineering/voice/)).
+
+- **Speaks Only When Addressed** (Not for us). It answers to "Happy, …" or a clear follow-up and
+  otherwise skips its turn, so you can talk to someone in the room; one sentence at a time
+  ([voice page](https://happy.engineering/voice/)). An always-open microphone with a video
+  playing is what push-to-talk avoids.
+- **A Bridge, Not a Coder** (already built). It assumes you are thinking aloud and sends the
+  request once you have formed it (same page). Sidetone sends what you said.
+- **Reports Back Unasked** (already built). It tells you when the coding agent finishes, even if
+  you said nothing (same page).
+- **Permissions by Voice, "Accept the Ones That Follow"** (already built, close). It reads each
+  request with the tool's arguments and allows or denies only on your word, unless you tell it to
+  accept the ones that follow (same page). Sidetone has the keys, and since commit `a87982e` a
+  key that switches the permission mode, which covers "accept the rest".
+- **Follows the Session You Look At, Hears the Others** (already built). It gets a list of all
+  sessions, up to 50 messages of the focused one, and updates from the others, and it can message
+  a session in the background
+  ([voice coding](https://happy.engineering/docs/features/voice-coding-with-claude-code/)).
+- **Prompts Wait While Anyone Talks, Then Go as One** (Maybe). "Ready" and permission events
+  are queued while the agent or the user speaks and flushed as a single batch when both are quiet
+  ([voice architecture](https://github.com/slopus/happy/blob/main/docs/voice-architecture.md)).
+  For Sidetone: when three lines wait behind a long one, say them as one ("docs and tests
+  finished; hub needs you"). It changes how the voice sounds, so a setting, off by default.
+  Small to medium.
+- **The Agent's Voice Beats Your Microphone** (Not for us). Voice activity above 0.5, with
+  300 ms of silence to end, counts as you speaking, but while the agent speaks your microphone is
+  taken for crosstalk (same page). Push-to-talk makes this moot.
+- **Twenty Free Minutes, Then a Subscription** (for the release). Voice is Happy's one paid
+  feature: 20 minutes per 30 days free, more with a subscription, or bring your own ElevenLabs
+  agent ([voice page](https://happy.engineering/voice/)). The docs disagree on the subscribed
+  limit: 5 hours on the site, 2 hours in
+  [paid-voice.md](https://github.com/slopus/happy/blob/main/docs/paid-voice.md). ElevenLabs hears
+  your audio, session list, recent chat and permission arguments
+  ([voice page](https://happy.engineering/voice/)). Sidetone is local and has no minutes: worth
+  saying on release.
+- **Desktop Voice Stages, You Press Send** (Not for us). Happy Desktop's experimental GPT-Live
+  call navigates the window and stages a message; you press Send
+  ([voice page](https://happy.engineering/voice/)).
+
+#### How it notifies
+
+- **Three Kinds, Each With Its Own Title** (Maybe, check). Pushes say "It's ready!",
+  "Permission request" or "Clarification needed", and the body is the session's title or its
+  folder name
+  ([pushNotifications.ts](https://github.com/slopus/happy/blob/main/packages/happy-cli/src/api/pushNotifications.ts)).
+  A question is pushed once per question
+  ([claudeRemoteLauncher.ts](https://github.com/slopus/happy/blob/main/packages/happy-cli/src/claude/claudeRemoteLauncher.ts)).
+  Sidetone says "Permission needed: …" for a request but "I need your input" for a question
+  (`CLAUDE.md`). Saying the question's first words ("Question: which database?") would tell you
+  whether to come now. Tiny, if the hub has the text.
+- **Quiet in the Foreground** (Not for us). With the app open, a push only badges and lists; a tap
+  opens its session
+  ([PushNotifications.swift](https://github.com/slopus/happy/blob/main/packages/happy-ios/Sources/HappyApp/PushNotifications.swift)).
+  The author turned down "stay quiet for the terminal in front" (`inspiration.md`, Coder Island).
+- **A Command That Sends a Push** (Maybe). `happy notify -p MESSAGE -t TITLE` sends one from the
+  shell ([push guide](https://github.com/slopus/slopus.github.io/blob/main/content/docs/guides/push-notifications.mdx)).
+  Sidetone has `sidetone say`. A `-s SESSION` option and one sentence in the reminder hook would
+  let Claude speak a milestone in a long turn ("tests started, about ten minutes") under its own
+  label and voice. Small; the risk is chattiness.
+
+### Conductor (conductor.build)
+
+A Mac desktop app (Apple silicon) that runs Claude Code, Codex and Cursor in parallel, each in
+its own git worktree, with an iPhone app for remote control. Not on Windows or Linux
+([docs](https://www.conductor.build/llms-full.txt), line 762). Closed source, so no stars.
+Not an overlay; an experimental menu bar icon shows usage and opens recent workspaces
+([0.101.0](https://www.conductor.build/changelog/0.101.0-multi-repo-workspaces)). Joining Meta:
+sign-ups closed on 2026-11-04, Cloud shut down in November, local "will start winding down in
+early 2027" (quoted on [HN](https://news.ycombinator.com/item?id=50369503) from
+[the announcement](https://www.conductor.build/announcement), which now reads differently).
+
+What people praise: a clean, simple extension of how Claude Code already works, freeing the
+main branch, and the design ([launch HN](https://news.ycombinator.com/item?id=44594584)); "my
+main development tool", "my favorite IDE" ([HN](https://news.ycombinator.com/item?id=50369503)).
+
+- **Next Unread, Mark as Unread** (Fits well, top pick 1; marking Maybe). Jump to the next chat
+  that needs you; right-click to mark a workspace unread
+  ([0.25.11](https://www.conductor.build/changelog/0.25.11-fetch-comments-from-github-mark-workspaces-as-unread)).
+  For Sidetone, a click on a row could put the white "not heard" dot back, as a note to come back.
+  Tiny.
+- **One Badge per Workspace** (Maybe). Unread marks in the sidebar and the Mac Dock count one per
+  workspace, not per message, "to reduce noise"
+  ([0.0.19](https://www.conductor.build/changelog/0.0.19-misc-improvements)). For Sidetone, while
+  the bar is hidden (full screen, toggled off), the number of sessions needing you on its taskbar
+  button, if it has one. Small in WPF (`TaskbarItemInfo.Overlay`); not checked whether the overlay
+  shows a taskbar button.
+- **Auto-Resume at the Limit** (Fits well, top pick 4)
+  ([0.99.0](https://www.conductor.build/changelog/0.99.0-auto-resume-for-claude-code-and-codex)).
+- **Your Own Completion Sounds, Train Chimes** (already on `TODO.md` step 4, "short sounds").
+  Add a file and name it; novelty sounds from the SF Muni, NYC subway and Paris Métro
+  ([0.93.0](https://www.conductor.build/changelog/0.93.0-conductor-is-joining-meta),
+  [0.52.0](https://www.conductor.build/changelog/0.52.0-sounds-colors)).
+- **Restart for an Update Once All Agents Are Idle** (Maybe). The update notice can wait to
+  restart until no agent runs
+  ([0.39.0](https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6)).
+  For Sidetone after release, a hub restart that waits until nothing is spoken, recorded or
+  asked. `CLAUDE.md` rules out code for development-only restarts; an update is a user's, so it
+  may count. Small.
+- **Countdown Ring on Timed Notices** (Maybe). A notice that will close by itself shows a ring
+  counting down ([0.48.0](https://www.conductor.build/changelog/0.48.0-big-terminal-mode)). For
+  the bubble: you see how long it stays. Tiny, a look to agree first.
+- **Messages Sent While It Works Steer It** (already built, `steer`)
+  ([0.86.0](https://www.conductor.build/changelog/0.86.0-share-your-loadouts)).
+- **Bold Title While a Question or Plan Waits** (already built, "needs you")
+  ([0.35.2](https://www.conductor.build/changelog/0.35.2-group-workspaces-by-repo-gpt-5-3-codex-spark)).
+- **Dictation With Live Words and a Level** (already in `inspiration.md`, Superwhisper)
+  ([0.91.0](https://www.conductor.build/changelog/0.91.0-a-mostly-boring-update)).
+- **Worktrees, Diff Review, PRs, Cloud, Artifacts** (Not for us). The core of the app; Sidetone
+  sits beside the terminal, not instead of it.
+
+### Vibe Kanban (BloopAI/vibe-kanban)
+
+A web app started with `npx vibe-kanban` that opens in the browser, with a self-hosted cloud
+option ([README](https://github.com/BloopAI/vibe-kanban),
+[getting started](https://vibekanban.com/docs/getting-started.md)). Runs where Node runs. Not an
+overlay. 28,867 stars. Its company shut down on 2026-04-10; the code stays open source and
+community maintained, local workspaces keep working
+([shutdown post](https://www.vibekanban.com/blog/shutdown)).
+
+What people praise: plan with kanban issues, a workspace (branch, terminal, dev server) per
+agent, inline diff comments sent to the agent, a built-in preview browser, ten agents
+([README](https://github.com/BloopAI/vibe-kanban)); "the same increase in productivity as when I
+first used Cursor" ([HN](https://news.ycombinator.com/item?id=44533004)). Its top issues ask to
+keep the old kanban UI ([#2687](https://github.com/BloopAI/vibe-kanban/issues/2687),
+[#2509](https://github.com/BloopAI/vibe-kanban/issues/2509)).
+
+- **Sounds for Done, Needs Attention and Error; Browser Pushes** (already built, by voice and
+  sound) ([settings](https://vibekanban.com/docs/settings/general.md)).
+- **"Needs Attention" With a Raised Hand** (already built)
+  ([workspaces](https://vibekanban.com/docs/workspaces/index.md)).
+- **Tags Inserted by @name** (already in `inspiration.md` as Snippets)
+  ([tags](https://vibekanban.com/docs/settings/creating-task-tags.md)).
+- **Kanban, Inline Review, Preview Browser** (Not for us).
+- **What HN Disliked** (for the release). Analytics on by default, collecting email and GitHub
+  username, and GitHub permissions far wider than a board needs
+  ([HN](https://news.ycombinator.com/item?id=44533004)); the same about Conductor's GitHub access
+  ([HN](https://news.ycombinator.com/item?id=44594584)). Sidetone asks for no account and sends
+  nothing: say so up front.
+
+### Agent Orchestrator (OrchestratorInc/agent-orchestrator)
+
+A desktop app for macOS, Windows and Linux, with iPhone and Android apps, that plans work and
+runs a fleet of agents, each in its own worktree, through CI and review to a merged PR
+([README](https://github.com/OrchestratorInc/agent-orchestrator)). Moved from ComposioHQ. Not an
+overlay. 15,339 stars.
+
+What people praise: could not be checked well. Its Show HN had 3 points
+([HN](https://news.ycombinator.com/item?id=47219229)) and its top issues have at most 3 upvotes;
+the list below is the README's own.
+
+- **Lanes Sorted So What Needs You Is on Top** (already in `inspiration.md`, Chimlo)
+  ([README](https://github.com/OrchestratorInc/agent-orchestrator)).
+- **Waiting for Input vs Blocked** (already built). Idle, waiting at an empty prompt, and blocked
+  on an approval are separate states, and nothing is typed into a blocked session
+  ([dashboard](https://docs.orchestrator.inc/dashboard.md)).
+- **Nudges Only When Content Changes** (Fits well, top pick 5)
+  ([automation reference](https://docs.orchestrator.inc/configuration/lifecycle-automation.md)).
+- **A Notification Feed That Is Kept** (already built, as history). Needs input, PR ready, merged,
+  closed; newest first, a click opens the session
+  ([notifications](https://docs.orchestrator.inc/plugins/notifiers.md)).
+- **Cues: a Saved Instruction Sent in One Click** (already in `inspiration.md` as Snippets)
+  ([dashboard](https://docs.orchestrator.inc/dashboard.md)).
+- **CI Failures and Review Comments Routed Back to the Worker; Scheduled Automations** (Not for
+  us) ([reactions](https://docs.orchestrator.inc/guides/reactions.md)).
+
+### CloudCLI, formerly Claude Code UI (siteboon/claudecodeui)
+
+A web UI (local server, open in any browser, so phone too), a Docker sandbox mode, a hosted
+cloud, and a tray companion for macOS, Windows and Linux
+([README](https://github.com/siteboon/claudecodeui)). Not an overlay. 14,861 stars. AGPL.
+
+What people praise: finds every existing session in `~/.claude`, works from the phone, a file
+explorer and git panel, plugins ([README](https://github.com/siteboon/claudecodeui)). Its most
+upvoted request was allow and deny per tool in the UI
+([#15](https://github.com/siteboon/claudecodeui/issues/15)).
+
+- **Users Asking for Sidetone** (for the pitch). Open proposals there: read each reply aloud by
+  itself ([#1298](https://github.com/siteboon/claudecodeui/issues/1298)); speak a closing
+  `<spoken>` line of each turn instead of the whole reply
+  ([PR #1470](https://github.com/siteboon/claudecodeui/pull/1470)), the same idea as Sidetone's
+  speak tag; and say "project, session" after the notification sound, because "with many
+  sessions running, the sound alone does not say which session finished or needs approval"
+  ([PR #1892](https://github.com/siteboon/claudecodeui/pull/1892), opened 2026-11-30).
+- **Never Catch Up on Lines From While You Were Away** (Not for us, a counter-view). #1298 asks
+  that speech never surprise: only the conversation on screen speaks, and replies that finished
+  while you were elsewhere are not read
+  ([#1298](https://github.com/siteboon/claudecodeui/issues/1298)). Sidetone speaks every session
+  on purpose; it marks unheard lines instead.
+- **Dictation Bugs to Test For** (Fits well, top pick 6)
+  ([#1469](https://github.com/siteboon/claudecodeui/issues/1469)).
+- **Notification Events Each on or Off, Test Sound** (already in `inspiration.md`, "a glance dot
+  instead of a sound"). Action required, stopped and error are separate switches
+  ([settings tab](https://github.com/siteboon/claudecodeui/blob/main/src/modules/settings/tabs/NotificationsSettingsTab.tsx)).
+
+### Crystal, now Nimbalyst (stravu/crystal)
+
+An Electron desktop app that ran Claude Code and Codex sessions in parallel git worktrees;
+macOS builds, Windows from source
+([README, Nov 2025](https://github.com/stravu/crystal/blob/5f36368addeede63872280adb28e932d5ad142e5/README.md)).
+Deprecated in February 2026 for Nimbalyst, a visual workspace for macOS, Windows and Linux with a
+phone companion ([README](https://github.com/stravu/crystal),
+[nimbalyst](https://github.com/Nimbalyst/nimbalyst)). Not an overlay. 3,128 stars (Nimbalyst
+2,132).
+
+What people praised: isolated worktrees, a commit per iteration, a diff viewer, squash and
+rebase to main ([README, Nov 2025](https://github.com/stravu/crystal/blob/5f36368addeede63872280adb28e932d5ad142e5/README.md));
+"open source, unlike Conductor" ([HN](https://news.ycombinator.com/item?id=44594584)).
+
+- **"Completed, Not Viewed" as a Status of Its Own** (already built, the white dot)
+  ([useNotifications.ts](https://github.com/stravu/crystal/blob/main/frontend/src/hooks/useNotifications.ts)).
+- **Separate Switches: Status Changes, Input Required, Task Completion** (already in
+  `inspiration.md`) ([NotificationSettings.tsx](https://github.com/stravu/crystal/blob/main/frontend/src/components/NotificationSettings.tsx)).
+- **Countdown and Auto-Resume at the Limit** (Fits well, top pick 4)
+  ([#18](https://github.com/stravu/crystal/issues/18)).
+- **Its Sound Toggle Did Not Work, Sounds at the Wrong Time** (a warning)
+  ([#109](https://github.com/stravu/crystal/issues/109),
+  [#58](https://github.com/stravu/crystal/issues/58)). Mute has to be total and right every time.
+
+### What the threads say about the problem
+
+- "The limiting factor is my attention. Even when I really tried … I could not meaningfully run
+  more than three sessions" ([HN](https://news.ycombinator.com/item?id=46682551)).
+- "Once I have about 3 or more running at a time it's very easy to forget about one and have it
+  paused waiting" ([HN](https://news.ycombinator.com/item?id=44594584)). That is Sidetone's pitch
+  in a stranger's words.
+- Three of the six are ending or ended (Vibe Kanban's company, Crystal, Conductor), and people
+  in the Conductor thread talk about lock-in ([HN](https://news.ycombinator.com/item?id=50369503)).
+  A small local MIT tool that sits beside Claude Code, not in place of it, is easy to trust.
+
+### What could not be verified
+
+- Conductor's announcement page now says "development of Conductor will continue"; the shutdown
+  dates come from an HN comment quoting an earlier version, and its platforms from its docs
+  and a search summary.
+- Reddit threads were not read; praise comes from READMEs, docs, issues and HN.
+- Agent Orchestrator's praised features: too little public discussion; the README's list is used.
+- Happy's subscribed voice limit: 5 hours on the site, 2 hours in the repo's doc.
+- Whether Sidetone already skips "done" when words are queued, keeps a failed clip, binds words
+  to the session at the press, or has a taskbar button: not checked in the code.
