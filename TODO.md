@@ -447,6 +447,21 @@ called previews until a person has followed `docs/testing/` (on that branch) on 
 them: "before releasing, I'll try them"; whether any is called a preview is open.
 
 - [ ] Packaging as a Claude Code plugin, so it installs in one step.
+- [ ] Hotkeys on other keyboard layouts (found 2026-11-30, when Ctrl+Alt+Plus and Minus did
+      nothing). Two problems, the first much wider:
+      - **AltGr is Ctrl+Alt to Windows**, so a claimed Ctrl+Alt key eats the character AltGr
+        types with it. Measured on Italian (`VkKeyScanEx`): `]` is Ctrl+Alt+Plus, `[` Ctrl+Alt+è,
+        `@` Ctrl+Alt+ò, `#` Ctrl+Alt+à. Known for others, not measured: Polish ł (Ctrl+Alt+L,
+        toggle, always claimed), ś (Ctrl+Alt+S, settings), ń (Ctrl+Alt+N); German `~` on Plus;
+        French `}` on `=`. Proposed: let a press through when right Alt is down (left Ctrl+Alt
+        still works), which means taking these keys in the keyboard hook, since a registered
+        hotkey has already swallowed the keystroke.
+      - **The VK follows the layout in front.** The author has Italian, Chinese Pinyin and a
+        stray US layout loaded; under US and Pinyin their `+` key sends `]` (VK_OEM_6) and `-`
+        sends `/`, so Plus and Minus never fire. Letters are not affected. Proposed: find the
+        physical key in the main layout and also listen for what it sends in the other loaded
+        layouts. Smaller: only people with two layouts whose punctuation differs.
+      Not decided; the author asked whether it pleases most people.
 - [ ] A version that runs on Windows itself, without WSL (the author, 2026-11-17, on learning
       that Claude Code started from PowerShell or cmd does not start any of this: it reads
       `C:\Users\<name>\.claude\settings.json`, which has no hooks). This is what a program
