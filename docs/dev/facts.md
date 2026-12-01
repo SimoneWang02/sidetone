@@ -987,6 +987,44 @@ Claude Code's telemetry sent it.
   switched" and type `\x1b[Z` itself. It learns that a key was pressed, not the mode (dialogs
   use the same key, see above).
 
+### What telemetry costs a session (measured 2026-11-30, Claude Code 2.1.333)
+
+Five haiku sessions in tmux at once (`--setting-sources project`, `--permission-mode
+acceptEdits`, a project `UserPromptSubmit` and `Stop` hook writing the time), driven in turn so
+the API's speed hit all alike: A without telemetry; B to a listener answering 200 at once; C to
+a port with nothing on it; D to a listener that reads the request and never answers; E like D
+with `OTEL_EXPORTER_OTLP_TIMEOUT=1000`. Logs only, `OTEL_LOGS_EXPORT_INTERVAL=500`. Six turns
+of each kind per session: "reply with the word ok" and "run `echo hi`, then reply done".
+
+- **No case is slower than the baseline.** Enter to `Stop`, median (min to max), seconds:
+
+  | | A off | B fast | C nothing | D hung | E hung, 1 s |
+  |---|---|---|---|---|---|
+  | word | 0.83 (0.81–1.07) | 0.84 (0.79–1.25) | 0.82 (0.79–1.06) | 0.82 (0.78–1.26) | 0.81 (0.77–1.11) |
+  | Bash | 1.67 (1.51–1.75) | 1.61 (1.54–1.78) | 1.59 (1.52–1.66) | 1.63 (1.51–2.54) | 1.61 (1.58–1.73) |
+
+  Enter to `UserPromptSubmit` was 19 to 22 ms median in every case. D's one 2.54 s turn stands
+  alone (D's other five 1.51 to 1.70) while D had a hung export in flight the whole run, so it
+  reads as noise. Idle 60 s: 0.19 to 0.23 CPU seconds in every case, RSS 264 to 268 MB.
+- **Volume** (B): 2 POSTs and about 14 KB per word turn, 3 POSTs and about 20 KB per Bash turn
+  (7 and 13 records: `user_prompt`, `hook_execution_start/complete` per hook, `api_request`,
+  `assistant_response`, `tool_decision`, `tool_result`). Startup: 3 POSTs, 37 KB (plugins, MCP
+  servers, hooks). **Nothing at all while idle.** A mode change alone is one POST of 2.1 KB.
+- **Nothing listening (C):** nothing printed in the terminal, no slowdown, no extra CPU. Failed
+  batches are dropped, not retried: a listener started later got none of the 123 earlier
+  records, only what happened after it started (the next Shift+Tab, 0.51 s later). So a hub that
+  starts late misses what came before, and sees the next change at once.
+- **Hung listener (D):** turns unaffected. Exports go one at a time (`maxSockets: 1`), each held
+  10 s, the default `OTEL_EXPORTER_OTLP_TIMEOUT` (`?? 1e4` in the binary), then dropped;
+  records wait in memory and go in the next, bigger batch, so all 123 records were offered once
+  each, the last 17 s after the last turn. With 1000 ms (E) the same, held 1 s each.
+- **Exit:** `/exit` right after a turn took 0.24 to 0.41 s in A, B and C; **2.34 to 2.52 s**
+  with a hung listener (4 runs), which is Claude Code's own shutdown cap
+  `CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS` (default 2000) plus the usual exit; **1.27 to 1.31 s**
+  with `OTEL_EXPORTER_OTLP_TIMEOUT=1000` (4 runs): the exit waits for the smaller of the two.
+- Mode events in B: 5 Shift+Tabs at the prompt, each posted 0.507 to 0.51 s after the key (the
+  500 ms interval); same in C once its listener was up.
+
 ## Background sessions, `claude --bg` (measured 2026-11-30, Claude Code 2.1.333, a haiku session)
 
 Started from this repo with `claude --bg -w NAME --model haiku "task"`, against the live hub:
