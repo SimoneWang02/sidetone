@@ -23,7 +23,8 @@ the author's asking, and the rest was moved unchanged:
 - `docs/dev/facts.md`: measured facts about Claude Code's hooks and session files, Windows, WPF,
   glass and motion, sound, the speech models, this machine.
 - `docs/dev/history.md`, `docs/dev/name-and-logo.md` (the name, the color `#006896`, the logo),
-  `docs/dev/similar-projects.md`.
+  `docs/dev/similar-projects.md`, `docs/dev/developers.md` (who the users are: setups, agent
+  workflows, voice, from surveys).
 
 ## Rules for working here
 

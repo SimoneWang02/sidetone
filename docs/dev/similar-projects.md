@@ -26,6 +26,18 @@ Others: no extra LLM call (Claude writes its own spoken line), fully local and f
 - **AgentVoices**, bennycheung.github.io/hear-your-ai-agents-work. A `COMPLETED:` line extracted by regex;
   one ElevenLabs voice per subagent; macOS.
 
+Found 2026-11-30 (see `developers.md`):
+
+- **Heard**, github.com/heardlabs/heard. The closest competitor: macOS, Kokoro (ElevenLabs
+  optional), a 1–2 sentence summary when an agent finishes, fails or needs approval, for Claude
+  Code and Codex; with several sessions it names the project and can give each its own voice.
+  Push-to-talk to a named agent is a paid tier ($24–30 a month); summaries can go through
+  `claude -p`. About 1.2k stars, created 2026-04-24. Not checked: whether it speaks while the
+  reply streams.
+- **Happy** (agent client for phone and web, about 25k stars) and OpenAI's desktop app (Codex,
+  2026-07) have voice, mostly as input.
+- **peon-ping**: game voice lines on agent events, about 5k stars.
+
 Ideas worth borrowing: warm TTS daemon (aloud), cross-session queue/flock (codeshrew, cc-vox),
 priority interruption (aloud), stop speech on a new prompt.
 
@@ -39,3 +51,6 @@ All silent. None speaks, so voice + several sessions + overlay + answering witho
   colored tab per chat with its state, usage meter. About 1 star.
 - **claudeye** (overlay for sessions in tmux panes), **ClawdPanel** (token usage bar),
   **claude-hud** by jarrodwatts (a status line, one session; popular).
+- **Multi-session tools** (stars 2026-11-30): cmux 29k, vibe-kanban 29k, Agent Orchestrator 15k,
+  CloudCLI/claudecodeui 15k, Claude Squad 9k, Emdash 6k, Crystal (now Nimbalyst) 3k, plus
+  Claude Code's own Agent View (`claude --bg`). All silent; features in `inspiration.md`.
