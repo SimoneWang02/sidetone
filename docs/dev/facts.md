@@ -864,3 +864,61 @@ and unresponsive once a minute, at second 46.95 and 50.9, from 23:35 on, and the
 connection reopened at the same second: timers run once a minute, as Chromium does for a window
 that has been hidden a while. So what is typed through it can wait up to a minute. Read from the
 logs; not reproduced on purpose, and no Chromium switch against it tried.
+
+## Permission mode: what the hub can see and set (measured 2026-11-30, Claude Code 2.1.333)
+
+Two haiku sessions in tmux, a hook on every event appending each payload to a file, and a
+`PermissionRequest` hook that answered with `setMode` when told to. One started with
+`--permission-mode default`, one with `--allow-dangerously-skip-permissions`.
+
+- **Switching the mode fires no hook** (Shift+Tab, `/plan`), and writes nothing the hub can
+  watch: `~/.claude/sessions/<pid>.json` has no mode field and did not change; the transcript
+  gets no line for it (a `{"type":"permission-mode"}` line is written with each turn's entries,
+  not on the switch; `/plan` writes only its `<command-name>/plan</command-name>` entries).
+- `permission_mode` is on `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`,
+  `PostToolUse`, `Stop`, `SubagentStop`. Not on `SessionStart` (also not after `/clear`),
+  `SessionEnd`, `Notification`, `ConfigChange`. `SubagentStart`, `PostToolUseFailure` and
+  `PermissionDenied` were not seen. Values: `default` (shown as "manual mode on"),
+  `acceptEdits`, `plan`, `auto`, `bypassPermissions`.
+- The next event after a switch carries the new mode: switched mid-turn during a 15 s Bash
+  command, the `PostToolUse` of that command 6 s later already said `acceptEdits`. Switched at
+  the prompt, the next event is the next `UserPromptSubmit`, so **a session idle at its prompt
+  shows its old mode until it is sent a prompt**. A new session's mode is unknown until its
+  first prompt. The mode survives `/clear` (the hub's new row for the cleared session does not
+  carry it over).
+- Cycle order: `default → acceptEdits → plan → auto → default`. With
+  `--allow-dangerously-skip-permissions`: `default → acceptEdits → plan → bypassPermissions →
+  auto → default`; that session started in `auto`. In the binary: bypass is in the cycle when
+  `isBypassPermissionsModeAvailable`, auto when `isAutoModeAvailable` (off with
+  `disableAutoMode`, and for some models), `dontAsk` cycles back to `default`.
+- Plan mode ending: approving the `ExitPlanMode` dialog shows on that tool's `PostToolUse`,
+  which carries the new mode (`auto` for "Yes, and use auto mode").
+- Accepting the bypass warning at start writes `"skipDangerousModePermissionPrompt": true` to
+  `~/.claude/settings.json`, which every running session reports as `ConfigChange`
+  (`source: user_settings`). (Taken out again by hand after the lab.)
+
+Setting the mode from outside:
+
+- **Typing `\x1b[Z`** (Shift+Tab; `tmux send-keys -l $'\x1b[Z'`) switches at the prompt, keeps
+  text half typed there, and works mid-turn. In dialogs it is not the mode key:
+  - **Plan approval** ("Would you like to proceed?"): it **approved the plan** and switched to
+  auto (the dialog says "shift+tab to approve with this feedback").
+  - Tool permission prompt: it toggles the first answer between "Yes" and "Yes, and tell Claude
+  what to do next" (the dialog's "Tab to amend"); nothing answered, mode unchanged.
+  - `AskUserQuestion`: nothing visible, mode unchanged.
+  So it may only be typed while the session file says `idle` or `busy`: the question set
+  `status: "waiting"`, `waitingFor: "input needed"`, and a permission prompt sets `waiting`
+  (measured 2026-11-26); the plan dialog's status was not read.
+- **A `PermissionRequest` hook's answer** `{"behavior":"allow","updatedPermissions":
+  [{"type":"setMode","mode":M,"destination":"session"}]}` sets the mode at once: the footer
+  changed and the next `PostToolUse` carried it. Worked for `acceptEdits` and `plan`; for
+  `bypassPermissions` only in the session started with `--allow-dangerously-skip-permissions`
+  (in the other the tool was allowed and the mode left alone). Only while a request is open, so
+  it is no way to set it at will. The binary drops it in Cowork, Projects and service-run
+  sessions.
+- Not usable here: `set_permission_mode` is a control request of `claude -p`'s stream-json
+  input and of Remote Control, not of a terminal session. The session's own socket
+  (`messagingSocketPath`, `$XDG_RUNTIME_DIR/cc-socks/<pid>.sock`) is an authenticated inbox for
+  other sessions' messages; not tried for this.
+- Not tested: `\x1b[Z` through VS Code's `terminal.sendText`, other dialogs (`/model`'s picker,
+  the exit-with-background-work question), a mode set from another hook's output.

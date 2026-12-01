@@ -2096,6 +2096,14 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   than two days back is taken as next year's). The author asked by voice: "besides the
   percentage to put the time of the reset". The day rather than the date or day and time, to
   leave the bar room; with `usage_layout: line` the five-hour bar gets short.
+- **Permission Mode by the Name** (2026-11-30, `overlay.mode_label`, on). The author's idea: a
+  small tag after a session's name in the details and in the card's heading (Plan teal, Edits
+  violet, Auto amber, Bypass red, `base.MODE_LABELS`), only when the mode is not the default,
+  so you can tell whether a session you speak to without looking will act or ask. The hub takes
+  the mode from each hook's `permission_mode`; Shift+Tab fires no hook, so a session idle at its
+  prompt keeps the old tag until its next prompt (measured, `docs/dev/facts.md`, "Permission
+  mode"). Kept across /clear (SessionStart carries no mode). Pictures `mode-open`; **not yet
+  seen live by the author**.
 - **No line between the rows and the card** (2026-11-26). The panel's hairline above the history (`Section`) is hidden while the figures' card shows: its own background already parts it from the rows. The author: "there's a divider between the session bar and the metrics bar ... you can remove that". The "line" style, with no card, keeps it.
 - **The card's figures are the session's totals** (2026-11-20). The author found "This
   reply" and "This turn" "not very intuitive"; "Tokens" and "Running" alone would read as

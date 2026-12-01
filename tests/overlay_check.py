@@ -298,10 +298,11 @@ def voice(seconds, step=0.04):
             for i in range(int(seconds / step))]
 
 
-def sessions(speaking=None, focus="api-server", waiting=None, stopping=None, context=None, muted=()):
+def sessions(speaking=None, focus="api-server", waiting=None, stopping=None, context=None, muted=(), modes=None):
     """The rows the hub would send. `waiting`: session name -> messages held for it; `stopping`:
     the name of a session that was asked to end its turn; `context`: session name -> how full
-    its context is, in percent; `muted`: the names of those whose own voice is off."""
+    its context is, in percent; `muted`: the names of those whose own voice is off; `modes`:
+    session name -> its permission mode's tag."""
     rows = [
         dict(name="sidetone", title="Glass overlay redesign", state="done", text="Pushed, all up to date.", meta="",
              details=[["Context", "7%", 0.07, ""], ["Total Tokens", "1.4M", None, ""], ["Total Time", "2h05", None, ""], ["Tasks", "", None, ""]]),
@@ -319,6 +320,7 @@ def sessions(speaking=None, focus="api-server", waiting=None, stopping=None, con
         row["waiting"] = n = (waiting or {}).get(row["name"], 0)
         row["context"] = (context or {}).get(row["name"])
         row["muted"] = row["name"] in muted
+        row["mode"] = (modes or {}).get(row["name"], "")
         if row["name"] == stopping:
             row["text"] = "Stopping at its next step"
     return rows
@@ -369,6 +371,9 @@ shot("speaking-open", 0.6)
 send(type="state", sessions=sessions(), history=HISTORY)
 time.sleep(2.5)
 shot("open", 0.3)
+send(type="state", sessions=sessions(modes={"sidetone": "Auto", "api-server": "Plan", "web-app": "Edits", "data-pipeline": "Bypass"}), history=HISTORY)
+shot("mode-open", 0.5)
+send(type="state", sessions=sessions(), history=HISTORY)
 send(type="peek", on=False)
 DRINKS = ["Tea", "Coffee, with milk and one sugar, in the large cup that is still in the cupboard above the sink", "Water"]
 

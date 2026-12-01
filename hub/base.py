@@ -25,6 +25,7 @@ MIN_SHOWN = 0.7  # a request must be on screen this long before a hotkey can ans
 TAP = 0.35  # a talk-key press shorter than this picks the next session instead of recording
 CONFIRM_WINDOW = 20.0  # seconds a follow-up waits for its confirming tap before it is dropped
 PROMPTING_MODES = ("", "default", "plan")  # permission modes in which Claude asks before acting
+MODE_LABELS = {"plan": "Plan", "acceptEdits": "Edits", "auto": "Auto", "bypassPermissions": "Bypass"}  # the overlay's tag; others show none
 
 
 @dataclass

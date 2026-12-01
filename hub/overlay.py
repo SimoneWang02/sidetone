@@ -53,6 +53,9 @@ DEFAULTS = {
     # the light instead). Off by default: two colors on each light, and the first two sessions'
     # are nearly those of "working" and "needs you".
     "session_tick": False,
+    # A session's permission mode as a small tag after its name in the details (Plan, Edits, Auto,
+    # Bypass), only when it is not the default.
+    "mode_label": True,
     # A small pixel-art figure beside the speech bubble that acts what its session is doing
     # (hub/characters.py): none | familiars | operators | sketch (hub/sketch.py). None by default,
     # so that what people know does not change by itself.

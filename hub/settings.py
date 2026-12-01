@@ -230,6 +230,8 @@ SECTIONS = [
                "when its subagent finishes. Rest the mouse on one to read its task."),
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
+        switch("overlay.mode_label", "Permission Mode by the Name", "A small tag after a session's name in the details when it "
+               "is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt."),
         switch("overlay.muted_session_mark", "Muted Sessions on the Bar", "A small struck-out speaker on the light of a session you muted by itself. "
                "The one beside its name in the details stays."),
         choice("overlay.history", "History Shows", "What was said last, when the mouse rests on the details: by this session, or by all of them.",

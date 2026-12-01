@@ -920,6 +920,7 @@ class Hub(Permissions, Talk):
                 "speaking": s.id == speaking,
                 "target": len(self.sessions.by_id) > 1 and self._target() is s,  # in focus: follow-ups go here
                 "muted": s.muted,  # its own voice is off: a struck-out speaker at its light and by its name
+                "mode": base.MODE_LABELS.get(s.permission_mode, "") if self.cfg.overlay.get("mode_label") else "",
                 "synth": not self.speech.meter,  # no real loudness to draw: the overlay makes up a motion
                 # Its character's sheet ("" for none, or while it is being drawn): the figure by
                 # its color, or by its id when the pick is at random (overlay.character_pick).

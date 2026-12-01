@@ -2840,7 +2840,7 @@ namespace ClaudeSpeaks
         // Its character in the details: beside its words in All Sessions (32 px), and in the one row
         // of Selected Session when the character stands inside (48 px).
         public readonly Sprite Mini = new Sprite(32);
-        public string Name = "", Color = "", Title = "", State = "", FlashText, TalkKind, TalkText = "";  // TalkKind: null unless push-to-talk is about this session
+        public string Name = "", Color = "", Title = "", Mode = "", State = "", FlashText, TalkKind, TalkText = "";  // TalkKind: null unless push-to-talk is about this session
         public readonly Badge Badge = new Badge { Visibility = Visibility.Collapsed };
         Brush talkInk = Brushes.White;  // white for your words, dim for a note, the microphone's color for what to do
         public double FlashUntil, Hot, Lit;
@@ -2909,6 +2909,7 @@ namespace ClaudeSpeaks
             Color = Overlay.Str(s, "color");
             Pip.Background = Tick.Background = Ui.Named(Color);
             Title = Overlay.Str(s, "title");
+            Mode = Overlay.Str(s, "mode");
             State = Orb.State = Overlay.Str(s, "state", "idle");
             Speaking = Orb.Speaking = s.ContainsKey("speaking") && Convert.ToBoolean(s["speaking"]);
             Focus = s.ContainsKey("target") && Convert.ToBoolean(s["target"]);
@@ -2929,7 +2930,7 @@ namespace ClaudeSpeaks
             AgentsMore = s.ContainsKey("agents_more") ? (int)Convert.ToDouble(s["agents_more"], CultureInfo.InvariantCulture) : 0;
             if (Speaking && !was) Wave.Since = Ui.Now;
             if (!Speaking && was) Wave.Clear();
-            Overlay.Heading(line1, Name, Title, Color);
+            Overlay.Heading(line1, Name, Title, Color, Mode);
             string text = Overlay.Str(s, "text");
             if (text != rowText && rowText.Length > 0 && !Saying)  // what it is doing changed: the new words fade in
                 line2.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.15, 1, TimeSpan.FromMilliseconds(260)));
@@ -3852,11 +3853,24 @@ namespace ClaudeSpeaks
         }
 
         // "name   title": the name in bold and in the session's own color, the title in white.
-        internal static void Heading(TextBlock line, string name, string title, string color)
+        internal static void Heading(TextBlock line, string name, string title, string color, string permission = "")
         {
             line.Inlines.Clear();
             line.Inlines.Add(new Run(name) { FontWeight = FontWeights.SemiBold, Foreground = Ui.Named(color) });
+            if (permission.Length > 0) line.Inlines.Add(new InlineUIContainer(ModeLabel(permission)) { BaselineAlignment = BaselineAlignment.Center });
             if (title.Length > 0) line.Inlines.Add(new Run("   " + title) { Foreground = Ui.Dim });
+        }
+
+        // A session's permission mode when it is not the default ("Plan", "Edits", "Auto", "Bypass"):
+        // a small tag in that mode's own color, as Claude Code colors it in the terminal.
+        static Border ModeLabel(string label)
+        {
+            string hex = label == "Plan" ? "#5FB3A8" : label == "Edits" ? "#B392F0" : label == "Bypass" ? "#FF6B6B" : "#E3B341";
+            return new Border {
+                Background = Ui.Alpha(((SolidColorBrush)Ui.Paint(hex)).Color, 0.16), CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(7, 0, 0, 0),
+                Child = new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Ui.Paint(hex) },
+            };
         }
 
         // The panel (names, titles, what each session is doing) is out in list mode, under the
@@ -4420,7 +4434,7 @@ namespace ClaudeSpeaks
             if (order.Count > 1 && mode != "focus")
             {
                 var whose = new TextBlock { FontSize = 12, Margin = new Thickness(0, 0, 0, 5), TextTrimming = TextTrimming.CharacterEllipsis };
-                Heading(whose, about.Name, about.Title, about.Color);
+                Heading(whose, about.Name, about.Title, about.Color, about.Mode);
                 metricsBody.Children.Add(whose);
             }
             metricsBody.Children.Add(tiles);

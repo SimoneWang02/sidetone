@@ -3091,6 +3091,20 @@ class OneSessionMuted(HubCase):
         hub.on_event(ev("SessionStart", sid="c", cwd="/w/a", source="clear"))
         self.assertEqual((self.session("c")["name"], self.session("c")["muted"]), ("a", True))
 
+    def test_its_permission_mode_is_a_tag_that_stays_across_a_clear(self):
+        hub = self.two()
+
+        def modes():
+            hub.publish()
+            return {r["name"]: r["mode"] for r in self.overlay.of("state")[-1]["sessions"]}
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", permission_mode="plan"))
+        self.assertEqual(modes(), {"a": "Plan", "b": ""})
+        hub.on_event(ev("SessionEnd", sid="a", cwd="/w/a", reason="clear"))
+        hub.on_event(ev("SessionStart", sid="c", cwd="/w/a", source="clear"))
+        self.assertEqual(modes()["a"], "Plan")
+        hub.cfg.overlay["mode_label"] = False
+        self.assertEqual(modes()["a"], "")
+
 
 class AcrossARestart(HubCase):
     """A restarted hub knows its sessions again: who is who must not depend on who reports first."""

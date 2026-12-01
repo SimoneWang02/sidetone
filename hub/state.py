@@ -294,7 +294,8 @@ class Sessions:
                 for k in [k for k, o in self.by_id.items() if o.standin and o.name == old["name"]]:
                     del self.by_id[k]  # its light is this one's now
                 s = Session(id=sid, cwd=cwd, name=old["name"], voice=self.pinned.get(old["name"], old["voice"]),
-                            color=old["color"], order=old["order"], context=0.0, muted=bool(old.get("muted")))
+                            color=old["color"], order=old["order"], context=0.0, muted=bool(old.get("muted")),
+                            permission_mode=old.get("permission_mode", ""))  # /clear keeps the mode, and SessionStart does not carry it
             elif was:  # known before the hub restarted: the same name, color, voice and place as then
                 s = Session(id=sid, cwd=cwd or was["cwd"], name=was["name"],
                             voice=self.pinned.get(was["name"], was["voice"]), color=was["color"],
@@ -334,7 +335,7 @@ class Sessions:
         """The session ended by /clear: keep its place for the one that follows (see touch)."""
         s = self.by_id.get(sid)
         if s:
-            self.cleared[s.cwd] = ({"name": s.name, "voice": s.voice, "color": s.color, "order": s.order, "muted": s.muted}, time.monotonic())
+            self.cleared[s.cwd] = ({"name": s.name, "voice": s.voice, "color": s.color, "order": s.order, "muted": s.muted, "permission_mode": s.permission_mode}, time.monotonic())
 
     def stand_in(self, old: Session) -> None:
         """A session ended by /clear: its light stays, with its context at 0, until the session
