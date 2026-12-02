@@ -18,11 +18,6 @@ Built, and working in the automated tests or in pictures taken from WSL, but not
 by the author with the real keys, voice or eyes. Every untried feature may hide a bug, so
 these come before anything new.
 
-- [ ] When each usage bar resets, beside its percent (2026-11-26, `usage_resets`, on; the
-      author by voice: "besides the percentage to put the time of the reset"): "2:39 AM" for
-      the five hours, the day ("Sun") for the week. Tests and pictures only. To judge by eye:
-      the day for the week, or the date, or day and time. A bar at 100% is red, not orange
-      (`overlay.usage_full_color`); pictures only.
 - [ ] Other programs go quieter while a line is spoken (2026-11-26, `other_volume`, 30, the
       author by voice: "the audio level should be lower so I can focus more on your voice"):
       music, videos and calls go down to 30% of their own level for the length of a line and
@@ -827,6 +822,13 @@ on to the release ("let's go to publish unless there's something else to impleme
 Kept for the history: what was asked, what was found, and the author's words on it.
 
 ### Tried by hand
+
+- [x] When each usage bar resets, beside its percent (2026-11-26, `usage_resets`, on; the
+      author by voice: "besides the percentage to put the time of the reset"): "2:39 AM" for
+      the five hours, the day ("Sun") for the week. Asked by eye whether the week wants the day,
+      the date, or day and time. A bar at 100% is red, not orange
+      (`overlay.usage_full_color`); pictures only.
+      Judged by the author on 2026-12-01, by voice: "Feel like they're good". Kept as built.
 
 - [x] The details folding away (2026-11-26, the author by voice: "when the detail box
       closes, I think that animation can be improved"; see `docs/dev/features.md`). They said
