@@ -105,6 +105,14 @@ these come before anything new.
       of its own for a session that waits for the limit, as Claude Code goes on by itself at
       the reset, where "failed" says it broke.
 
+- [ ] Unsure words marked for Claude (2026-12-01, `whisper_unsure`, 0.4, the author by voice:
+      "Yeah, sure"; see `docs/dev/features.md`). A word the speech model was unsure of
+      reaches the session as "five(?) coding"; the overlay and voice commands keep the plain
+      words ("Mark Unsure Words" under Talking; 0 turns it off). Tests, and two of the
+      author's own recordings through the real model. **Not tried by the author yet**: needs
+      `sidetone hub restart`. To judge: whether Claude now guesses "vibe coding" and
+      "Sidetone", and whether 0.4 marks too many fillers.
+
 ## 2. To decide
 
 Questions for the author; nothing to build until they answer.
@@ -128,11 +136,6 @@ Questions for the author; nothing to build until they answer.
 What gets in the way every day: words heard in the wrong language, lines read by the wrong
 voice, and the wait for the transcript.
 
-- [ ] Unsure words marked for Claude (offered 2026-11-26, not answered; the measurements are
-      under "Where push-to-talk and the voice lose quality" in Decided): Whisper's own
-      probability is low for the words it gets wrong ("side tone", "five coding" for "vibe
-      coding", "cloud" for "Claude" four times in ten), so the hub could hand them to Claude
-      marked as unsure, as a setting. **To decide.**
 - [ ] A model of the author's own voice from their kept recordings (`keep_recordings`, on for
       them since 2026-11-22: "register every message I send and create a voice model based on
       my speaking ... you don't have to do the voice model right now"). Chosen the same day: a

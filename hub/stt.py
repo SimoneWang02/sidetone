@@ -187,6 +187,7 @@ class Transcriber:
     # it.
     MIXED_SURE = 0.7
     MIXED_LONG = 0.75
+    MARK = "(?)"
 
     def __init__(self, model: str = "small.en", language: str | list = "en", device: str = "cpu",
                  gpu_model: str = "large-v3-turbo"):
@@ -204,6 +205,8 @@ class Transcriber:
         self.parts: list = []  # the languages of the last recording, in order, when it mixed them
         self.last = ""  # the language last heard for sure (or in a long recording)
         self.leaned = False  # the last recording was taken in `last` instead of the model's guess
+        self.unsure = 0.4  # words the model was less sure of than this are marked; 0: none. `whisper_unsure`
+        self.marked = ""  # the last recording's words, those it was unsure of followed by MARK
         self._model = None
         self._named = None  # Named, when the language is found in the same pass as the words
         self._lock = threading.Lock()
@@ -254,7 +257,7 @@ class Transcriber:
             likely = dict(self._model.detect_language(audio)[2])
             language = max(self.languages, key=lambda code: likely.get(code, 0.0))
             sure = likely.get(language, 0.0)
-        text, score, info = self._write(audio, language, options)
+        text, score, info, marked = self._write(audio, language, options)
         self.heard = named.heard if named else getattr(info, "language", language or "")
         if named:
             sure = named.sure
@@ -264,26 +267,28 @@ class Transcriber:
         self.leaned = False
         if (self.lean and text and not long and sure < self.UNSURE and self.last and self.last != self.heard
                 and self.last in self.languages):
-            other, other_score, _ = self._write(audio, self.last, {})
+            other, other_score, _, other_marked = self._write(audio, self.last, {})
             if other and score <= other_score + self.MARGIN:
-                text, self.heard, self.leaned = other, self.last, True
+                text, marked, self.heard, self.leaned = other, other_marked, self.last, True
             else:
                 sure = 1.0  # clearly the other language: a change of language
         self.parts = []
         if self.mixed and long and text and sure < self.UNSURE and len(self.languages) != 1:
             runs = self._runs(audio)
             if len(runs) > 1:
-                written = [(lang, self._write(audio[start:end], lang, {})[0]) for lang, start, end in runs]
-                written = [(lang, words) for lang, words in written if words]
-                if len({lang for lang, _ in written}) > 1:
-                    text = " ".join(words for _, words in written)
-                    self.parts = [lang for lang, _ in written]
+                written = [(lang, *self._write(audio[start:end], lang, {})[::3]) for lang, start, end in runs]
+                written = [part for part in written if part[1]]
+                if len({lang for lang, _, _ in written}) > 1:
+                    text = " ".join(words for _, words, _ in written)
+                    marked = " ".join(m for _, _, m in written)
+                    self.parts = [lang for lang, _, _ in written]
                     spoken = {}
                     for lang, start, end in runs:
                         spoken[lang] = spoken.get(lang, 0) + end - start
                     self.heard, self.leaned = max(spoken, key=spoken.get), False
         if sure >= self.UNSURE or long:
             self.last = self.heard
+        self.marked = marked
         return text
 
     def _runs(self, audio) -> list:
@@ -304,15 +309,21 @@ class Transcriber:
                     self.languages, self.MIXED_SURE, int(self.MIXED_LONG * RATE))
 
     def _write(self, audio, language: str | None, options: dict) -> tuple:
-        """The words in a recording, Whisper's mean log-probability per token for them, and its info."""
+        """The words in a recording, Whisper's mean log-probability per token for them, its info,
+        and the words again with those it was less sure of than `unsure` marked."""
         # The voice filter drops silence first; without it Whisper invents words for an empty recording.
+        # Each word's probability comes with its timing: 4 ms more on the card (docs/dev/facts.md).
         segments, info = self._model.transcribe(audio, language=language, beam_size=1, vad_filter=True,
-                                                condition_on_previous_text=False, **options)
+                                                condition_on_previous_text=False, word_timestamps=self.unsure > 0,
+                                                **options)
         segments = list(segments)  # the work happens here, as the pieces are read
         sizes = [max(1, len(getattr(s, "tokens", None) or ())) for s in segments]
         score = (sum(getattr(s, "avg_logprob", 0.0) * n for s, n in zip(segments, sizes)) / sum(sizes)
                  if segments else float("-inf"))
-        return " ".join(s.text.strip() for s in segments).strip(), score, info
+        text = " ".join(s.text.strip() for s in segments).strip()
+        words = [w for s in segments for w in (getattr(s, "words", None) or ())]
+        marked = "".join(w.word + (self.MARK if w.probability < self.unsure else "") for w in words).strip()
+        return text, score, info, marked or text
 
 
 def codes(languages: str | list) -> list:

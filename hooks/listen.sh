@@ -35,7 +35,7 @@ main() {
   rm -f "$reply"
   [ -n "$text" ] || exit 0
   cat >&2 <<MSG
-The user said this by voice (push-to-talk, transcribed by a local speech model, so a word may be slightly off): "$text"
+The user said this by voice (push-to-talk, transcribed by a local speech model, so a word may be slightly off; one followed by (?) is one it was unsure of): "$text"
 Treat it as their next message: act on it, and reply as usual, starting with the spoken line.
 MSG
   exit 2

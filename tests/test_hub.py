@@ -2249,6 +2249,24 @@ class PushToTalk(HubCase):
         self.assertEqual(hub.followups, {})  # taken back, not left to go out after the session was stopped
         self.assertEqual(self.talks()[-1][:3], ("failed", "a", "Taken back"))
 
+    def test_the_session_gets_unsure_words_marked_the_screen_and_commands_do_not(self):
+        hub = self.make(unsend_seconds=0.2)
+        hub.transcriber.text, hub.transcriber.marked = "when I do five coding", "when I do five(?) coding"
+        listener = hub.listen("a")
+        hub.talk_target = "a"
+        hub.talk_start()
+        hub.talk_end()
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "when I do five(?) coding")
+        self.assertIn(("ready", "a", "when I do five coding"), self.talks())
+        # Waiting for a busy session, the marked words can still be taken back.
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        hub.talk_start()
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: hub.followups.get("a") == ["when I do five(?) coding"]))
+        hub.cancel()
+        self.assertEqual(hub.followups, {})
+
     def test_speaking_again_ends_the_time_to_take_words_back(self):
         hub = self.make()
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))

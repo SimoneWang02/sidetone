@@ -223,6 +223,22 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   0.34 s each (every stretch is padded to Whisper's 30 s), so it waits for an unsure one. A
   switch in the middle of a sentence with no pause still comes out in one language. The log
   line says "(mixed: it, en, zh)".
+- Unsure words marked for Claude (2026-12-01, `whisper_unsure`, 0.4; "Mark Unsure Words" in
+  the window; `Transcriber.MARK`). Offered 2026-11-26 from the measurements in
+  `docs/dev/facts.md` (the wrong words are the ones Whisper was least sure of); the author by
+  voice on 2026-12-01: "Yeah, sure". Each word's probability comes with `word_timestamps=True`,
+  and a word under the level is followed by "(?)" in a second copy of the words, `marked`,
+  which is what the session gets (its listener, or the next step's steer file); the overlay,
+  the log, kept recordings, voice commands (clear, usage, yes or no at a prompt, side
+  questions) and answers to Claude's questions keep the plain words. The take-back key finds
+  the marked copy in `followups`. Both preambles (`listen.sh`, `STEER`) say what "(?)" means.
+  Measured on 200 kept recordings with `large-v3-turbo` on the card: 4 ms more per recording
+  (median; 8 ms for the slowest tenth), against 0.18 s. At 0.4, 3.3% of words are marked, in
+  45% of messages, about a third of them fillers ("Okay,", "Yeah,", "Um,"); 0.3 would mark
+  1.6% in 30% of messages but miss "side" of "side tone" (0.34), "Chuck", "Mazden"; 0.5 marks
+  6.5%, two thirds fillers. Caught at 0.4: "five(?) coding", "side(?) tone", "this(?)
+  studio(?) code" (VS Code), "11 labs(?)", "repel(?)" (replay). "cloud" for "Claude" (0.59)
+  is mostly not caught. A real recording gives "whenever I do five(?) coding".
   Tuned the same hour on the author's next two tries: "试一下吧" at the end (0.9 s, 0.90 Chinese)
   was under the 1 s floor and became Italian, and a message that began in Italian the model
   took for Hungarian (0.86) stayed all English. Each stretch is now weighed among the named

@@ -138,6 +138,9 @@ SECTIONS = [
         # name, which `large-v3-turbo` fits for nearly everyone with a card.
         switch("whisper_mixed", "Mixed Languages", "When one message goes from one of your languages to another, "
                "each part is written in its own. It splits where you pause."),
+        number("whisper_unsure", "Mark Unsure Words", "Words the speech model was less sure of than this reach Claude "
+               "marked (?), so it works out what you meant from the conversation. Higher marks more words; 0 marks none.",
+               0, 0.9, 0.05),
         choice("whisper_device", "Transcribe On", "Where your words are written down. The graphics card (NVIDIA) is "
                "faster and uses a larger model that gets more words right; Automatic uses it when there is one.",
                ("auto", "Automatic"), ("cpu", "Processor"), ("gpu", "Graphics Card")),

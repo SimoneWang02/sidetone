@@ -106,7 +106,7 @@ class Sent:
 # the listener like spoken words, so it is written as the user would say it.
 # How words left for a session's next step are put to it (hooks/stop.sh hands this over).
 STEER = ("The user said this by voice while you were working (push-to-talk, transcribed by a local speech model, "
-         "so a word may be slightly off): \"{text}\" Take it into account from your next step on.")
+         "so a word may be slightly off; one followed by (?) is one it was unsure of): \"{text}\" Take it into account from your next step on.")
 SAID = "🎤"  # opens the line of your words in a terminal (words_in_terminal), as "🔊" opens the spoken one
 TAKE_BACK = ("Ignore the last thing I said by voice: it was misheard or sent by mistake, and I took it back. "
              "Stop acting on it. If you already changed something because of it, tell me what in one line, "
@@ -220,6 +220,7 @@ class Pending:
     confirm: bool  # True: wait for a tap of the talk key; False: goes out when the timer ends
     timer: threading.Timer | None = None
     lang: str = ""  # the language the speech model heard it in ("" when not known)
+    marked: str = ""  # the words with those the model was unsure of marked: what the session gets
 
 
 @dataclass
@@ -461,6 +462,9 @@ class Config:
     # its own language, cut at the pauses (see stt.Transcriber.MIXED_SURE). Only for a long
     # recording whose language the model is unsure of, so others cost nothing more.
     whisper_mixed: bool = True
+    # Words the speech model was less sure of than this reach Claude followed by "(?)"
+    # (stt.Transcriber.MARK); 0: none. Shown and matched as commands without the mark.
+    whisper_unsure: float = 0.4
     # Each push-to-talk recording that was heard is kept as a WAV beside what it was heard as,
     # in <state>/recordings (list.jsonl: one line per recording). Off for new installs: it
     # keeps your voice on disk.
@@ -528,7 +532,7 @@ class Config:
         user = cfg._checked(user, path)
         for key in ("voices", "voice_pool", "colors", "label", "max_age", "idle_exit", "default_voice", "speed",
                     "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "stop_at_once", "followup_when", "voice_at_prompt", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
-                    "followup_confirm", "end_background", "end_progress", "words_in_terminal", "whisper_language", "whisper_lean", "whisper_mixed", "keep_recordings", "push_to_mute", "push_to_mute_key", "whisper_unload_minutes", "talk_tap", "focus_reach_back", "focus_on_prompt", "titles", "reply_language", "language_voices",
+                    "followup_confirm", "end_background", "end_progress", "words_in_terminal", "whisper_language", "whisper_lean", "whisper_mixed", "whisper_unsure", "keep_recordings", "push_to_mute", "push_to_mute_key", "whisper_unload_minutes", "talk_tap", "focus_reach_back", "focus_on_prompt", "titles", "reply_language", "language_voices",
                     "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "limit_once", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
             if key in user:
                 setattr(cfg, key, user[key])

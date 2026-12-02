@@ -140,6 +140,7 @@ class Talk:
             if self.transcriber:
                 self.transcriber.lean = self.cfg.whisper_lean
                 self.transcriber.mixed = self.cfg.whisper_mixed
+                self.transcriber.unsure = self.cfg.whisper_unsure
             text = self.transcriber.transcribe(pcm) if self.transcriber else ""
         except Exception as e:  # a broken model must not take the hub down
             log(self.cfg, "hub.log", f"transcription failed: {e}")
@@ -177,17 +178,19 @@ class Talk:
                 self._signal("failed")
                 log(self.cfg, "hub.log", f"follow-up [{session[:8]}] not sent: the session is gone")
             else:
-                self.follow_up(text, session, lang=heard)
+                self.follow_up(text, session, lang=heard, marked=getattr(self.transcriber, "marked", ""))
         finally:
             if job is None or self._heard is job:
                 self._transcribing, self._heard = False, None
 
-    def follow_up(self, text: str, session: str | None = None, delay: float | None = None, lang: str = "") -> bool:
+    def follow_up(self, text: str, session: str | None = None, delay: float | None = None, lang: str = "",
+                  marked: str = "") -> bool:
         """Show a follow-up, then send it to the session.
 
         A heard follow-up (no `delay` given) goes out after `followup_delay` (at once by default),
         or, with `followup_confirm` on, only after a confirming tap of the talk key. `lang`: the
-        language the speech model heard it in, which a side question is answered in.
+        language the speech model heard it in, which a side question is answered in. `marked`:
+        the same words with those the model was unsure of marked, which is what the session gets.
         """
         with self.lock:
             s = self.sessions.by_id.get(session) if session else self._target()
@@ -196,7 +199,7 @@ class Talk:
             self._cancel_pending()
             keys = self.cfg.overlay.get("hotkeys", {})
             confirm = delay is None and self._needs_confirmation(s)
-            pending = self._pending = Pending(s.id, text, confirm, lang=lang)
+            pending = self._pending = Pending(s.id, text, confirm, lang=lang, marked=marked)
             if confirm:
                 hint = f"tap {keys.get('talk') or 'the talk key'} to send{base.gap(self.cfg, True)}{keys.get('cancel', '')} cancels"
                 pending.timer = threading.Timer(base.CONFIRM_WINDOW, self._expire, args=(pending,))
@@ -231,7 +234,7 @@ class Talk:
             elif question:
                 self._ask_aside(s, pending.text, question, pending.lang)
             else:
-                self._hand_over(s, pending.text, pending.lang)
+                self._hand_over(s, pending.text, pending.lang, pending.marked)
         self.publish()
 
     # --- clearing a conversation -------------------------------------------------------------
@@ -757,10 +760,12 @@ class Talk:
                  usage.reset_shown(w.get("resets", ""), week=i > 0) if resets else ""]
                 for i, (name, w) in enumerate(bars)]
 
-    def _hand_over(self, s, text: str, lang: str = "") -> None:
+    def _hand_over(self, s, text: str, lang: str = "", marked: str = "") -> None:
         """Words for a session go out: as the answer to the question it is asking, to its
         listener, or into the hub to wait for the end of its reply. `lang`: the language they
-        were heard in, which a spoken "Sent." is said in. Call with the lock held."""
+        were heard in, which a spoken "Sent." is said in. `marked`: the words as the session
+        gets them, unsure ones marked; the screen and an answer to a question keep `text`.
+        Call with the lock held."""
         shown = max(2.5, self.cfg.unsend_seconds)  # what went out, for as long as it can be taken back
         self._unclear(s.id, "words came after it")  # they are for this conversation; a clear first would lose them
         self._talk("sent", s, text, seconds=shown)
@@ -786,12 +791,13 @@ class Talk:
                 prompt.message = VOICE_AT_PROMPT
                 self._resolve(prompt, "deny", "voice: more details follow")
                 self._stop_turn(s)
-            listener = self._deliver(s, text)
+            listener = self._deliver(s, marked or text)
             if not listener:
                 self._talk("queued", s, text, seconds=max(3.5, shown))
             log(self.cfg, "hub.log", f"follow-up [{s.id[:8]}] {'sent' if listener else 'waiting for the session to stop'}")
             self._signal("sent" if listener else "queued", s, "Sent." if listener else "Queued.", lang)
-        self._sent = Sent(s.id, text, time.monotonic(), answer=bool(asking))
+        # The take-back key finds the words in `followups` by what was delivered.
+        self._sent = Sent(s.id, text if asking else marked or text, time.monotonic(), answer=bool(asking))
         if self.cfg.unsend_seconds > 0:
             done = threading.Timer(self.cfg.unsend_seconds + 0.05, self.publish)  # gives the cancel key back
             done.daemon = True

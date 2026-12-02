@@ -303,6 +303,56 @@ class MixedLanguages(unittest.TestCase):
         self.assertEqual(stt.runs(found, []), [("hu", 0, 56000), ("zh", 62000, 113000)])  # any language
 
 
+class UnsureWords(unittest.TestCase):
+    """Words the model was unsure of are marked in a copy of the words, the one Claude gets."""
+
+    def listener(self, readings, guess="en", sure=0.97):
+        """`readings`: language -> [(word as Whisper gives it, probability)]."""
+        listener = stt.Transcriber("small", "en,it")
+        named = listener._named = stt.Named(None, listener.languages)
+        asked = self.asked = []
+
+        class Whisper:
+            def transcribe(self, audio, language, **options):
+                asked.append(options.get("word_timestamps"))
+                if options.get("multilingual"):
+                    named.heard, named.sure, language = guess, sure, guess
+                words = [types.SimpleNamespace(word=w, probability=p) for w, p in readings[language]]
+                if not options.get("word_timestamps"):
+                    words = None
+                text = "".join(w for w, _ in readings[language])
+                return ([types.SimpleNamespace(text=text, avg_logprob=-0.3, tokens=[1, 2], words=words)],
+                        types.SimpleNamespace(language=language))
+
+        listener._model = Whisper()
+        return listener
+
+    VIBE = {"en": [(" When", 0.97), (" I", 0.99), (" do", 0.98), (" five", 0.23), (" coding", 0.96)]}  # measured
+
+    def test_only_the_unsure_words_are_marked(self):
+        listener = self.listener(self.VIBE)
+        self.assertEqual(listener.transcribe(bytes(32000)), "When I do five coding")
+        self.assertEqual(listener.marked, "When I do five(?) coding")
+        self.assertEqual(self.asked, [True])
+
+    def test_off_marks_nothing_and_asks_for_no_word_timings(self):
+        listener = self.listener(self.VIBE)
+        listener.unsure = 0
+        listener.transcribe(bytes(32000))
+        self.assertEqual((listener.marked, self.asked), ("When I do five coding", [False]))
+
+    def test_a_model_without_word_probabilities_gives_the_words_unmarked(self):
+        listener = self.listener(self.VIBE)
+        listener._model.transcribe = lambda audio, language, **options: (
+            [types.SimpleNamespace(text=" Va bene. ", avg_logprob=-0.3, tokens=[1])], types.SimpleNamespace(language="it"))
+        self.assertEqual((listener.transcribe(bytes(32000)), listener.marked), ("Va bene.", "Va bene."))
+
+    def test_a_lean_to_the_last_language_brings_its_own_marks(self):
+        listener = self.listener({"en": [(" See", 0.4), (" you.", 0.5)], "it": [(" Sì.", 0.3)]}, sure=0.66)
+        listener.last = "it"
+        self.assertEqual((listener.transcribe(bytes(32000)), listener.marked), ("Sì.", "Sì.(?)"))
+
+
 class MixedRecording(unittest.TestCase):
     """The transcriber with a stand-in model: only an unsure long recording is looked at again."""
 
@@ -314,7 +364,7 @@ class MixedRecording(unittest.TestCase):
             written.append("whole" if options.get("multilingual") else language)
             words = "All of it." if options.get("multilingual") else {"it": "Va bene.", "en": "And then English.", "zh": "中文的话"}[language]
             return (words, -0.3,
-                    types.SimpleNamespace(language="en"))
+                    types.SimpleNamespace(language="en"), words.replace("then", "then(?)"))
 
         t._model = types.SimpleNamespace()
         t._named = types.SimpleNamespace(heard="en", sure=sure)
@@ -326,6 +376,7 @@ class MixedRecording(unittest.TestCase):
         t, written = self.transcriber(0.66, [("it", 0, 72000), ("en", 72000, 171000), ("zh", 171000, 248000)])
         self.assertEqual(t.transcribe(bytes(2 * 248000)), "Va bene. And then English. 中文的话")
         self.assertEqual((t.parts, t.heard), (["it", "en", "zh"], "en"))  # the most speech in English
+        self.assertEqual(t.marked, "Va bene. And then(?) English. 中文的话")  # each part's own marks
         self.assertEqual(written, ["whole", "it", "en", "zh"])
 
     def test_a_sure_one_or_with_it_off_is_left_alone(self):
