@@ -18,16 +18,6 @@ Built, and working in the automated tests or in pictures taken from WSL, but not
 by the author with the real keys, voice or eyes. Every untried feature may hide a bug, so
 these come before anything new.
 
-- [ ] Other programs go quieter while a line is spoken (2026-11-26, `other_volume`, 30, the
-      author by voice: "the audio level should be lower so I can focus more on your voice"):
-      music, videos and calls go down to 30% of their own level for the length of a line and
-      come back after it ("Other Sound While Speaking" under Speech; 100 leaves them alone;
-      see `docs/dev/features.md`). Tests, and the real overlay on the author's own programs
-      with the levels read back from Windows, and one line said through the live hub. On in
-      the author's hub since that evening. To judge by ear: 30 as the level, and how fast it
-      goes down and comes back. Calls go down like the music; the author, the same evening:
-      "I guess Discord is fine". Not built: the same while the talk key is held, and leaving
-      calls alone (step 4).
 - [ ] The end key on a session with work in the background (2026-11-26, the author by voice,
       after Ctrl+Alt+Minus on "sidetone 6": "non l'ha cancellato, mi chiedeva di confermare
       sul terminale"). Claude Code asks in the terminal before it exits such a session; now
@@ -822,6 +812,19 @@ on to the release ("let's go to publish unless there's something else to impleme
 Kept for the history: what was asked, what was found, and the author's words on it.
 
 ### Tried by hand
+
+- [x] Other programs go quieter while a line is spoken (2026-11-26, `other_volume`, 30, the
+      author by voice: "the audio level should be lower so I can focus more on your voice"):
+      music, videos and calls go down to 30% of their own level for the length of a line and
+      come back after it ("Other Sound While Speaking" under Speech; 100 leaves them alone;
+      see `docs/dev/features.md`). Tests, and the real overlay on the author's own programs
+      with the levels read back from Windows, and one line said through the live hub. On in
+      the author's hub since that evening. To judge by ear: 30 as the level, and how fast it
+      goes down and comes back. Calls go down like the music; the author, the same evening:
+      "I guess Discord is fine". Not built: the same while the talk key is held, and leaving
+      calls alone (step 4).
+      Tried by the author on 2026-12-01 with a video playing and `sidetone say`: "I think it
+      worked." 30 and the fade kept; neither was judged apart.
 
 - [x] When each usage bar resets, beside its percent (2026-11-26, `usage_resets`, on; the
       author by voice: "besides the percentage to put the time of the reset"): "2:39 AM" for
