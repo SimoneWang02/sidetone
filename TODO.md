@@ -200,7 +200,10 @@ voice, and the wait for the transcript.
       Chatterbox. Warm, on the RTX 5070: Chatterbox 2.7 to 4.4 s a line (0.56 to 0.83 of its
       length), Ming 3.3 to 10 s (0.78 to 1.27). Whisper heard every word but three slips: Ming
       dropped "Okay" and "if it has" (their stumbles), Chatterbox mumbled "That's a very..."
-      after one line. **Not heard by the author yet.**
+      after one line. The author, by ear the same night: "Ming has more personality, it sounds
+      more like me, it has better tones, but it seems like Chatterbox is much faster". A table
+      of the two at the top of the page: Ming has no Italian, but with a cloned voice takes an
+      emotion, speed, pitch and laughs as tags; Chatterbox speaks 23 languages, one dial.
       Then: "if we use Kokoro to clone my voice, would the result be better?" Kokoro cannot
       copy a voice (KVoiceWalk under "Voice cloning" below only searches for a vector near
       it: the tone, not the manner). Its lead over Chatterbox is 39 points, 11 picks in 20,
