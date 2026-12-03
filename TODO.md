@@ -209,7 +209,8 @@ voice, and the wait for the transcript.
       languages with Italian, no watermark, 4.5 GB; a line takes about its own length (median
       0.98), whole lines only: its released code says it only simulates streaming, so the
       0.1 s start in its paper is not there. No instructions when cloning. One Italian line
-      garbled. **Not heard by the author yet.**
+      garbled. The author, by ear: "quello peggiore. Sincero, quello peggiore" (the worst of
+      the three). So for likeness Ming, then Chatterbox; Qwen out.
       Then: "if we use Kokoro to clone my voice, would the result be better?" Kokoro cannot
       copy a voice (KVoiceWalk under "Voice cloning" below only searches for a vector near
       it: the tone, not the manner). Its lead over Chatterbox is 39 points, 11 picks in 20,
