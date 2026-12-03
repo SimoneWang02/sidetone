@@ -1,0 +1,182 @@
+"""Voices copied from recordings (hub/clone.py, Pocket TTS in hub/tts.py): the example clip, the
+recordings picked, and a copied voice made, renamed and removed through the hub. Pocket itself
+is stood in for.
+
+Run: ~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+import unittest.mock
+import wave
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "hub"))
+import clone  # noqa: E402
+import settings  # noqa: E402
+import tts  # noqa: E402
+from hub import Config, Hub  # noqa: E402
+from tts import NullEngine  # noqa: E402
+
+RATE = 16000  # what push-to-talk records
+
+
+def tone(seconds, rate=RATE, level=0.5):
+    return level * np.sin(np.arange(int(seconds * rate)) * 2 * np.pi * 220 / rate)
+
+
+def quiet(seconds, rate=RATE):
+    return np.zeros(int(seconds * rate))
+
+
+def write(path, samples, rate=RATE):
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
+    return path
+
+
+class FakePocket:
+    sample_rate = 24000
+
+    def __init__(self, refuse=False):
+        self.refuse, self.states = refuse, []
+
+    def get_state_for_audio_prompt(self, path):
+        if self.refuse:
+            raise ValueError("We could not download the weights ... go to https://huggingface.co/kyutai/pocket-tts")
+        self.states.append(path)
+        return path
+
+    def generate_audio(self, state, text):
+        return unittest.mock.Mock(numpy=lambda: np.full(2400, 0.25, dtype=np.float32))
+
+
+class Example(unittest.TestCase):
+    def test_the_key_clicks_knocks_and_pauses_are_cut(self):
+        click = np.concatenate([quiet(0.05), tone(0.05, level=0.9), quiet(0.25)])  # inside the first 0.35 s
+        knock = tone(0.1)  # under 0.25 s: not a word
+        recording = np.concatenate([click, quiet(0.5), tone(1.0), quiet(0.6), knock, quiet(0.6), tone(1.5), quiet(0.6), tone(0.3, level=0.9)])
+        parts = clone.speech((recording * 32767).astype(np.int16), RATE)
+        self.assertEqual(len(parts), 2)
+        for part, seconds in zip(parts, (1.0, 1.5)):  # each with about 0.12 s kept on both sides
+            self.assertAlmostEqual(len(part) / RATE, seconds + 0.24, delta=0.05)
+
+    def test_up_to_fifteen_seconds_from_the_files_in_turn_at_the_voices_rate(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        files = [write(os.path.join(tmp, f"{i}.wav"), np.concatenate([quiet(0.5), tone(6), quiet(0.7)])) for i in range(4)]
+        pcm = clone.example(files)
+        self.assertEqual(len(pcm) / 2 / clone.RATE, clone.MAX_SECONDS)
+        self.assertAlmostEqual(np.abs(np.frombuffer(pcm, "<i2")).max() / 32767, 0.9, delta=0.01)  # evened out
+
+    def test_too_little_speech_is_said_so(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        short = write(os.path.join(tmp, "a.wav"), np.concatenate([quiet(0.5), tone(2), quiet(0.7)]))
+        with self.assertRaisesRegex(ValueError, "too little speech"):
+            clone.example([short])
+
+    def test_the_newest_english_recordings_of_six_to_fifteen_seconds_ticked_until_fifteen(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        rows = [("a.wav", "en", 8), ("b.wav", "it", 8), ("c.wav", "en", 30), ("d.wav", "en", 3),
+                ("e.wav", "en", 7), ("f.wav", "en", 9), ("gone.wav", "en", 9)]
+        with open(os.path.join(tmp, "list.jsonl"), "w") as f:
+            for name, lang, seconds in rows:
+                if name != "gone.wav":
+                    open(os.path.join(tmp, name), "w").close()
+                f.write(json.dumps({"file": name, "text": name, "language": lang, "seconds": seconds}) + "\n")
+        found = clone.recordings(tmp)
+        self.assertEqual([(r["file"], r["ticked"]) for r in found], [("f.wav", True), ("e.wav", True), ("a.wav", False)])
+        self.assertEqual(clone.recordings(os.path.join(tmp, "none")), [])
+
+
+class Copied(unittest.TestCase):
+    def make(self, pocket=None):
+        self.tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.cfg = Config(run=self.tmp, state=self.tmp, engine="null", usage_shown=False,
+                          mute_file=os.path.join(self.tmp, "voice-off"),
+                          config_path=os.path.join(self.tmp, "config", "config.json"),
+                          sessions_dir=os.path.join(self.tmp, "claude-sessions"))
+        self.hub = Hub(self.cfg, NullEngine(0.0))
+        self.addCleanup(self.hub.speech.close)
+        self.engine = tts.KokoroEngine(self.tmp, 1.0, "af_heart", os.path.join(self.tmp, "voices"))
+        self.engine._pocket = pocket or FakePocket()
+        self.hub.speech.engine = self.engine
+        self.files = [write(os.path.join(self.tmp, f"{i}.wav"), np.concatenate([quiet(0.5), tone(5), quiet(0.7)])) for i in range(2)]
+        patch = unittest.mock.patch.object(clone, "has_pocket", lambda: True)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return self.hub
+
+    def test_a_voice_copied_is_kept_as_its_example_and_spoken_as_english(self):
+        hub = self.make()
+        self.assertIsNone(hub.clone_voice("My Voice", self.files))
+        self.assertTrue(self.engine.has("clone:My Voice"))
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp, "voices", "My Voice.wav")))
+        self.assertEqual(self.engine._pocket.states, [os.path.join(self.tmp, "voices", "My Voice.wav")])  # loaded at once
+        self.assertEqual(len(self.engine._pcm("Hello there.", "clone:My Voice")), 2400 * 2)
+        self.assertIn("clone:My Voice", hub.voices()["custom"])
+        self.assertIn("clone:My Voice", settings.catalog(hub)["en"])
+        self.assertEqual(settings.voice_label("clone:My Voice"), ("My Voice", "Copied from recordings"))
+        again = tts.KokoroEngine(self.tmp, 1.0, "af_heart", os.path.join(self.tmp, "voices"))
+        again.reload_custom()  # as the hub does when it starts
+        self.assertTrue(again.has("clone:My Voice"))
+
+    def test_names_are_checked(self):
+        hub = self.make()
+        self.assertIn("1 to 32", hub.clone_voice("", self.files))
+        self.assertIn("1 to 32", hub.clone_voice("../up", self.files))
+        self.assertIsNone(hub.clone_voice("Mine", self.files))
+        self.assertIn("already", hub.clone_voice("Mine", self.files))
+
+    def test_without_kyutais_terms_accepted_no_voice_is_kept(self):
+        hub = self.make(FakePocket(refuse=True))
+        error = hub.clone_voice("Mine", self.files)
+        self.assertIn("hf auth login", error)
+        self.assertFalse(self.engine.has("clone:Mine"))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "voices")), [])
+
+    def test_without_files_the_kept_recordings_are_used(self):
+        hub = self.make()
+        self.assertIn("Keep My Recordings", hub.clone_voice("Mine"))
+        folder = os.path.join(self.tmp, "recordings")
+        os.makedirs(folder)
+        write(os.path.join(folder, "r.wav"), np.concatenate([quiet(0.5), tone(7), quiet(0.7)]))
+        with open(os.path.join(folder, "list.jsonl"), "w") as f:
+            f.write(json.dumps({"file": "r.wav", "text": "hi", "language": "en", "seconds": 8.2}) + "\n")
+        self.assertIsNone(hub.clone_voice("Mine"))
+
+    def test_a_rename_reaches_everywhere_the_voice_is_used(self):
+        hub = self.make()
+        hub.clone_voice("Mine", self.files)
+        hub.cfg.voice_pool[:] = ["af_heart", "clone:Mine"]
+        self.assertIsNone(hub.set_voice("alpha", "clone:Mine"))  # given by hand: pinned
+        hub.sessions.set_voice("beta", "clone:Mine")  # got it from the pool
+        self.assertIsNone(hub.rename_voice("Mine", "Simone"))
+        self.assertTrue(self.engine.has("clone:Simone"))
+        self.assertFalse(self.engine.has("clone:Mine"))
+        self.assertEqual(hub.cfg.voice_pool, ["af_heart", "clone:Simone"])
+        self.assertEqual((hub.sessions.pinned["alpha"], hub.sessions.remembered["beta"]), ("clone:Simone", "clone:Simone"))
+        with open(self.cfg.config_path) as f:
+            saved = json.load(f)
+        self.assertEqual((saved["voice_pool"], saved["voices"]["alpha"]), (["af_heart", "clone:Simone"], "clone:Simone"))
+        self.assertEqual(len(self.engine._pcm("Hi.", "clone:Simone")), 4800)  # its state went with it
+        self.assertEqual(len(self.engine._pocket.states), 1)
+        self.assertIn("no voice", hub.rename_voice("Mine", "Other"))
+
+    def test_removed(self):
+        hub = self.make()
+        hub.clone_voice("Mine", self.files)
+        self.assertIsNone(hub.remove_voice("Mine"))
+        self.assertFalse(self.engine.has("clone:Mine"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "voices", "Mine.wav")))
+        self.assertIn("no voice", hub.remove_voice("Mine"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -635,6 +635,11 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       speed 40 %, runs without a graphics card 20 %: Pocket 8.4, Ming 5.6, Chatterbox 5.4,
       Qwen 2.4) and the author chose: "use pocket". Next, in the order above: the cloning
       worker from the command line, then the window, then the engine as a pack.
+      Step 1 built the same night: `sidetone voice clone NAME [FILE...]`, `voice rename`,
+      `voice remove`, Pocket in the Kokoro venv (no worker process: it runs on the processor),
+      `docs/dev/features.md`, "Copied voices". The author's voice copied from 15 s of their
+      recordings: a sentence ready in about 0.5 s. Tests only; **not tried by the author**, and
+      the running hub needs a restart to have it. Next: the window, then the install.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings

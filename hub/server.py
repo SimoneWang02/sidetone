@@ -70,6 +70,10 @@ class Handler(BaseHTTPRequestHandler):
                 error = hub.set_voice(str(body.get("project", "")), str(body.get("voice", "")))
             elif action == "add":
                 error = hub.add_voice(str(body.get("name", "")), body.get("path"), body.get("mix"))
+            elif action == "clone":
+                error = hub.clone_voice(str(body.get("name", "")), [str(p) for p in body.get("paths") or []])
+            elif action == "rename":
+                error = hub.rename_voice(str(body.get("name", "")), str(body.get("to", "")))
             else:
                 error = hub.remove_voice(str(body.get("name", "")))
             self._reply({"error": error})

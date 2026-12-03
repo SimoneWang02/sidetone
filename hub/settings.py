@@ -434,6 +434,8 @@ def voice_label(voice: str) -> tuple[str, str]:
     m = re.fullmatch(r"([a-z])([fm])_(\w+)", voice)
     if m and m.group(1) in ACCENTS:
         return m.group(3).replace("_", " ").title(), f"{ACCENTS[m.group(1)]} {'woman' if m.group(2) == 'f' else 'man'}{word}"
+    if voice.startswith("clone:"):
+        return voice[6:], "Copied from recordings"
     return voice, "Your own voice"
 
 
@@ -456,6 +458,8 @@ def timing_group(voice: str) -> str:
         return voice
     if voice.startswith("zh:"):
         return "zh"
+    if voice.startswith("clone:"):
+        return "pocket"
     return "kokoro:" + tts.voice_lang(voice)
 
 

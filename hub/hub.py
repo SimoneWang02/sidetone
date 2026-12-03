@@ -23,6 +23,7 @@ import collections  # noqa: E402
 
 import characters  # noqa: E402
 import claude_sessions  # noqa: E402
+import clone  # noqa: E402
 import language  # noqa: E402
 import overlay as overlay_mod  # noqa: E402
 import sounds as sounds_mod  # noqa: E402
@@ -839,7 +840,7 @@ class Hub(Permissions, Talk):
             projects = {**self.sessions.remembered, **self.sessions.pinned}
             open_now = {s.name: s.voice for s in self.sessions.by_id.values()}
         return {"choosable": hasattr(engine, "custom"), "builtin": sorted(getattr(engine, "voices", [])),
-                "custom": sorted(getattr(engine, "custom", {})), "pool": list(self.cfg.voice_pool),
+                "custom": sorted(getattr(engine, "custom", {})) + sorted(getattr(engine, "clones", {})), "pool": list(self.cfg.voice_pool),
                 "piper": sorted(getattr(engine, "piper", {})),
                 "zh": sorted("zh:" + v for v in (engine.zh_voices() if hasattr(engine, "zh_voices") else ())),
                 "projects": {**projects, **open_now}}
@@ -896,8 +897,76 @@ class Hub(Permissions, Talk):
 
     def remove_voice(self, name: str) -> str | None:
         engine = self.speech.engine
+        if name in getattr(engine, "clones", {}) or clone.PREFIX + name in getattr(engine, "clones", {}):
+            name = name if name.startswith(clone.PREFIX) else clone.PREFIX + name
         if not hasattr(engine, "remove_custom") or not engine.remove_custom(name):
             return f"no voice of yours is called {name}"
+        return None
+
+    def clone_voice(self, name: str, paths: list | None = None) -> str | None:
+        """Copy a voice from recordings: the files given, or else the newest of your kept English
+        ones (`clone.recordings`). Returns an error message, or None when done."""
+        engine = self.speech.engine
+        name = name.strip()
+        if not hasattr(engine, "save_clone"):
+            return "copied voices need the Kokoro voice engine"
+        if not clone.has_pocket():
+            return "Pocket TTS, which says copied voices, is not installed"
+        if not clone.NAME.fullmatch(name):
+            return "a voice's name is 1 to 32 letters, digits or spaces"
+        if engine.has(clone.PREFIX + name):
+            return f"you already have a voice called {name}"
+        if not paths:
+            paths = [r["path"] for r in clone.recordings(os.path.join(self.cfg.state, "recordings")) if r["ticked"]]
+            if not paths:
+                return "no recordings to copy from: turn on Keep My Recordings and talk for a while, or give files"
+        try:
+            pcm = clone.example(paths)
+        except (OSError, ValueError) as e:
+            return str(e)
+        voice = engine.save_clone(name, pcm)
+        try:
+            engine.time("Hello.", voice)  # Pocket and the voice loaded now, not on its first line
+        except Exception as e:  # noqa: BLE001 - whatever stops Pocket, the voice is not kept
+            engine.remove_custom(voice)
+            if isinstance(e, ValueError) and "huggingface" in str(e):
+                return ("Pocket TTS keeps voice copying behind Kyutai's terms: accept them at "
+                        "https://huggingface.co/kyutai/pocket-tts, then log in with: hf auth login")
+            return f"Pocket TTS could not copy the voice: {type(e).__name__}: {e}"
+        log(self.cfg, "hub.log", f"voice {voice} copied from {len(paths)} recordings ({len(pcm) / 2 / engine.RATE:.1f} s of speech)")
+        return None
+
+    def rename_voice(self, old: str, new: str) -> str | None:
+        """Another name for a copied voice, wherever it is used: the voices ticked, projects given
+        it by hand, projects that have it."""
+        engine = self.speech.engine
+        old_id = old if old.startswith(clone.PREFIX) else clone.PREFIX + old
+        new = new.strip()
+        if old_id not in getattr(engine, "clones", {}):
+            return f"no voice copied from recordings is called {old}"
+        if not clone.NAME.fullmatch(new):
+            return "a voice's name is 1 to 32 letters, digits or spaces"
+        if engine.has(clone.PREFIX + new):
+            return f"you already have a voice called {new}"
+        new_id = engine.rename_clone(old_id, new)
+        changes = []
+        with self.lock:
+            if old_id in self.cfg.voice_pool:
+                self.cfg.voice_pool[:] = [new_id if v == old_id else v for v in self.cfg.voice_pool]
+                changes.append((["voice_pool"], list(self.cfg.voice_pool)))
+            for project, voice in list(self.sessions.pinned.items()):
+                if voice == old_id:
+                    self.sessions.pinned[project] = new_id
+                    changes.append((["voices", project], new_id))
+            for project, voice in list(self.sessions.remembered.items()):
+                if voice == old_id:
+                    self.sessions.set_voice(project, new_id)
+            for s in self.sessions.by_id.values():
+                if s.voice == old_id:
+                    s.voice = new_id
+        import settings as settings_mod
+        settings_mod.save_all(self.cfg, changes)
+        self.publish()
         return None
 
     # --- overlay -----------------------------------------------------------------------------

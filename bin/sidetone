@@ -13,6 +13,9 @@ Usage: sidetone <command>
   voice PROJECT VOICE        give a project a voice (applies at once)
   voice add NAME FILE        add your own Kokoro voice file (.npy)
   voice mix NAME VOICE=WEIGHT VOICE=WEIGHT...   make a new voice by blending existing ones
+  voice clone NAME [FILE...] copy a voice from recordings (English only): the files given, or your
+                             newest kept ones (setting keep_recordings); said by Pocket TTS
+  voice rename OLD NEW       give a copied voice another name
   voice remove NAME          delete one of your own voices
   stop                       stop speaking and clear the queue
   on | off                   turn the voice on or off for every session
@@ -119,11 +122,20 @@ case ${1:-} in
       remove)
         [ $# -eq 3 ] || { echo "usage: sidetone voice remove NAME"; exit 2; }
         request=$(jq -nc --arg n "$3" '{action: "remove", name: $n}') ;;
+      clone)
+        [ $# -ge 3 ] || { echo "usage: sidetone voice clone NAME [FILE...]"; exit 2; }
+        name=$3; shift 3
+        for f in "$@"; do [ -f "$f" ] || { echo "no such file: $f"; exit 2; }; done
+        request=$( (for f in "$@"; do readlink -f "$f"; done) | jq -Rnc --arg n "$name" '{action: "clone", name: $n, paths: [inputs]}')
+        wait=120 ;;  # the first copy loads Pocket TTS, and may fetch it
+      rename)
+        [ $# -eq 4 ] || { echo "usage: sidetone voice rename OLD NEW"; exit 2; }
+        request=$(jq -nc --arg n "$3" --arg t "$4" '{action: "rename", name: $n, to: $t}') ;;
       *)
         [ $# -eq 3 ] || { usage; exit 2; }
         request=$(jq -nc --arg p "$2" --arg v "$3" '{action: "set", project: $p, voice: $v}') ;;
     esac
-    reply=$(hub_post /voice 5 <<<"$request") || { echo "hub is not running"; exit 1; }
+    reply=$(hub_post /voice "${wait:-5}" <<<"$request") || { echo "hub is not running"; exit 1; }
     error=$(jq -r '.error // empty' <<<"$reply")
     [ -z "$error" ] && echo "done" || { echo "$error"; exit 1; }
     ;;

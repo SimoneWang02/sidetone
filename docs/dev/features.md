@@ -201,6 +201,26 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   not a setting, so nothing is written to `config.json`.
   An Add a Voice row for Kokoro `.npy` files was built and taken out the same day (`TODO.md`,
   Decided).
+- Copied voices (2026-12-03; the author chose Pocket TTS after hearing Pocket, Ming, Chatterbox
+  and Qwen3-TTS copy them from one clip, `~/.cache/sidetone-voice-trials/2026-12-03/`: "use
+  pocket"; English only, its Italian "pretty bad", other languages a work in progress).
+  `sidetone voice clone NAME [FILE...]`, `voice rename OLD NEW`, `voice remove NAME`
+  (`Hub.clone_voice`, `Hub.rename_voice`). A copied voice is its example clip,
+  `<voices_dir>/<Name>.wav`, named `clone:<Name>`: `clone.example` takes the speech of each
+  file (`clone.speech`: the first 0.35 s and last 0.5 s and anything under 0.25 s cut, the rule
+  `clone/build_voice.py` found by ear on 2026-11-22), each part evened out, up to 15 s, at 24
+  kHz. Without files, `clone.recordings` picks the newest kept English recordings of 6 to 15 s
+  until 15 s. `KokoroEngine` lists the `.wav` files beside the `.npy` ones and sends `clone:`
+  voices to Pocket TTS (`pocket-tts` 4.0.1 with torch's CPU build, in the Kokoro venv, about
+  750 MB), a sentence at a time like Kokoro; Pocket and each voice load on first use, and
+  `clone_voice` makes that happen at once so a refusal is said there. Own voices count as
+  English (`settings.voice_language`), so another language's line takes that language's voice.
+  Kyutai keeps the cloning weights behind its terms on Hugging Face: without them accepted and
+  `hf auth login`, the voice is not kept and the message says how. A rename changes the name in
+  `voice_pool`, the projects given it by hand (`voices`) and those that have it.
+  Measured on the author's machine, from 15 s of their recordings: Pocket and the voice loaded
+  in 5.1 s; a 2.6 s sentence made in 0.52 s, a 3.4 s one in 0.66 s (Kokoro's first sentence on
+  the processor: 0.78 s).
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

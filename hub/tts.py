@@ -120,6 +120,11 @@ class KokoroEngine:
         self.volume = 1.0  # 0 to 1 of the system's volume (`Config.volume`)
         self.custom_dir = custom_dir  # the user's own voices, one .npy file each
         self.custom: dict = {}
+        # Voices copied from recordings, "clone:<Name>": the example clip, `<custom_dir>/<Name>.wav`.
+        # Said by Pocket TTS on the processor, loaded on the first such line, as is each voice.
+        self.clones: dict[str, str] = {}
+        self._pocket = None
+        self._pocket_states: dict = {}
         # Piper's voices, named "piper:<model>" (piper:it_IT-paola-medium): for languages whose
         # Kokoro voices are poor. Model path and sample rate by name.
         self.piper_dir = piper_dir
@@ -217,11 +222,13 @@ class KokoroEngine:
     def reload_custom(self) -> None:
         import numpy as np
 
-        self.custom = {}
+        self.custom, self.clones, self._pocket_states = {}, {}, {}
         if not os.path.isdir(self.custom_dir):
             return
         for name in sorted(os.listdir(self.custom_dir)):
-            if name.endswith(".npy"):
+            if name.endswith(".wav"):
+                self.clones["clone:" + name[:-4]] = os.path.join(self.custom_dir, name)
+            elif name.endswith(".npy"):
                 try:
                     self.custom[name[:-4]] = self.as_style(np.load(os.path.join(self.custom_dir, name)))
                 except (OSError, ValueError):
@@ -243,7 +250,7 @@ class KokoroEngine:
             return os.path.isfile(sample_path(voice[7:]))
         if voice.startswith("zh:"):
             return voice[3:] in self.zh_voices()
-        return voice in self.voices or voice in self.custom or voice in self.piper
+        return voice in self.voices or voice in self.custom or voice in self.piper or voice in self.clones
 
     ZH_FILES = ("kokoro-v1.1-zh.onnx", "voices-v1.1-zh.bin", "config-v1.1-zh.json")
 
@@ -308,13 +315,61 @@ class KokoroEngine:
         self.custom[name] = array
 
     def remove_custom(self, name: str) -> bool:
-        if self.custom.pop(name, None) is None:
+        path = self.clones.pop(name, None)
+        if path:
+            with self._making:
+                self._pocket_states.pop(name, None)
+        elif self.custom.pop(name, None) is None:
             return False
         try:
-            os.unlink(os.path.join(self.custom_dir, f"{name}.npy"))
+            os.unlink(path or os.path.join(self.custom_dir, f"{name}.npy"))
         except OSError:
             pass
         return True
+
+    def save_clone(self, name: str, pcm: bytes) -> str:
+        """Keep a voice copied from recordings: its example, 16-bit mono at RATE. Returns its id."""
+        import wave
+
+        os.makedirs(self.custom_dir, exist_ok=True)
+        path = os.path.join(self.custom_dir, f"{name}.wav")
+        with wave.open(path + ".part", "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(self.RATE)
+            w.writeframes(pcm)
+        os.replace(path + ".part", path)
+        self.clones["clone:" + name] = path
+        return "clone:" + name
+
+    def rename_clone(self, old: str, new: str) -> str:
+        """Give a copied voice another name. Returns its new id."""
+        path = os.path.join(self.custom_dir, f"{new}.wav")
+        os.replace(self.clones[old], path)
+        with self._making:
+            self.clones["clone:" + new] = path
+            del self.clones[old]
+            state = self._pocket_states.pop(old, None)
+            if state is not None:
+                self._pocket_states["clone:" + new] = state
+        return "clone:" + new
+
+    def _clone_pcm(self, text: str, voice: str) -> bytes:
+        """A sentence in a copied voice. ValueError from Pocket when its cloning weights could not
+        be fetched: Kyutai keeps them behind its terms on Hugging Face."""
+        import numpy as np
+
+        if self._pocket is None:
+            from pocket_tts import TTSModel
+
+            self._pocket = TTSModel.load_model(language="english")
+        state = self._pocket_states.get(voice)
+        if state is None:
+            state = self._pocket_states[voice] = self._pocket.get_state_for_audio_prompt(self.clones[voice])
+        samples = self._pocket.generate_audio(state, text).numpy()
+        if self._pocket.sample_rate != self.RATE and len(samples):
+            samples = np.interp(np.arange(0, len(samples), self._pocket.sample_rate / self.RATE), np.arange(len(samples)), samples)
+        return (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
 
     def arm(self) -> None:
         self._stop.clear()
@@ -343,6 +398,8 @@ class KokoroEngine:
             return np.clip(samples, -32768, 32767).astype("<i2").tobytes()
         if voice in self.piper:
             return self._piper_pcm(text, *self.piper[voice])
+        if voice in self.clones:
+            return self._clone_pcm(text, voice)
         if voice.startswith("zh:"):
             return (np.clip(self._zh_pcm(text, voice[3:]), -1, 1) * 32767).astype("<i2").tobytes()
         samples, _ = self.kokoro.create(text, voice=self.custom.get(voice, voice), speed=self.speed, lang=voice_lang(voice))
