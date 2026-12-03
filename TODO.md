@@ -204,6 +204,12 @@ voice, and the wait for the transcript.
       more like me, it has better tones, but it seems like Chatterbox is much faster". A table
       of the two at the top of the page: Ming has no Italian, but with a cloned voice takes an
       emotion, speed, pitch and laughs as tags; Chatterbox speaks 23 languages, one dial.
+      Then Qwen3-TTS 1.7B Base on the same page (asked the same night; it was one of the two
+      named on 2026-11-22 and never tried), with two Italian lines added: Apache-2.0, 10
+      languages with Italian, no watermark, 4.5 GB; a line takes about its own length (median
+      0.98), whole lines only: its released code says it only simulates streaming, so the
+      0.1 s start in its paper is not there. No instructions when cloning. One Italian line
+      garbled. **Not heard by the author yet.**
       Then: "if we use Kokoro to clone my voice, would the result be better?" Kokoro cannot
       copy a voice (KVoiceWalk under "Voice cloning" below only searches for a vector near
       it: the tone, not the manner). Its lead over Chatterbox is 39 points, 11 picks in 20,
