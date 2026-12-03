@@ -195,6 +195,12 @@ voice, and the wait for the transcript.
       and is for ready voices, not for likeness. Phonon's published model does not copy one
       either (`docs/dev/facts.md`). So the voices that start at once do not copy, and the
       ones that copy (Chatterbox, Ming) take about as long as the line.
+      The author, by voice, 2026-12-03, on why: "first of all, just an easter egg ... because it
+      would be funny. Second ... a great skill to have a deep learning neural network to clone
+      your voice". Agreed then: the skill is in step (2), the fine-tune (the data checked, the
+      training, measuring the likeness), done as its own learning project with a time limit
+      (a weekend), outside the path to the release. Their own voice as a choice under Voices,
+      fed by Keep My Recordings, is the plan already written under "Voice cloning" in step 5.
 
 ## 4. Small extras
 
