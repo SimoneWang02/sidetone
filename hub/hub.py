@@ -101,6 +101,7 @@ class Hub(Permissions, Talk):
         self._clear_wanted: tuple[str, float] = ("", base.NEVER)  # a terminal to be cleared while its editor was between two requests
         self._opens_by: float = base.NEVER  # when a request of an editor that can open a terminal last ended
         self._opening: float = base.NEVER  # when a new session was last asked of an editor (the new-session key)
+        self._opening_task = ""  # what that session is to be told first (`sidetone new-session TASK`)
         self._clear_armed: tuple[str, float] | None = None  # the session the clear key asked about, and when
         self._end_armed: tuple[str, float] | None = None  # the session the end key asked about, and when
         self._end_anyway = False  # that question is the second one, in the place of Claude Code's about work in the background
@@ -319,6 +320,9 @@ class Hub(Permissions, Talk):
                 self._opening = base.NEVER  # the session the new-session key opened: what you say next is for it
                 self._focus_on(s)
                 log(self.cfg, "hub.log", f"focus on {s.name}: started by the new-session key")
+                if self._opening_task:
+                    self._hand_over(s, self._opening_task)
+                    self._opening_task = ""
             if event in ("PostToolUse", "PostToolUseFailure"):  # that tool ran: its prompt was answered
                 self._settle(sid, "answered in the terminal", ev.get("tool_name"), ev.get("tool_input"))
             elif event in ("UserPromptSubmit", "Stop", "StopFailure"):

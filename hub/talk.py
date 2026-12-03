@@ -298,14 +298,15 @@ class Talk:
 
     # --- opening and ending sessions -----------------------------------------------------------
 
-    def new_session_key(self) -> None:
+    def new_session_key(self, task: str = "") -> bool:
         """The new-session key: the editor opens a terminal split beside the one of the session in
         focus, in that session's folder, and starts Claude Code in it (the extension types
         `claude` itself; the hub only names the folder and the terminal to sit beside). The
         session that starts there gets the focus. With no session, or one whose terminal is in no
         editor, a terminal of its own in any editor that can open one. With `terminal.new_session`
         "tab" it is always a terminal of its own: the hub names no terminal to sit beside (the
-        extension from 0.5.0 takes that)."""
+        extension from 0.5.0 takes that). `task`: words the session that starts gets as its first
+        prompt (`sidetone new-session`). False: no editor could be asked."""
         with self.lock:
             s = self._target()
             tty = s.tty if s and s.tty else ""
@@ -313,16 +314,18 @@ class Talk:
             editor = next((e for e in editors if tty in e.ttys), None) or next(iter(editors), None)
             if not editor:
                 log(self.cfg, "hub.log", "new session not asked: no editor that can open one is waiting")
-                return
+                return False
             beside = editor.ttys.get(tty) if self.cfg.terminal.get("new_session") != "tab" else None
             editor.open.append({"cwd": s.cwd if s else "", "beside": beside})
             editor.wake.set()
             self._opening = time.monotonic()
+            self._opening_task = task
             if self.overlay and self.cfg.terminal.get("raise", True):  # a hidden window starts the terminal late
                 name = urllib.parse.unquote(editor.folder.rstrip("/").rsplit("/", 1)[-1]).removesuffix(".code-workspace")
                 self.overlay.send({"type": "raise", "name": name})
         log(self.cfg, "hub.log", f"new session asked of the editor, in {s.cwd if s else 'its own folder'}"
             + (f", beside the terminal of {s.name} ({tty})" if beside else ", in a tab of its own"))
+        return True
 
     def end_session_key(self) -> None:
         """The end key: pressed once it asks, as the clear key does; pressed again within

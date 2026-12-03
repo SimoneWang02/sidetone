@@ -101,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
             delay = body.get("delay")  # typed, not heard, so it needs no confirming tap
             self._reply({"queued": hub.follow_up(str(body.get("text", "")), sid,
                                                  hub.cfg.followup_delay if delay is None else delay)})
+        elif self.path == "/new-session":  # as the new-session key, with words for the session it opens
+            self._reply({"asked": hub.new_session_key(str(body.get("task", "")))})
         elif self.path == "/talk":  # the talk and cancel keys, for use without the overlay
             action = body.get("action")
             if action == "start":

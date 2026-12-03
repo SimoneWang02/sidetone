@@ -97,6 +97,16 @@ class SessionKeys(HubCase):
         hub.on_event(ev("SessionStart", sid="d", cwd="/w/a", source="startup"))  # opened by hand: no focus
         self.assertEqual(hub._target().id, "a")
 
+    def test_a_task_given_with_it_is_the_new_sessions_first_prompt(self):
+        hub = self.make()
+        self.assertFalse(hub.new_session_key("fix the bug"))  # no editor waiting
+        hub.editor_waits([4001], opens=True)
+        self.assertTrue(hub.new_session_key("fix the bug"))
+        hub.on_event(ev("SessionStart", sid="c", cwd="/w/a", source="startup"))
+        self.assertEqual(hub.followups.get("c"), ["fix the bug"])
+        hub.on_event(ev("SessionStart", sid="d", cwd="/w/a", source="startup"))
+        self.assertNotIn("d", hub.followups)  # given once
+
     def test_with_no_session_a_new_one_opens_in_the_editors_own_folder(self):
         hub = self.make()
         for sid in list(hub.sessions.by_id):

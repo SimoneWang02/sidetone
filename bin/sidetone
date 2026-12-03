@@ -27,6 +27,7 @@ Usage: sidetone <command>
   repeat                     say the last line of the session in focus again
   usage [say]                how much of the plan's five hours and week is used; "say" also speaks it
   follow-up [-s PROJECT] TEXT   send a follow-up to a session as if you had said it
+  new-session [TASK]         as the new-session key: a terminal with Claude Code in the folder of the session in focus; TASK is its first prompt
   talk start|stop|cancel     the talk key and the cancel key, from a shell
   target [PROJECT]           show or choose which session a spoken follow-up goes to
   settings [close]           open the settings window (or close it)
@@ -147,6 +148,11 @@ case ${1:-} in
     queued=$(jq -nc --arg t "$*" --arg p "$project" '{text: $t} + (if $p == "" then {} else {session: $p} end)' |
       hub_post /follow-up | jq -r .queued)
     [ "$queued" = true ] && echo "queued" || { echo "no such session"; exit 1; }
+    ;;
+  new-session)
+    shift
+    asked=$(jq -nc --arg t "$*" '{task: $t}' | hub_post /new-session | jq -r .asked) || true
+    [ "$asked" = true ] && echo "asked of the editor" || { echo "no editor can open one (VS Code with the extension, or the hub not running)"; exit 1; }
     ;;
   target)
     reply=$(jq -nc --arg p "${2:-}" 'if $p == "" then {} else {session: $p} end' | hub_post /target) ||

@@ -1010,6 +1010,12 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   focusing Visual Studio Code on the front?": with VS Code started with
   `--disable-background-timer-throttling` (TODO.md, step 2) it may start the session as fast from
   behind. Off not yet tried on a window hidden for minutes; if it is as fast, off becomes the default.
+- `sidetone new-session [TASK]` (2026-12-03, route `/new-session`, `Hub._opening_task`): the
+  new-session key from the command line, so a session can hand work to a new one. The author: "if
+  I were to say run subagents, you would do it, but if I were to say run sessions, you can't. Why
+  is that?" TASK goes to the session the key opened, as a follow-up (`_hand_over`), once. A
+  Ctrl+Alt+= sent by `WScript.Shell.SendKeys` from WSL did not reach the overlay's hook, so there was
+  no other way.
 - Where a new session opens (2026-11-26, `terminal.new_session`, "New Session Opens" under
   Terminal: `beside` | `tab`; `sidetone terminal new beside|tab`). The author, by voice:
   "whenever I do Ctrl Alt Plus, the terminal is always created side by side. I think there
