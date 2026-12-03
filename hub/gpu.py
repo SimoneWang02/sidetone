@@ -36,7 +36,9 @@ def libraries(parts=WHISPER_PARTS, roots=None) -> list:
         for part in parts:
             folder = os.path.join(root, part, "lib")
             if os.path.isdir(folder):
-                found += sorted(os.path.join(folder, f) for f in os.listdir(folder) if ".so" in f)
+                # Not NVBLAS: loaded globally it takes the matrix sums of every other library,
+                # torch's on the processor too (Pocket TTS), and fails them (cublasXtSgemm error 1).
+                found += sorted(os.path.join(folder, f) for f in os.listdir(folder) if ".so" in f and not f.startswith("libnvblas"))
     return found
 
 

@@ -236,6 +236,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   kept by the hub without drawing the window again, `clone.name`; with `inline`, the row's own
   name typed over, sent on Enter or a click elsewhere) and `file` (a button with the Open
   dialog). An intro under a closed heading is no longer drawn. Pictures: `settings-clone-*`.
+  The first copy on the live hub killed it (2026-12-03): the hub loads NVIDIA's libraries
+  globally for Kokoro on the card (`gpu.load`), NVBLAS among them, which then took torch's
+  matrix sums on the processor and failed them ("cublasXtSgemm failed with error=1"). NVBLAS
+  is left out (`gpu.libraries`); nothing here uses it.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

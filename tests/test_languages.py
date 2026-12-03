@@ -258,9 +258,10 @@ class WhereItRuns(unittest.TestCase):
 
     def test_the_libraries_are_found_in_the_nvidia_packages(self):
         with tempfile.TemporaryDirectory() as root:
-            for part, name in (("cublas", "libcublas.so.12"), ("cudnn", "libcudnn.so.9"), ("cuda_nvrtc", "libnvrtc.so.12")):
-                os.makedirs(os.path.join(root, part, "lib"))
+            for part, name in (("cublas", "libcublas.so.12"), ("cublas", "libnvblas.so.12"), ("cudnn", "libcudnn.so.9"), ("cuda_nvrtc", "libnvrtc.so.12")):
+                os.makedirs(os.path.join(root, part, "lib"), exist_ok=True)
                 open(os.path.join(root, part, "lib", name), "w").close()
+            # NVBLAS left out: it takes over torch's sums on the processor and fails them
             self.assertEqual([os.path.basename(f) for f in stt.gpu_libraries([root])], ["libcublas.so.12", "libcudnn.so.9"])
         self.assertEqual(stt.gpu_libraries(["/nowhere"]), [])
 
