@@ -226,7 +226,7 @@ class KokoroEngine:
         if not os.path.isdir(self.custom_dir):
             return
         for name in sorted(os.listdir(self.custom_dir)):
-            if name.endswith(".wav"):
+            if name.endswith(".wav") and not name.startswith("."):  # .draft.wav: one being tried in the window
                 self.clones["clone:" + name[:-4]] = os.path.join(self.custom_dir, name)
             elif name.endswith(".npy"):
                 try:
@@ -248,6 +248,8 @@ class KokoroEngine:
     def has(self, voice: str) -> bool:
         if voice.startswith("sample:"):  # a voice not downloaded yet, heard from its recording
             return os.path.isfile(sample_path(voice[7:]))
+        if voice.startswith("rec:"):  # a recording to copy a voice from, heard as it is
+            return os.path.isfile(voice[4:])
         if voice.startswith("zh:"):
             return voice[3:] in self.zh_voices()
         return voice in self.voices or voice in self.custom or voice in self.piper or voice in self.clones
@@ -339,7 +341,9 @@ class KokoroEngine:
             w.setframerate(self.RATE)
             w.writeframes(pcm)
         os.replace(path + ".part", path)
-        self.clones["clone:" + name] = path
+        with self._making:
+            self.clones["clone:" + name] = path
+            self._pocket_states.pop("clone:" + name, None)
         return "clone:" + name
 
     def rename_clone(self, old: str, new: str) -> str:
@@ -388,10 +392,10 @@ class KokoroEngine:
     def _make(self, text: str, voice: str) -> bytes:
         import numpy as np
 
-        if voice.startswith("sample:"):  # the recording, whatever the text
+        if voice.startswith(("sample:", "rec:")):  # the recording, whatever the text
             import sndfile
 
-            samples, rate = sndfile.read(sample_path(voice[7:]))
+            samples, rate = sndfile.read(sample_path(voice[7:]) if voice.startswith("sample:") else voice[4:])
             samples = samples.astype(np.float32)
             if rate != self.RATE and len(samples):
                 samples = np.interp(np.arange(0, len(samples), rate / self.RATE), np.arange(len(samples)), samples)
@@ -426,7 +430,7 @@ class KokoroEngine:
             return None
         if not self.has(voice):
             voice = self.fallback_voice
-        if voice.startswith("sample:"):
+        if voice.startswith(("sample:", "rec:")):
             parts = parts[:1]  # the recording is the whole sentence: once, not once a part
         started, first = time.monotonic(), None
         proc = self._proc = subprocess.Popen(

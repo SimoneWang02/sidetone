@@ -236,15 +236,27 @@ def add_zh_voices(names: list, kokoro_dir: str = KOKORO_DIR, progress=None) -> l
     return wanted
 
 
-def install_package(spec: str) -> None:
+def install_package(spec: str, *options: str) -> None:
     uv = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
     if not os.access(uv, os.X_OK):
-        raise Failed("uv is missing (https://docs.astral.sh/uv/), so the Chinese package cannot be installed")
-    done = subprocess.run([uv, "pip", "install", "--quiet", "--python", _python(), spec],
+        raise Failed(f"uv is missing (https://docs.astral.sh/uv/), so {spec} cannot be installed")
+    done = subprocess.run([uv, "pip", "install", "--quiet", "--python", _python(), *options, spec],
                           capture_output=True, text=True)
     if done.returncode != 0:
         raise Failed(f"could not install {spec}: {(done.stderr or done.stdout).strip()[-300:]}")
     importlib.invalidate_caches()
+
+
+# Pocket TTS, which says the voices copied from recordings (hub/clone.py), with torch's build for
+# the processor: its default build brings CUDA's libraries, 5.5 GB. About 800 MB installed,
+# measured 2026-12-03; its model comes from Hugging Face on the first copy.
+POCKET = "pocket-tts==4.0.1"
+POCKET_SIZE = 800_000_000
+
+
+def install_pocket() -> None:
+    install_package(POCKET, "--index-url", "https://download.pytorch.org/whl/cpu",
+                    "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match")
 
 
 def install_zh(voices: list, kokoro_dir: str = KOKORO_DIR, progress=None, step=None) -> None:

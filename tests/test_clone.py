@@ -178,5 +178,89 @@ class Copied(unittest.TestCase):
         self.assertIn("no voice", hub.remove_voice("Mine"))
 
 
+
+class Window(Copied):
+    """The settings window's Your Voices and Clone a Voice (Voices section)."""
+
+    def rows(self):
+        voices = next(s for s in settings.describe(self.hub) if s["name"] == "Voices")["items"]
+        return {i["key"]: i for i in voices}
+
+    def wait(self):
+        draft = settings._draft(self.hub)
+        for _ in range(200):
+            if not draft["busy"]:
+                return draft
+            import time
+            time.sleep(0.02)
+        self.fail("still busy")
+
+    def kept(self, folder):
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "list.jsonl"), "w") as f:
+            for i, path in enumerate(self.files):
+                os.replace(path, os.path.join(folder, f"{i}.wav"))
+                f.write(json.dumps({"file": f"{i}.wav", "text": f"words {i}", "language": "en", "seconds": 6.2,
+                                    "time": "2026-12-03T00:36:16-0500"}) + "\n")
+
+    def test_a_voice_named_made_from_the_ticked_recordings_and_kept(self):
+        hub = self.make()
+        self.kept(os.path.join(self.tmp, "recordings"))
+        rows = self.rows()
+        self.assertNotIn("heading.yours", rows)  # none yet
+        self.assertEqual(rows["clone.name"]["kind"], "text")
+        recs = [k for k in rows if k.startswith("clone.use.")]
+        self.assertEqual(len(recs), 2)
+        self.assertEqual(rows[recs[0]]["help"], "6 s, Dec 3")
+        self.assertTrue(rows[recs[0]]["voice"].startswith("rec:"))  # its ▶ plays the recording
+        self.assertTrue(self.engine.has(rows[recs[0]]["voice"]))
+        sent = len(hub.overlay.sent) if hasattr(hub.overlay, "sent") else 0
+        self.assertIsNone(hub.set_setting("clone.name", "Simone"))
+        self.assertIsNone(hub.set_setting("clone.keep", True))
+        draft = self.wait()
+        self.assertEqual(draft["error"], "")
+        self.assertTrue(self.engine.has("clone:Simone"))
+        rows = self.rows()
+        self.assertEqual((rows["rename.clone:Simone"]["value"], rows["rename.clone:Simone"]["button_key"]), ("Simone", "forget.clone:Simone"))
+        self.assertEqual(rows["clone.name"]["value"], "")  # ready for the next one
+        self.assertIsNone(hub.set_setting("rename.clone:Simone", "Mine"))
+        self.assertIn("rename.clone:Mine", self.rows())
+        self.assertIsNone(hub.set_setting("forget.clone:Mine", True))
+        self.assertNotIn("heading.yours", self.rows())
+
+    def test_keep_wants_a_name_and_a_recording(self):
+        hub = self.make()
+        self.assertIn("Tick", hub.set_setting("clone.keep", True))
+        self.kept(os.path.join(self.tmp, "recordings"))
+        self.assertIn("name", hub.set_setting("clone.keep", True))
+        self.assertIn("name", self.rows()["clone.keep"]["help"])
+
+    def test_files_added_are_offered_ticked(self):
+        hub = self.make()
+        self.assertIsNone(hub.set_setting("clone.files", self.files[:1]))
+        row = self.rows()[f"clone.use.{self.files[0]}"]
+        self.assertEqual((row["value"], row["help"]), (True, "Added file"))
+        self.assertIsNone(hub.set_setting("clone.hear", True))
+        self.assertEqual(self.wait()["error"], "")
+        self.assertTrue(self.engine.has("clone:.draft"))
+        self.assertNotIn("clone:.draft", hub.voices()["custom"])  # only heard, not one of yours
+
+    def test_a_refusal_offers_the_terms_and_the_login(self):
+        hub = self.make(FakePocket(refuse=True))
+        hub.set_setting("clone.files", self.files)
+        hub.set_setting("clone.hear", True)
+        self.assertIn("Kyutai", self.wait()["error"])
+        rows = self.rows()
+        self.assertIn("clone.terms", rows)
+        self.assertIn("clone.login", rows)
+
+    def test_without_pocket_the_heading_offers_to_install_it(self):
+        self.make()
+        with unittest.mock.patch.object(clone, "has_pocket", lambda: False):
+            rows = self.rows()
+        self.assertEqual((rows["heading.clone"]["install"], rows["heading.clone"]["pack"]), ("install.pocket", "missing"))
+        self.assertNotIn("clone.name", rows)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -30,6 +30,7 @@ import threading
 import time
 
 import base
+import clone
 import overlay as overlay_mod
 import packs
 import stt
@@ -869,7 +870,220 @@ def _voices(hub) -> list:
         if lang == "zh" and hasattr(hub.speech.engine, "zh_voices"):  # a pack: how to take it away again
             found.append(_remove_item(hub, lang))
     time_voices(hub, everyone)
+    return found + _clone_items(hub)
+
+
+# --- Voices copied from recordings (hub/clone.py), English only ---------------------------
+
+CLONE_FILES = "Recordings (*.wav, *.flac, *.ogg)|*.wav;*.flac;*.ogg"
+
+
+def _draft(hub) -> dict:
+    """The voice being made in the window: its name, the files added, which recordings are
+    ticked, what is being done ("hear", "keep") and what went wrong."""
+    return hub.__dict__.setdefault("_clone_draft", {"name": "", "added": [], "ticked": {}, "busy": "", "error": "", "login": ""})
+
+
+def _candidates(hub) -> list:
+    """The recordings offered to copy from: the files added, then the newest kept ones."""
+    draft = _draft(hub)
+    found = [{"path": p, "text": os.path.basename(p), "added": True, "ticked": True} for p in draft["added"]]
+    found += clone.recordings(os.path.join(hub.cfg.state, "recordings"))
+    for r in found:
+        r["ticked"] = draft["ticked"].setdefault(r["path"], r["ticked"])
     return found
+
+
+def _clone_items(hub) -> list:
+    """Your Voices (each copied voice: ▶, its name to type over, Remove) and Clone a Voice (a
+    name, the recordings to copy from, Add Files, Hear It, Keep), or Pocket's Install."""
+    engine = hub.speech.engine
+    if not hasattr(engine, "clones"):
+        return []
+    found = []
+    previewing = getattr(hub, "_previewing", "")
+    yours = sorted(v for v in engine.clones if not v.startswith("clone:."))
+    if yours:
+        found.append({"kind": "heading", "key": "heading.yours", "name": "Your Voices", "help": "", "fold": True,
+                      "summary": f"{len(yours)} voice{'s' if len(yours) != 1 else ''}", "last": False})
+        for v in yours:
+            found.append({"key": f"rename.{v}", "kind": "text", "inline": True, "name": v[6:], "value": v[6:], "voice": v,
+                          "help": "Copied from recordings. Click the name to rename it.", "playing": previewing == v,
+                          "button": "Remove", "button_key": f"forget.{v}"})
+    heading = {"kind": "heading", "key": "heading.clone", "name": "Clone a Voice", "help": "", "fold": True, "summary": "", "last": False}
+    found.append(heading)
+    if not clone.has_pocket():
+        _pocket_heading(hub, heading)
+        return found
+    draft = _draft(hub)
+    found.append({"kind": "intro", "key": "intro.clone", "name": "",
+                  "help": "A voice copied from a few recordings, made and kept on this computer. "
+                          "English only for now; other languages are coming."})
+    found.append({"key": "clone.name", "kind": "text", "name": "Name", "help": "What the voice is called in the lists.",
+                  "value": draft["name"], "placeholder": "My Voice"})
+    for r in _candidates(hub):
+        words = r["text"] if len(r["text"]) <= 64 else r["text"][:61].rstrip(" ,.;") + "..."
+        found.append({"key": f"clone.use.{r['path']}", "kind": "switch", "value": r["ticked"],
+                      "name": words if r.get("added") else f"\u201c{words}\u201d",
+                      "help": "Added file" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
+                      "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
+    found.append({"key": "clone.files", "kind": "file", "name": "Someone Else's Voice", "button": "Add Files", "filter": CLONE_FILES,
+                  "help": "Recordings of a person who agreed to have their voice copied."})
+    found.append(button("clone.hear", "Hear It", "A sentence in the voice from the ticked recordings.",
+                        "Making It..." if draft["busy"] == "hear" else "Hear It"))
+    found.append(button("clone.keep", "Keep It", draft["error"] or "Adds it to Your Voices, and to the English voices to tick.",
+                        "Copying..." if draft["busy"] == "keep" else "Keep"))
+    if draft.get("refused"):
+        found.append(button("clone.terms", "Kyutai's Terms", "Pocket TTS copies voices once its terms are accepted on Hugging Face.", "Open the Page"))
+        found.append(button("clone.login", "Hugging Face", draft["login"] or "Then log in there, from this computer.", "Log In"))
+    return found
+
+
+def _day(stamp: str) -> str:
+    try:
+        return time.strftime("%b %d", time.strptime(stamp[:10], "%Y-%m-%d")).replace(" 0", " ")
+    except ValueError:
+        return ""
+
+
+def _pocket_heading(hub, found: dict) -> None:
+    """Clone a Voice before Pocket TTS is installed: its size and Install, a bar while it comes,
+    or what went wrong and Try Again."""
+    job = jobs(hub).get("pocket") or {}
+    found.update(install="install.pocket")
+    if job.get("busy"):
+        found.update(pack="installing", progress=0.0, summary="Installing, about a minute")
+    elif job.get("error"):
+        found.update(pack="failed", summary=job["error"])
+    else:
+        found.update(pack="missing", summary=f"Not installed, {packs.megabytes(packs.POCKET_SIZE)}")
+
+
+def _install_pocket(hub) -> str | None:
+    job = jobs(hub).get("pocket")
+    if job and job.get("busy"):
+        return None
+    job = jobs(hub)["pocket"] = {"busy": True, "done": 0, "total": 0, "step": "", "error": ""}
+
+    def run():
+        try:
+            packs.install_pocket()
+            jobs(hub).pop("pocket", None)
+            base.log(hub.cfg, "hub.log", "installed Pocket TTS")
+        except Exception as e:  # noqa: BLE001 - said in the window, the hub goes on
+            job.update(busy=False, error=str(e) if isinstance(e, packs.Failed) else f"could not install it: {e}")
+            base.log(hub.cfg, "hub.log", f"installing Pocket TTS failed: {e}")
+        _show(hub)
+
+    base.log(hub.cfg, "hub.log", "installing Pocket TTS")
+    threading.Thread(target=run, daemon=True, name="install pocket").start()
+    return None
+
+
+def _clone_job(hub, what: str) -> str | None:
+    """Hear It ("hear") or Keep ("keep"), in the background: the first copy loads Pocket, seconds."""
+    draft = _draft(hub)
+    if draft["busy"]:
+        return None
+    paths = [r["path"] for r in _candidates(hub) if r["ticked"]]
+    name = draft["name"].strip()
+    error = ("Tick at least one recording." if not paths else
+             "Give it a name first: letters, digits and spaces." if what == "keep" and not clone.NAME.fullmatch(name) else "")
+    draft.update(error=error, refused=False)
+    if error:
+        return error
+    draft["busy"] = what
+    engine = hub.speech.engine
+
+    def run():
+        try:
+            if what == "hear":
+                voice = engine.save_clone(".draft", clone.example(paths))
+                engine.time("Hello.", voice)  # loaded here, where a refusal can be said
+                preview(hub, voice)
+            else:
+                draft["error"] = hub.clone_voice(name, paths) or ""
+                if not draft["error"]:
+                    engine.remove_custom("clone:.draft")
+                    draft.update(name="", added=[], ticked={})
+            draft["refused"] = "huggingface" in draft["error"]
+        except Exception as e:  # noqa: BLE001 - said in the window, the hub goes on
+            draft["refused"] = clone.refused(e)
+            draft["error"] = ("Pocket TTS needs Kyutai's terms accepted on Hugging Face." if draft["refused"]
+                              else str(e) if isinstance(e, (OSError, ValueError)) else f"{type(e).__name__}: {e}")
+        draft["busy"] = ""
+        hub.publish()
+        _show(hub)
+
+    threading.Thread(target=run, daemon=True, name=f"clone {what}").start()
+    _show(hub)
+    return None
+
+
+def _hf_login(hub) -> str | None:
+    """Hugging Face's own login, the device way: its code is shown in the window and its page
+    opened in the browser; the token it keeps is the one Pocket fetches its model with."""
+    draft = _draft(hub)
+    program = os.path.join(os.path.dirname(packs._python()), "hf")
+    try:
+        proc = subprocess.Popen([program, "auth", "login"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True)
+    except OSError as e:
+        return f"could not start Hugging Face's login: {e}"
+
+    def run():
+        for line in proc.stdout:
+            code = re.search(r"code ([A-Z0-9]{4}-[A-Z0-9]{4})", line)
+            if code:
+                draft["login"] = f"In the page that opened, enter {code.group(1)}."
+                _open_url("https://hf.co/oauth/device")
+                _show(hub)
+        draft["login"] = "Logged in. Try Hear It again." if proc.wait() == 0 else "Not logged in. Try again."
+        _show(hub)
+
+    draft["login"] = "Starting..."
+    threading.Thread(target=run, daemon=True, name="hf login").start()
+    return None
+
+
+def _open_url(url: str) -> None:
+    subprocess.Popen(["explorer.exe", url], cwd="/", stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL)  # not waited on: explorer.exe exits 1 when it worked
+
+
+def _linux_path(path: str) -> str:
+    """A path from Windows' Open dialog as WSL reads it."""
+    try:
+        return subprocess.run(["wslpath", "-u", path], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def apply_clone(hub, key: str, value) -> str | None:
+    draft = _draft(hub)
+    if key == "clone.name":
+        draft["name"] = str(value or "")[:32]
+    elif key.startswith("clone.use."):
+        draft["ticked"][key[10:]] = bool(value)
+    elif key == "clone.files":
+        for path in value if isinstance(value, list) else []:
+            path = _linux_path(str(path)) if re.match(r"[A-Za-z]:\\", str(path)) else str(path)
+            if os.path.isfile(path) and path not in draft["added"]:
+                draft["added"].insert(0, path)
+                draft["ticked"][path] = True
+    elif key in ("clone.hear", "clone.keep"):
+        return _clone_job(hub, key[6:])
+    elif key == "clone.terms":
+        _open_url(clone.TERMS)
+    elif key == "clone.login":
+        return _hf_login(hub)
+    elif key == "install.pocket":
+        return _install_pocket(hub)
+    elif key.startswith("rename."):
+        return hub.rename_voice(key[7:], str(value or ""))
+    elif key.startswith("forget."):
+        return hub.remove_voice(key[7:])
+    return None
 
 
 def items(hub) -> dict:
@@ -927,7 +1141,8 @@ def default(key: str):
     project's voice is handed out from the pool)."""
     if key == "mute":
         return False
-    if key.startswith(("voice_in.", "voices_order.", "heading.", "intro.", "speak.", "remove.", "open.")):
+    if key.startswith(("voice_in.", "voices_order.", "heading.", "intro.", "speak.", "remove.", "open.",
+                       "clone.", "rename.", "install.")):
         return None
     if key.startswith("overlay.hotkeys."):
         return overlay_mod.DEFAULTS["hotkeys"].get(key[16:], "")
@@ -967,7 +1182,8 @@ def describe(hub) -> list:
         listed = _voices(hub) if name == "Voices" else section
         if listed:
             values = [{**item, "help": _with_keys(hub, item["help"]),
-                       "value": None if item["kind"] in ("heading", "intro", "pack", "button") else read(hub, item["key"])} for item in listed]
+                       "value": item["value"] if "value" in item else  # a row of the copied voices: its own
+                       None if item["kind"] in ("heading", "intro", "pack", "button", "file") else read(hub, item["key"])} for item in listed]
             for item in values:
                 if item["key"] == "reply_language":  # only languages installed (and the one chosen, if it is not)
                     item["options"] = [o for o in item["options"] if has_pack(hub, o[0]) or o[0] == item["value"]
@@ -1078,6 +1294,8 @@ def apply(hub, key: str, value) -> str | None:
         return set_spoken(hub, key[6:], bool(value))
     if key == "reply_language" and not has_pack(hub, str(value)) and hasattr(hub.speech.engine, "zh_voices"):
         return f"install {base.LANGUAGE_NAMES.get(str(value), value)} first"
+    if key.startswith(("clone.", "rename.clone:", "forget.clone:")) or key == "install.pocket":
+        return apply_clone(hub, key, value)
     if key.startswith("install."):  # Install on a language's heading (or Try Again)
         return install(hub, key[8:])
     if key.startswith("remove."):  # Remove at the end of a language's card

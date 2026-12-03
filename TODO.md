@@ -642,7 +642,10 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       `voice remove`, Pocket in the Kokoro venv (no worker process: it runs on the processor),
       `docs/dev/features.md`, "Copied voices". The author's voice copied from 15 s of their
       recordings: a sentence ready in about 0.5 s. Tests only; **not tried by the author**, and
-      the running hub needs a restart to have it. Next: the window, then the install.
+      the running hub needs a restart to have it.
+      Steps 2 and 3 the same night: Your Voices and Clone a Voice in the window, Pocket's
+      Install, and the Hugging Face terms and login offered when they are the reason
+      (`docs/dev/features.md`). Tests and pictures only; **not tried by the author**.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings

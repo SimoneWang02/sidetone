@@ -221,6 +221,21 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   Measured on the author's machine, from 15 s of their recordings: Pocket and the voice loaded
   in 5.1 s; a 2.6 s sentence made in 0.52 s, a 3.4 s one in 0.66 s (Kokoro's first sentence on
   the processor: 0.78 s).
+  In the settings window, Voices (`settings._clone_items`): **Your Voices**, a fold with each
+  copied voice (▶, its name typed over where it stands to rename it, Remove), and **Clone a
+  Voice**: a sentence (English only, other languages to come), Name, the kept recordings
+  (`clone.recordings`, newest first, the first 15 s ticked, each with its words, length, day and
+  a ▶ that plays the file as it is: voices named `rec:<path>`), Someone Else's Voice (Add
+  Files, Windows' Open dialog, paths turned into WSL's with `wslpath`), Hear It (the voice from
+  the ticked recordings, kept as `.draft.wav` and left out of every list), Keep. Both run in the
+  background (`_clone_job`): the first copy loads Pocket, seconds. What went wrong is said
+  under Keep; when Kyutai's terms are the reason, two rows follow: Open the Page, and Log In,
+  which runs `hf auth login` from the venv and shows its device code. Without Pocket the
+  heading is a pack: "Not installed, 800 MB" and Install (`packs.install_pocket`, torch from
+  its CPU index). Two row kinds for this in `Overlay.cs`: `text` (a box, each letter sent and
+  kept by the hub without drawing the window again, `clone.name`; with `inline`, the row's own
+  name typed over, sent on Enter or a click elsewhere) and `file` (a button with the Open
+  dialog). An intro under a closed heading is no longer drawn. Pictures: `settings-clone-*`.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

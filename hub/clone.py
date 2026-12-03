@@ -14,10 +14,17 @@ MAX_SECONDS = 15
 MIN_SECONDS = 3
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ]{0,31}")
 PREFIX = "clone:"
+TERMS = "https://huggingface.co/kyutai/pocket-tts"
 
 
 def has_pocket() -> bool:
     return importlib.util.find_spec("pocket_tts") is not None
+
+
+def refused(e: Exception) -> bool:
+    """Whether Pocket could not copy a voice because Kyutai's terms are not accepted on Hugging
+    Face (or nobody is logged in there): its cloning weights are kept behind them."""
+    return isinstance(e, ValueError) and "huggingface" in str(e)
 
 
 def speech(samples, rate: int) -> list:

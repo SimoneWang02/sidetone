@@ -1971,8 +1971,9 @@ namespace ClaudeSpeaks
                 foreach (object i in items)
                 {
                     var item = (Dictionary<string, object>)i;
-                    if (Overlay.Str(item, "kind") == "intro")  // a sentence for the whole page, under its title
+                    if (Overlay.Str(item, "kind") == "intro")  // a sentence for the whole page, under its title, or under a heading
                     {
+                        if (shut) continue;
                         list.Children.Add(new TextBlock { Text = Overlay.Str(item, "help"), FontSize = 11.5, Foreground = Ui.Faint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, -6, 0, 14) });
                         continue;
                     }
@@ -2389,7 +2390,8 @@ namespace ClaudeSpeaks
                 Grid.SetColumn(words, 1);
                 Drag(grip, line, card, Overlay.Str(item, "group"), Overlay.Str(item, "voice"));
             }
-            words.Children.Add(new TextBlock { Text = Overlay.Str(item, "name"), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (kind == "text" && item.ContainsKey("inline")) words.Children.Add(NameBox(key, Overlay.Str(item, "name")));
+            else words.Children.Add(new TextBlock { Text = Overlay.Str(item, "name"), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
             if (typing) help = "Press the new keys. Esc keeps the old ones, Delete leaves it without a key.";
             string tag = Overlay.Str(item, "tag");
             if (tag.Length > 0)  // a voice's description with a word after it that explains itself under the mouse
@@ -2416,6 +2418,9 @@ namespace ClaudeSpeaks
             else if (kind == "voice" && !switchable) control = new Border { Width = 36, Height = 20 };
             else if (kind == "voice") control = new Toggle(value != null && Convert.ToBoolean(value, CultureInfo.InvariantCulture));
             else if (kind == "button") control = RowButton(key, Overlay.Str(item, "button"));
+            else if (kind == "text" && item.ContainsKey("button")) control = RowButton(Overlay.Str(item, "button_key"), Overlay.Str(item, "button"));
+            else if (kind == "text") control = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
+            else if (kind == "file") control = FileButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "filter"));
             else control = Segments(key, options, value);
             if (kind == "voice" && switchable)
             {
@@ -2423,7 +2428,7 @@ namespace ClaudeSpeaks
                 string group = Overlay.Str(item, "group"), voice = Overlay.Str(item, "voice");
                 control.MouseLeftButtonUp += delegate { Tick(key, group, voice, on); };
             }
-            string heard = kind == "voice" ? Overlay.Str(item, "voice") : item.ContainsKey("play") && Convert.ToBoolean(item["play"], CultureInfo.InvariantCulture) ? Convert.ToString(value, CultureInfo.InvariantCulture) : "";
+            string heard = kind == "voice" || item.ContainsKey("voice") ? Overlay.Str(item, "voice") : item.ContainsKey("play") && Convert.ToBoolean(item["play"], CultureInfo.InvariantCulture) ? Convert.ToString(value, CultureInfo.InvariantCulture) : "";
             if (heard != null && heard.Length > 0)  // a voice: a button to hear it beside what sets it
             {
                 var both = new StackPanel { Orientation = Orientation.Horizontal };
@@ -2443,6 +2448,83 @@ namespace ClaudeSpeaks
             Grid.SetColumn(control, line.ColumnDefinitions.Count - 1);
             line.Children.Add(control);
             return line;
+        }
+
+        // A name typed over where it stands (a voice of one's own): Enter or a click elsewhere
+        // renames it, Esc or an empty box puts it back.
+        FrameworkElement NameBox(string key, string name)
+        {
+            var box = new TextBox {
+                Text = name, MaxLength = 32, FontSize = 13, MinWidth = 40, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-2, 0, 0, 0),
+                Background = Brushes.Transparent, BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = Brushes.Transparent, Padding = new Thickness(0),
+                Foreground = Brushes.White, CaretBrush = Brushes.White, SelectionBrush = Ui.Alpha(Accent, 1), ToolTip = "Click to rename",
+            };
+            bool done = false;
+            box.MouseEnter += delegate { if (!box.IsKeyboardFocused) box.BorderBrush = Ui.Paint("#40FFFFFF"); };
+            box.MouseLeave += delegate { if (!box.IsKeyboardFocused) box.BorderBrush = Brushes.Transparent; };
+            box.PreviewMouseLeftButtonDown += delegate { Window.Activate(); };
+            box.GotKeyboardFocus += delegate { box.BorderBrush = Ui.Paint("#80FFFFFF"); };
+            box.LostKeyboardFocus += delegate
+            {
+                box.BorderBrush = Brushes.Transparent;
+                string text = box.Text.Trim();
+                if (done || text.Length == 0 || text == name) { box.Text = name; return; }
+                done = true;
+                choose(key, text);
+            };
+            box.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.Enter) { Keyboard.ClearFocus(); Window.Focus(); e.Handled = true; }
+            };
+            return box;
+        }
+
+        // A box to type a few words in. Each change is sent as it is typed: the hub keeps it
+        // without drawing the window again, so the caret stays where it is.
+        FrameworkElement TextField(string key, string text, string placeholder)
+        {
+            var hint = new TextBlock { Text = placeholder, FontSize = 12.5, Foreground = Ui.Faint, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0),
+                Visibility = text.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
+            var box = new TextBox {
+                Text = text, MaxLength = 32, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center,
+                Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0),
+                Foreground = Brushes.White, CaretBrush = Brushes.White, SelectionBrush = Ui.Alpha(Accent, 1),
+            };
+            var inside = new Grid();
+            inside.Children.Add(box);
+            inside.Children.Add(hint);
+            var frame = new Border { CornerRadius = new CornerRadius(6), Width = 190, Padding = new Thickness(7, 4, 7, 5), Background = Ui.Paint("#14FFFFFF"),
+                BorderBrush = Ui.Paint("#30FFFFFF"), BorderThickness = new Thickness(1), Child = inside, Cursor = Cursors.IBeam };
+            frame.MouseLeftButtonUp += delegate { box.Focus(); };
+            box.PreviewMouseLeftButtonDown += delegate { Window.Activate(); };
+            box.GotKeyboardFocus += delegate { frame.BorderBrush = Ui.Alpha(Accent, 1); };
+            box.LostKeyboardFocus += delegate { frame.BorderBrush = Ui.Paint("#30FFFFFF"); };
+            box.TextChanged += delegate
+            {
+                hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                choose(key, box.Text);
+            };
+            box.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.Enter) { Keyboard.ClearFocus(); Window.Focus(); e.Handled = true; }
+            };
+            return frame;
+        }
+
+        // A word button that opens Windows' own Open dialog; the files picked are sent as a list.
+        FrameworkElement FileButton(string key, string label, string filter)
+        {
+            var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand,
+                Child = new TextBlock { Text = label, FontSize = 12, Foreground = Brushes.White } };
+            Lit(button, "#1FFFFFFF", "#33FFFFFF");
+            button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
+            button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e)
+            {
+                e.Handled = true;
+                var dialog = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Filter = filter.Length > 0 ? filter : "All files|*.*" };
+                if (dialog.ShowDialog(Window) == true) choose(key, dialog.FileNames);
+            };
+            return button;
         }
 
         // A word button in a row: Open.

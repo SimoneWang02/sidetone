@@ -840,7 +840,7 @@ class Hub(Permissions, Talk):
             projects = {**self.sessions.remembered, **self.sessions.pinned}
             open_now = {s.name: s.voice for s in self.sessions.by_id.values()}
         return {"choosable": hasattr(engine, "custom"), "builtin": sorted(getattr(engine, "voices", [])),
-                "custom": sorted(getattr(engine, "custom", {})) + sorted(getattr(engine, "clones", {})), "pool": list(self.cfg.voice_pool),
+                "custom": sorted(getattr(engine, "custom", {})) + sorted(v for v in getattr(engine, "clones", {}) if not v.startswith("clone:.")), "pool": list(self.cfg.voice_pool),
                 "piper": sorted(getattr(engine, "piper", {})),
                 "zh": sorted("zh:" + v for v in (engine.zh_voices() if hasattr(engine, "zh_voices") else ())),
                 "projects": {**projects, **open_now}}
@@ -929,7 +929,7 @@ class Hub(Permissions, Talk):
             engine.time("Hello.", voice)  # Pocket and the voice loaded now, not on its first line
         except Exception as e:  # noqa: BLE001 - whatever stops Pocket, the voice is not kept
             engine.remove_custom(voice)
-            if isinstance(e, ValueError) and "huggingface" in str(e):
+            if clone.refused(e):
                 return ("Pocket TTS keeps voice copying behind Kyutai's terms: accept them at "
                         "https://huggingface.co/kyutai/pocket-tts, then log in with: hf auth login")
             return f"Pocket TTS could not copy the voice: {type(e).__name__}: {e}"

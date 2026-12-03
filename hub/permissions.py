@@ -345,6 +345,8 @@ class Permissions:
         if key == "stop_preview":  # the square that stands in for the ▶ while it plays
             self.speech.drop_src("preview")
             return None
+        if key == "clone.name":  # sent at each letter typed: kept, the window not drawn again under the caret
+            return settings_mod.apply(self, key, value)
         error = settings_mod.reset(self, value) if key == "reset" else settings_mod.apply(self, key, value)
         if error:
             log(self.cfg, "hub.log", f"setting not changed: {error}")
