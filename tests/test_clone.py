@@ -208,7 +208,7 @@ class Window(Copied):
         self.kept(os.path.join(self.tmp, "recordings"))
         rows = self.rows()
         self.assertNotIn("heading.yours", rows)  # none yet
-        self.assertEqual(rows["clone.name"]["kind"], "text")
+        self.assertEqual([rows[k]["step"] for k in ("clone.step1", "clone.hear", "clone.name")], [1, 2, 3])
         recs = [k for k in rows if k.startswith("clone.use.")]
         self.assertEqual(len(recs), 2)
         self.assertEqual(rows[recs[0]]["help"], "6 s, Dec 3")
@@ -233,7 +233,27 @@ class Window(Copied):
         self.assertIn("Tick", hub.set_setting("clone.keep", True))
         self.kept(os.path.join(self.tmp, "recordings"))
         self.assertIn("name", hub.set_setting("clone.keep", True))
-        self.assertIn("name", self.rows()["clone.keep"]["help"])
+        self.assertIn("name", self.rows()["clone.name"]["help"])  # said at step 3, where the name goes
+        self.assertTrue(self.rows()["clone.name"]["warn"])
+
+    def test_only_the_next_step_is_blue(self):
+        hub = self.make()
+        self.kept(os.path.join(self.tmp, "recordings"))
+        now = lambda: [k for k in ("clone.step1", "clone.hear", "clone.name") if self.rows()[k]["now"]]
+        rows = self.rows()
+        self.assertGreater(rows["clone.step1"]["meter"], 0)  # the speech in what is ticked
+        self.assertEqual(now(), ["clone.hear"])
+        self.assertTrue(rows["clone.hear"]["primary"])
+        hub.set_setting("clone.hear", True)
+        self.assertEqual(self.wait()["error"], "")
+        self.assertEqual(now(), ["clone.name"])
+        self.assertEqual((self.rows()["clone.hear"]["button"], self.rows()["clone.name"]["primary"]), ("Play Again", True))
+        first = next(k for k in self.rows() if k.startswith("clone.use."))
+        hub.set_setting(first, False)  # another choice: hear it again first
+        self.assertEqual(now(), ["clone.hear"])
+        for k in [k for k in self.rows() if k.startswith("clone.use.")]:
+            hub.set_setting(k, False)
+        self.assertEqual((now(), self.rows()["clone.step1"]["meter"]), (["clone.step1"], 0))
 
     def test_files_added_are_offered_ticked(self):
         hub = self.make()

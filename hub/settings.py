@@ -895,48 +895,85 @@ def _candidates(hub) -> list:
 
 
 def _clone_items(hub) -> list:
-    """Your Voices (each copied voice: ▶, its name to type over, Remove) and Clone a Voice (a
-    name, the recordings to copy from, Add Files, Hear It, Keep), or Pocket's Install."""
+    """Your Voices (each copied voice: ▶, Rename, Remove) and Clone a Voice in three steps:
+    the recordings with how much speech they hold, a sample to hear, a name and Keep. Only the
+    next step's button is blue. Before Pocket TTS is installed: its Install."""
     engine = hub.speech.engine
     if not hasattr(engine, "clones"):
         return []
     found = []
     previewing = getattr(hub, "_previewing", "")
+    draft = _draft(hub)
     yours = sorted(v for v in engine.clones if not v.startswith("clone:."))
     if yours:
-        found.append({"kind": "heading", "key": "heading.yours", "name": "Your Voices", "help": "", "fold": True,
-                      "summary": f"{len(yours)} voice{'s' if len(yours) != 1 else ''}", "last": False})
+        found.append({"kind": "heading", "key": "heading.yours", "name": "Your Voices", "fold": False, "last": False,
+                      "help": "Copied from recordings. They are with the English voices, to tick for sessions."})
         for v in yours:
             found.append({"key": f"rename.{v}", "kind": "text", "inline": True, "name": v[6:], "value": v[6:], "voice": v,
-                          "help": "Copied from recordings. Click the name to rename it.", "playing": previewing == v,
-                          "button": "Remove", "button_key": f"forget.{v}"})
-    heading = {"kind": "heading", "key": "heading.clone", "name": "Clone a Voice", "help": "", "fold": True, "summary": "", "last": False}
+                          "help": "Just kept. Tick it under English so a session speaks with it." if draft.get("kept") == v
+                                  else "Copied " + _day(time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(engine.clones[v])))),
+                          "playing": previewing == v, "button": "Remove", "button_key": f"forget.{v}"})
+    heading = {"kind": "heading", "key": "heading.clone", "name": "Clone a Voice", "help": "", "fold": True, "summary": "",
+               "last": False, "open": not yours}
     found.append(heading)
     if not clone.has_pocket():
         _pocket_heading(hub, heading)
         return found
-    draft = _draft(hub)
     found.append({"kind": "intro", "key": "intro.clone", "name": "",
-                  "help": "A voice copied from a few recordings, made and kept on this computer. "
-                          "English only for now; other languages are coming."})
-    found.append({"key": "clone.name", "kind": "text", "name": "Name", "help": "What the voice is called in the lists.",
-                  "value": draft["name"], "placeholder": "My Voice"})
-    for r in _candidates(hub):
+                  "help": "A voice copied from recordings, made and kept on this computer. English only for now."})
+    candidates = _candidates(hub)
+    ticked = sorted(r["path"] for r in candidates if r["ticked"])
+    seconds = sum(_speech_seconds(p) for p in ticked)
+    heard = draft.get("heard") == ticked
+    now = 1 if seconds < clone.MIN_SECONDS else 3 if heard else 2
+    error = draft["error"]
+    found.append({"key": "clone.step1", "kind": "step", "step": 1, "now": now == 1, "name": "Choose the Recordings",
+                  "help": (f"Too little speech: tick recordings with {clone.MIN_SECONDS} seconds at least." if now == 1 and ticked
+                           else "Tick recordings with only your voice in them, about 15 seconds in all."),
+                  "warn": now == 1 and bool(ticked), "meter": min(1.0, seconds / clone.MAX_SECONDS),
+                  "meter_text": f"{seconds:.0f} s of speech"})
+    for r in candidates:
         words = r["text"] if len(r["text"]) <= 64 else r["text"][:61].rstrip(" ,.;") + "..."
-        found.append({"key": f"clone.use.{r['path']}", "kind": "switch", "value": r["ticked"],
+        found.append({"key": f"clone.use.{r['path']}", "kind": "switch", "value": r["ticked"], "indent": True,
                       "name": words if r.get("added") else f"\u201c{words}\u201d",
                       "help": "Added file" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
                       "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
     found.append({"key": "clone.files", "kind": "file", "name": "Someone Else's Voice", "button": "Add Files", "filter": CLONE_FILES,
-                  "help": "Recordings of a person who agreed to have their voice copied."})
-    found.append(button("clone.hear", "Hear It", "A sentence in the voice from the ticked recordings.",
-                        "Making It..." if draft["busy"] == "hear" else "Hear It"))
-    found.append(button("clone.keep", "Keep It", draft["error"] or "Adds it to Your Voices, and to the English voices to tick.",
-                        "Copying..." if draft["busy"] == "keep" else "Keep"))
+                  "indent": True, "help": "Their recordings, only with their agreement."})
+    hearing = draft["busy"] == "hear"
+    found.append({"key": "clone.hear", "kind": "step", "step": 2, "now": now == 2, "name": "Listen",
+                  "help": "About 5 seconds the first time." if hearing else
+                          error if error and draft.get("failed") == "hear" else
+                          "Heard it. Not like you? Tick others and make it again." if heard else
+                          "A sentence in the copied voice, from what is ticked.",
+                  "warn": bool(error) and draft.get("failed") == "hear",
+                  "button": "Making It..." if hearing else "Play Again" if heard else "Make a Sample", "primary": now == 2})
+    found.append({"key": "clone.name", "kind": "step", "step": 3, "now": now == 3, "name": "Name and Keep",
+                  "help": error if error and draft.get("failed") == "keep" else "It goes in Your Voices and the English voices.",
+                  "warn": bool(error) and draft.get("failed") == "keep",
+                  "field": True, "value": draft["name"], "placeholder": "My Voice",
+                  "button": "Keeping..." if draft["busy"] == "keep" else "Keep", "button_key": "clone.keep", "primary": now == 3})
     if draft.get("refused"):
         found.append(button("clone.terms", "Kyutai's Terms", "Pocket TTS copies voices once its terms are accepted on Hugging Face.", "Open the Page"))
         found.append(button("clone.login", "Hugging Face", draft["login"] or "Then log in there, from this computer.", "Log In"))
     return found
+
+
+_speech_cache: dict = {}
+
+
+def _speech_seconds(path: str) -> float:
+    """The speech in a recording that a copy would use, in seconds; kept by path and time."""
+    try:
+        stamp = (path, os.path.getmtime(path))
+    except OSError:
+        return 0.0
+    if stamp not in _speech_cache:
+        try:
+            _speech_cache[stamp] = clone.speech_seconds(path)
+        except Exception:  # noqa: BLE001 - a file it cannot read counts as no speech
+            _speech_cache[stamp] = 0.0
+    return _speech_cache[stamp]
 
 
 def _day(stamp: str) -> str:
@@ -989,7 +1026,7 @@ def _clone_job(hub, what: str) -> str | None:
     name = draft["name"].strip()
     error = ("Tick at least one recording." if not paths else
              "Give it a name first: letters, digits and spaces." if what == "keep" and not clone.NAME.fullmatch(name) else "")
-    draft.update(error=error, refused=False)
+    draft.update(error=error, refused=False, failed=what if error else "", kept="")
     if error:
         return error
     draft["busy"] = what
@@ -1001,16 +1038,19 @@ def _clone_job(hub, what: str) -> str | None:
                 voice = engine.save_clone(".draft", clone.example(paths))
                 engine.time("Hello.", voice)  # loaded here, where a refusal can be said
                 preview(hub, voice)
+                draft["heard"] = sorted(paths)
             else:
                 draft["error"] = hub.clone_voice(name, paths) or ""
                 if not draft["error"]:
                     engine.remove_custom("clone:.draft")
-                    draft.update(name="", added=[], ticked={})
+                    draft.update(name="", added=[], ticked={}, heard=None, kept=clone.PREFIX + name)
             draft["refused"] = "huggingface" in draft["error"]
+            draft["failed"] = what if draft["error"] else ""
         except Exception as e:  # noqa: BLE001 - said in the window, the hub goes on
             draft["refused"] = clone.refused(e)
             draft["error"] = ("Pocket TTS needs Kyutai's terms accepted on Hugging Face." if draft["refused"]
                               else str(e) if isinstance(e, (OSError, ValueError)) else f"{type(e).__name__}: {e}")
+            draft["failed"] = what
         draft["busy"] = ""
         hub.publish()
         _show(hub)
@@ -1183,7 +1223,7 @@ def describe(hub) -> list:
         if listed:
             values = [{**item, "help": _with_keys(hub, item["help"]),
                        "value": item["value"] if "value" in item else  # a row of the copied voices: its own
-                       None if item["kind"] in ("heading", "intro", "pack", "button", "file") else read(hub, item["key"])} for item in listed]
+                       None if item["kind"] in ("heading", "intro", "pack", "button", "file", "step") else read(hub, item["key"])} for item in listed]
             for item in values:
                 if item["key"] == "reply_language":  # only languages installed (and the one chosen, if it is not)
                     item["options"] = [o for o in item["options"] if has_pack(hub, o[0]) or o[0] == item["value"]

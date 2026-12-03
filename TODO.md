@@ -646,6 +646,9 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       Steps 2 and 3 the same night: Your Voices and Clone a Voice in the window, Pocket's
       Install, and the Hugging Face terms and login offered when they are the reason
       (`docs/dev/features.md`). Tests and pictures only; **not tried by the author**.
+      The author opened it and found it unclear ("what do you want from me?"): remade as three
+      numbered steps with a speech bar and only the next button blue, Rename as a button
+      (same day). Pictures only; **not tried by the author**.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings

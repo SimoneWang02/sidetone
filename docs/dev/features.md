@@ -240,6 +240,18 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   globally for Kokoro on the card (`gpu.load`), NVBLAS among them, which then took torch's
   matrix sums on the processor and failed them ("cublasXtSgemm failed with error=1"). NVBLAS
   is left out (`gpu.libraries`); nothing here uses it.
+  Made clearer the same day, after the author's first try: "are we supposed to keep the
+  recordings selected? What do you want from me?" Seven rows that looked alike became three
+  numbered steps (row kind `step`: a number in a circle, blue on the step to do now, with a
+  bar, a box or a button at the right): **1 Choose the Recordings**, with how many seconds
+  of speech the ticked ones hold (`clone.speech_seconds`, the part a copy would use; the bar
+  full at 15 s, red under 3 s) and the recordings and Add Files under it; **2 Listen**, Make a
+  Sample; **3 Name and Keep**, the name box and Keep in one row. Only the next button is blue
+  (`primary`): Make a Sample until a sample was made from what is ticked now (`draft["heard"]`),
+  then Keep; a changed tick makes Make a Sample blue again. What went wrong is said at the step
+  it belongs to, in red. Your Voices is a plain heading over its card ("Copied Dec 3", ▶,
+  Rename, Remove); Rename opens the name box in place, Esc puts it back. Clone a Voice comes
+  open by itself while you have no copied voice (`open` on a heading, once per window).
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

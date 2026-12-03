@@ -48,6 +48,12 @@ def speech(samples, rate: int) -> list:
             if (b - a) * hop > 0.25 * rate]
 
 
+def speech_seconds(path: str) -> float:
+    """How many seconds of `path` a copy would use: its speech, the clicks and pauses cut."""
+    samples, rate = sndfile.read(path)
+    return sum(len(part) for part in speech(samples, rate)) / rate
+
+
 def example(paths: list) -> bytes:
     """The clip a voice is copied from: the speech of each file in turn, each part evened out,
     up to MAX_SECONDS, as 16-bit mono at RATE. ValueError if there is too little speech."""

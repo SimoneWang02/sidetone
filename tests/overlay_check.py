@@ -821,30 +821,37 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
             open(f"{kept}/recordings/{i}.wav", "w").close()
             f.write(json.dumps({"file": f"{i}.wav", "text": words, "language": "en", "seconds": seconds, "time": f"2026-12-0{i + 1}T10:00:00-0500"}) + "\n")
 
+    open(f"{kept}/Simone.wav", "w").close()
+
     class CloneHub(FakeHub):
-        def __init__(self):
-            self.speech = type("Queue", (), {"engine": type("Engine", (), {"clones": {"clone:Simone": "", "clone:.draft": ""}})()})()
+        def __init__(self, yours):
+            clones = {"clone:.draft": ""} | ({"clone:Simone": f"{kept}/Simone.wav"} if yours else {})
+            self.speech = type("Queue", (), {"engine": type("Engine", (), {"clones": clones})()})()
             self.cfg = base.Config(run="", state=kept, whisper_language="en,it")
 
-    def clone_shot(name, clicks):
-        sections = settings_mod.describe(hub)
-        send(type="settings", open=True, quiet=True, sections=sections, section="Voices")
-        for at in clicks:
-            send(type="settings", open=True, quiet=True, sections=sections, section="Voices", click=at)
-            time.sleep(0.3)
+    def clone_shot(name, hub):
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices")
         shot(name, 0.7)
-        for at in reversed(clicks):
-            send(type="settings", open=True, quiet=True, sections=sections, section="Voices", click=at)
-            time.sleep(0.3)
 
-    hub = CloneHub()
-    with unittest.mock.patch.object(clone, "has_pocket", lambda: True):
-        settings_mod._draft(hub)["name"] = "Mum"
-        clone_shot("settings-clone-closed", [])
-        # At the height of the screen, Clone a Voice and then Your Voices opened (the places read off a first picture).
-        clone_shot("settings-clone-open", [[732, 24], [1366, 330], [1366, 280]])
+    # Each recording 9 s of speech (the files are empty); the fold comes open by itself, as
+    # there is no copied voice yet, and stays open for the pictures after.
+    with unittest.mock.patch.object(clone, "has_pocket", lambda: True), \
+            unittest.mock.patch.object(settings_mod, "_speech_seconds", lambda path: 9.0):
+        hub = CloneHub(yours=False)
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[732, 24])  # full size: the three steps
+        time.sleep(0.3)
+        clone_shot("settings-clone-new", hub)  # 18 s ticked: Make a Sample is blue
+        draft = settings_mod._draft(hub)
+        draft["busy"] = "hear"
+        clone_shot("settings-clone-making", hub)
+        draft.update(busy="", name="Mum", heard=sorted(f"{kept}/recordings/{i}.wav" for i in (1, 2)))
+        clone_shot("settings-clone-heard", hub)  # Keep is blue
+        hub = CloneHub(yours=True)
+        settings_mod._draft(hub)["ticked"] = {f"{kept}/recordings/{i}.wav": i == 0 for i in range(3)}
+        clone_shot("settings-clone-yours", hub)  # Your Voices above; one recording ticked
     with unittest.mock.patch.object(clone, "has_pocket", lambda: False):
-        clone_shot("settings-clone-install", [])
+        clone_shot("settings-clone-install", CloneHub(yours=True))
+    send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[1366, 24])  # back to its size
 CHANGED =[{**s, "changed": s["name"] == "Speech"} for s in SETTINGS]  # one setting of Speech moved: its reset button lit
 send(type="settings", open=True, quiet=True, sections=CHANGED, section="Speech")
 shot("settings-voice-changed", 0.7)

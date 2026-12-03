@@ -1987,6 +1987,7 @@ namespace ClaudeSpeaks
                         if (item.ContainsKey("fold") && Convert.ToBoolean(item["fold"], CultureInfo.InvariantCulture))
                         {
                             bool spoken = !item.ContainsKey("spoken") || Convert.ToBoolean(item["spoken"], CultureInfo.InvariantCulture);
+                            if (item.ContainsKey("open") && Convert.ToBoolean(item["open"], CultureInfo.InvariantCulture) && openedOnce.Add(inGroup)) openGroups.Add(inGroup);
                             shut = !spoken || !openGroups.Contains(inGroup);
                             if (Overlay.Str(item, "install").Length > 0)  // a language not installed: its size and Install
                             {
@@ -2148,6 +2149,7 @@ namespace ClaudeSpeaks
         // Which headings that open and close are open: all closed at first, so every language
         // can be seen at once (the author, 2026-11-21).
         readonly HashSet<string> openGroups = new HashSet<string>();
+        readonly HashSet<string> openedOnce = new HashSet<string>();  // folds the hub asked open, once: closed again, they stay closed
 
         // A heading that opens and closes the card under it: a chevron, its name, and at the
         // right while it is closed what it holds ("4 selected"); open, the card below says it.
@@ -2376,7 +2378,9 @@ namespace ClaudeSpeaks
             object value = item.ContainsKey("value") ? item["value"] : null;
             object[] options = item.ContainsKey("options") && item["options"] is object[] ? (object[])item["options"] : new object[0];
             bool typing = kind == "key" && capturing == key;
-            var line = new Grid { Margin = new Thickness(16, 10, 14, 11) };
+            bool step = kind == "step", indent = item.ContainsKey("indent");
+            // Under a step: in line with the step's title, past its number (16 + 22 + 12).
+            var line = new Grid { Margin = new Thickness(indent ? 50 : 16, step ? 13 : 10, 14, step ? 13 : 11) };
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -2390,8 +2394,20 @@ namespace ClaudeSpeaks
                 Grid.SetColumn(words, 1);
                 Drag(grip, line, card, Overlay.Str(item, "group"), Overlay.Str(item, "voice"));
             }
-            if (kind == "text" && item.ContainsKey("inline")) words.Children.Add(NameBox(key, Overlay.Str(item, "name")));
-            else words.Children.Add(new TextBlock { Text = Overlay.Str(item, "name"), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (step)  // a step of a few: its number in a circle, blue on the one to do now
+            {
+                bool now = item.ContainsKey("now") && Convert.ToBoolean(item["now"], CultureInfo.InvariantCulture);
+                line.ColumnDefinitions.Insert(0, new ColumnDefinition { Width = GridLength.Auto });
+                var number = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
+                    Background = now ? Ui.Alpha(Accent, 0.95) : Ui.Paint("#1FFFFFFF"),
+                    Child = new TextBlock { Text = Overlay.Str(item, "step"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = now ? Brushes.White : Ui.Dim,
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                line.Children.Add(number);
+                Grid.SetColumn(words, 1);
+            }
+            if (kind == "text" && item.ContainsKey("inline") && renaming == key) words.Children.Add(NameBox(key, Overlay.Str(item, "name")));
+            else words.Children.Add(new TextBlock { Text = Overlay.Str(item, "name"), FontSize = 13, FontWeight = step ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis });
+            bool warn = item.ContainsKey("warn") && Convert.ToBoolean(item["warn"], CultureInfo.InvariantCulture);
             if (typing) help = "Press the new keys. Esc keeps the old ones, Delete leaves it without a key.";
             string tag = Overlay.Str(item, "tag");
             if (tag.Length > 0)  // a voice's description with a word after it that explains itself under the mouse
@@ -2401,7 +2417,7 @@ namespace ClaudeSpeaks
                 row.Children.Add(Tag(tag, Overlay.Str(item, "tag_help")));
                 words.Children.Add(row);
             }
-            else if (help.Length > 0) words.Children.Add(new TextBlock { Text = help, FontSize = 11.5, Foreground = typing ? Ui.Dim : Ui.Faint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+            else if (help.Length > 0) words.Children.Add(new TextBlock { Text = help, FontSize = 11.5, Foreground = warn ? Ui.Paint("#FFE8A0A0") : typing ? Ui.Dim : Ui.Faint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
             line.Children.Add(words);
 
             FrameworkElement control;
@@ -2418,7 +2434,16 @@ namespace ClaudeSpeaks
             else if (kind == "voice" && !switchable) control = new Border { Width = 36, Height = 20 };
             else if (kind == "voice") control = new Toggle(value != null && Convert.ToBoolean(value, CultureInfo.InvariantCulture));
             else if (kind == "button") control = RowButton(key, Overlay.Str(item, "button"));
-            else if (kind == "text" && item.ContainsKey("button")) control = RowButton(Overlay.Str(item, "button_key"), Overlay.Str(item, "button"));
+            else if (step) control = StepControls(key, item, value);
+            else if (kind == "text" && item.ContainsKey("button"))  // a voice of one's own: Rename (here, in place) and Remove
+            {
+                var both = new StackPanel { Orientation = Orientation.Horizontal };
+                var rename = WordButton("Rename", delegate { renaming = key; Fill(); });
+                rename.Margin = new Thickness(0, 0, 6, 0);
+                both.Children.Add(rename);
+                both.Children.Add(RowButton(Overlay.Str(item, "button_key"), Overlay.Str(item, "button")));
+                control = both;
+            }
             else if (kind == "text") control = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
             else if (kind == "file") control = FileButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "filter"));
             else control = Segments(key, options, value);
@@ -2450,15 +2475,17 @@ namespace ClaudeSpeaks
             return line;
         }
 
-        // A name typed over where it stands (a voice of one's own): Enter or a click elsewhere
-        // renames it, Esc or an empty box puts it back.
+        // A name typed over where it stands (a voice of one's own, after Rename): Enter or a click
+        // elsewhere renames it, Esc or an empty box puts it back.
+        string renaming = "";
         FrameworkElement NameBox(string key, string name)
         {
             var box = new TextBox {
                 Text = name, MaxLength = 32, FontSize = 13, MinWidth = 40, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-2, 0, 0, 0),
                 Background = Brushes.Transparent, BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = Brushes.Transparent, Padding = new Thickness(0),
-                Foreground = Brushes.White, CaretBrush = Brushes.White, SelectionBrush = Ui.Alpha(Accent, 1), ToolTip = "Click to rename",
+                Foreground = Brushes.White, CaretBrush = Brushes.White, SelectionBrush = Ui.Alpha(Accent, 1),
             };
+            box.Loaded += delegate { box.Focus(); box.SelectAll(); };
             bool done = false;
             box.MouseEnter += delegate { if (!box.IsKeyboardFocused) box.BorderBrush = Ui.Paint("#40FFFFFF"); };
             box.MouseLeave += delegate { if (!box.IsKeyboardFocused) box.BorderBrush = Brushes.Transparent; };
@@ -2468,13 +2495,16 @@ namespace ClaudeSpeaks
             {
                 box.BorderBrush = Brushes.Transparent;
                 string text = box.Text.Trim();
-                if (done || text.Length == 0 || text == name) { box.Text = name; return; }
+                if (done) return;
                 done = true;
-                choose(key, text);
+                renaming = "";
+                if (text.Length == 0 || text == name) box.Dispatcher.BeginInvoke(new Action(Fill));
+                else choose(key, text);
             };
             box.KeyDown += delegate(object sender, KeyEventArgs e)
             {
-                if (e.Key == Key.Enter) { Keyboard.ClearFocus(); Window.Focus(); e.Handled = true; }
+                if (e.Key == Key.Escape) box.Text = name;
+                if (e.Key == Key.Enter || e.Key == Key.Escape) { Keyboard.ClearFocus(); Window.Focus(); e.Handled = true; }
             };
             return box;
         }
@@ -2527,15 +2557,54 @@ namespace ClaudeSpeaks
             return button;
         }
 
-        // A word button in a row: Open.
-        FrameworkElement RowButton(string key, string label)
+        // A word button in a row: Open. `primary`: blue, the next thing to press, as Install is.
+        FrameworkElement RowButton(string key, string label, bool primary = false)
+        {
+            return WordButton(label, delegate { choose(key, true); }, primary);
+        }
+
+        FrameworkElement WordButton(string label, Action pressed, bool primary = false)
         {
             var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand,
-                Child = new TextBlock { Text = label, FontSize = 12, Foreground = Brushes.White } };
-            Lit(button, "#1FFFFFFF", "#33FFFFFF");
+                Child = new TextBlock { Text = label, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, Foreground = Brushes.White } };
+            if (primary)
+            {
+                button.Background = Ui.Alpha(Accent, 0.85);
+                button.MouseEnter += delegate { button.Background = Ui.Alpha(Accent, 1.0); };
+                button.MouseLeave += delegate { button.Background = Ui.Alpha(Accent, 0.85); };
+            }
+            else Lit(button, "#1FFFFFFF", "#33FFFFFF");
             button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
-            button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; choose(key, true); };
+            button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; pressed(); };
             return button;
+        }
+
+        // What a step has at the right: how much there is (a bar and its words), a box to type
+        // in, a button; any of them.
+        FrameworkElement StepControls(string key, Dictionary<string, object> item, object value)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            if (item.ContainsKey("meter"))
+            {
+                double done = Convert.ToDouble(item["meter"], CultureInfo.InvariantCulture);
+                bool low = item.ContainsKey("warn") && Convert.ToBoolean(item["warn"], CultureInfo.InvariantCulture);
+                row.Children.Add(new TextBlock { Text = Overlay.Str(item, "meter_text"), FontSize = 12, Foreground = low ? Ui.Paint("#FFE8A0A0") : Ui.Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+                var track = new Grid { Width = 110, Height = 6, VerticalAlignment = VerticalAlignment.Center };
+                track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Ui.Paint("#26FFFFFF") });
+                if (done > 0) track.Children.Add(new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(6, 110 * Math.Min(1, done)),
+                    Background = low ? Ui.Paint("#FFE8A0A0") : Ui.Alpha(Accent, 0.95) });
+                row.Children.Add(track);
+            }
+            if (item.ContainsKey("field"))
+            {
+                var field = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
+                field.Margin = new Thickness(0, 0, 8, 0);
+                row.Children.Add(field);
+            }
+            if (item.ContainsKey("button"))
+                row.Children.Add(RowButton(item.ContainsKey("button_key") ? Overlay.Str(item, "button_key") : key, Overlay.Str(item, "button"),
+                    item.ContainsKey("primary") && Convert.ToBoolean(item["primary"], CultureInfo.InvariantCulture)));
+            return row;
         }
 
         // A few choices side by side, the chosen one raised.
