@@ -194,6 +194,13 @@ voice, and the wait for the transcript.
       voices that day (`ming.json` there): a line takes about 0.9 of its length, whole
       lines only. **To decide:** five of their lines in their own voice, by Ming and by
       Chatterbox from one relaxed example, on a page for their ears.
+      Made 2026-12-03 (`~/.cache/sidetone-voice-trials/2026-12-03/index.html`, its scripts
+      beside it): one 11 s recording of theirs as the example ("Okay, so overall pretty
+      good..."), five other sentences they said, each by their real recording, Ming and
+      Chatterbox. Warm, on the RTX 5070: Chatterbox 2.7 to 4.4 s a line (0.56 to 0.83 of its
+      length), Ming 3.3 to 10 s (0.78 to 1.27). Whisper heard every word but three slips: Ming
+      dropped "Okay" and "if it has" (their stumbles), Chatterbox mumbled "That's a very..."
+      after one line. **Not heard by the author yet.**
       Then: "if we use Kokoro to clone my voice, would the result be better?" Kokoro cannot
       copy a voice (KVoiceWalk under "Voice cloning" below only searches for a vector near
       it: the tone, not the manner). Its lead over Chatterbox is 39 points, 11 picks in 20,
