@@ -627,6 +627,11 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       bad Pocket TTS, but the Italian version is pretty bad." Its Italian lines used the
       `italian` model (not `italian_24l`) and the English example; still to try: `italian_24l`
       and an Italian example of theirs.
+      Decided by the author, by voice, the same night: "for cloning it's better to leave it
+      only for English and use the best model here, best engine ... the other languages might
+      come in the future. That it's a work in progress." So cloned voices are English only,
+      and the window says other languages are to come. Which engine is "best" (Ming most like
+      them but 3 to 10 s a line; Pocket "not bad" and 0.05 s) is asked.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings
