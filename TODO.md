@@ -119,7 +119,12 @@ Questions for the author; nothing to build until they answer.
 
 - [ ] VS Code types up to a minute late while its window is hidden (`docs/dev/facts.md`): start
       it with `--disable-background-timer-throttling` (to be tried) so that clear, stop and end act
-      at once?
+      at once? Being tried since 2026-12-03: `argv.json` takes only a fixed list of switches
+      (read in VS Code's `mainImpl.js`), so the author's Start menu and taskbar shortcuts got
+      `--disable-background-timer-throttling --disable-renderer-backgrounding
+      --disable-backgrounding-occluded-windows`; the window's renderer runs with them. Not yet
+      seen: clear or end on a window hidden for minutes. If it works, say it in the
+      documentation (nothing to build); if not, take the flags off and keep the delay.
 
 ## 3. Speech in the author's languages
 
