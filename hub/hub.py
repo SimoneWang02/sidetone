@@ -38,7 +38,7 @@ import usage  # noqa: E402
 from base import (ASIDE_ASK, ASIDE_PROMPT, Aside, BUSY, CONFIRM_WINDOW, Config, EDITOR_WAIT, Editor, Ending,  # noqa: E402,F401
                   FLASH_LOOK, KEPT_LINES, Listener, MIN_SHOWN, NEEDS_INPUT, NUMBER_WORDS, OWN_DIALOG,  # noqa: E402,F401
                   OWN_SESSION, PROMPTING_MODES, Pending, Request, SAFE_ID, SAID, STOP_WAIT, Sent, Stopping,  # noqa: E402,F401
-                  TAKE_BACK, TAP, VOICE_AT_PROMPT, _ago, _answerable, _elapsed, _end, _read_out, _runs,  # noqa: E402,F401
+                  TAKE_BACK, TAP, VOICE_AT_PROMPT, _ago, _answerable, _dialog_line, _elapsed, _end, _read_out, _runs,  # noqa: E402,F401
                   _same_call, _spoken_name, aside_question, context_mode, log, session_model, spoken_answer)  # noqa: E402,F401
 from permissions import Permissions  # noqa: E402
 from server import Handler, Server, serve, serve_mode_events  # noqa: E402,F401
@@ -370,6 +370,8 @@ class Hub(Permissions, Talk):
                         waiting[0].confirmed = True
                         if waiting[0].question:
                             self._say(s, _read_out(waiting[0].question, waiting[0].place), "needs_you", "question")
+                        elif waiting[0].tool in OWN_DIALOG:
+                            self._say(s, _dialog_line(waiting[0].tool, waiting[0].tool_input), "needs_you", "question")
                         else:
                             self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
                     else:

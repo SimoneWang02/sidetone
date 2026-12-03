@@ -494,6 +494,10 @@ Measured facts about Claude Code, Windows, WPF, sound, speech models and this ma
   the plan" (a question's says "Claude needs your permission"). The dialog: "1. Yes, and use
   auto mode / 2. Yes, manually approve edits / 3. Tell Claude what to change". A
   `sidetone follow-up` to it only waits ("waiting for the session to stop").
+  A hook's `{"behavior":"allow"}` leaves the plan dialog open, also with a `setMode` beside it;
+  `{"behavior":"allow","updatedInput":<the tool_input>}` approves it, and the next
+  `PostToolUse` says `permission_mode: default` ("Yes, manually approve edits"). A deny with a
+  message closes it and the session stays in plan mode.
 - Memory: the hub holds about 0.5 GB with Kokoro loaded and about 1.2 GB once Whisper `small.en`
   has been loaded by the first push-to-talk.
 - `sidetone hub stop` and `uninstall.sh` act on the hub of the current `XDG_RUNTIME_DIR`,

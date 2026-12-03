@@ -1172,16 +1172,18 @@ class Questions(HubCase):
     def test_a_waiting_plan_is_read_out_by_its_title(self):
         hub = self.make()
         plan = "# Plan: Add a line `hello` to notes.txt\n\n## Steps\n1. Append it."
-        self.assertIsNone(hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": plan})))
+        self.assertIsNotNone(hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": plan})))
         self.assertEqual(self.spoken(), [])  # not before Claude Code says it is still waiting
+        self.assertEqual(self.overlay.of("request")[-1]["text"], "has a plan: Add a line hello to notes.txt")
         hub.on_event(ev("Notification", notification_type="permission_prompt"))
-        self.assertEqual(self.spoken(), ["My plan is ready: Add a line hello to notes.txt. Approve it, or tell me what to change."])
+        self.assertEqual(self.spoken(), ["My plan is ready: Add a line hello to notes.txt. Say yes to approve it, or tell me what to change."])
         self.assertEqual(self.session()["note"], "has a plan for you")
 
-    def test_a_plan_answered_in_the_terminal_is_not_read_out_later(self):
+    def test_a_plan_approved_in_the_terminal_leaves_the_overlay(self):
         hub = self.make()
         hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": "# A plan"}))
-        hub.on_event(ev("PostToolUse", tool_name="ExitPlanMode"))
+        hub.on_event(ev("PostToolUse", tool_name="ExitPlanMode", tool_input={"plan": "# A plan, edited", "planFilePath": "/p.md"}))
+        self.assertEqual(hub.requests, [])
         hub.on_event(ev("Notification", notification_type="permission_prompt"))
         self.assertEqual(self.spoken(), ["I need your input"])
 
@@ -3686,6 +3688,32 @@ class ThroughTheHooks(HubCase):
             self.assertEqual(hub.followups.get("s1"), None, "a yes or no is not also sent as words")
         self.assertEqual([base.spoken_verdict(w) for w in ("yeah please", "don't", "okay", "no, use pnpm")],
                          ["allow", "deny", None, None])
+
+    def start_plan_hook(self):
+        env = {**os.environ, "CS_RUN": self.tmp, "CS_STATE": self.tmp, "HOME": self.tmp}
+        proc = subprocess.Popen([os.path.join(ROOT, "hooks", "permission.sh")], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, text=True, env=env)
+        proc.stdin.write(json.dumps(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": "# Plan: Add bye"})))
+        proc.stdin.close()
+        proc.stdin = None
+        self.assertTrue(wait_for(lambda: self.hub.requests))
+        return proc
+
+    def test_a_spoken_yes_approves_a_plan_and_other_words_are_what_to_change(self):
+        hub = self.hub
+        hub.on_event(ev("UserPromptSubmit", prompt="plan it"))
+        proc = self.start_plan_hook()
+        hub.follow_up("Yes", session="s1", delay=0)
+        decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
+        # A bare allow leaves the plan dialog open (measured); the plan handed back closes it.
+        self.assertEqual(decision, {"behavior": "allow", "updatedInput": {"plan": "# Plan: Add bye"}})
+        proc = self.start_plan_hook()
+        hub.follow_up("Use goodbye instead of bye", session="s1", delay=0)
+        decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
+        self.assertEqual(decision["behavior"], "deny")
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "stop", "s1")), "its turn ends")
+        self.assertEqual(hub.followups.get("s1"), ["Use goodbye instead of bye"])  # its next message
+        self.spoken()
 
     def test_words_spoken_at_a_permission_prompt_can_be_made_to_wait(self):
         hub = self.hub

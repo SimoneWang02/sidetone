@@ -703,6 +703,8 @@ def _same_call(tool: str, asked: dict, ran: dict) -> bool:
     terminal comes back with the answers added to it, so only its questions are compared."""
     if tool == "AskUserQuestion":
         return asked.get("questions") == ran.get("questions")
+    if tool == "ExitPlanMode":  # one plan open at a time; what comes back may carry the plan as edited
+        return True
     return asked == ran
 
 
@@ -725,12 +727,17 @@ def _read_out(question: dict, place: str = "") -> str:
     return f"Question{' ' + place if place else ''}: {question['question']} {options}" + (" Tick any, then confirm." if question.get("multiSelect") else "")
 
 
+def _plan_title(tool_input: dict) -> str:
+    """The first heading of an ExitPlanMode plan, without "Plan:", else ""."""
+    heads = [l.lstrip("#").strip() for l in str(tool_input.get("plan") or "").splitlines() if l.startswith("#")]
+    return re.sub(r"^plan\s*:\s*", "", heads[0], flags=re.I).replace("`", "").rstrip(".") if heads else ""
+
+
 def _dialog_line(tool: str, tool_input: dict) -> str:
-    """What to say for a question or plan the number keys cannot answer, once Claude Code says it waits."""
+    """What to say for a plan, or a question the number keys cannot answer, once Claude Code says it waits."""
     if tool == "ExitPlanMode":
-        heads = [l.lstrip("#").strip() for l in str(tool_input.get("plan") or "").splitlines() if l.startswith("#")]
-        title = re.sub(r"^plan\s*:\s*", "", heads[0], flags=re.I).replace("`", "").rstrip(".") if heads else ""
-        return f"My plan is ready{': ' + title if title else ''}. Approve it, or tell me what to change."
+        title = _plan_title(tool_input)
+        return f"My plan is ready{': ' + title if title else ''}. Say yes to approve it, or tell me what to change."
     questions = tool_input.get("questions")
     first = questions[0] if isinstance(questions, list) and questions and isinstance(questions[0], dict) else {}
     return f"Question: {first['question']}" if first.get("question") else "I have a question for you."

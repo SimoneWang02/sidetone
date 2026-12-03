@@ -12,7 +12,7 @@ import overlay as overlay_mod
 import settings as settings_mod
 import stt
 from state import permission_summary
-from base import OWN_DIALOG, Request, _answerable, _dialog_line, _read_out, _same_call, log
+from base import OWN_DIALOG, Request, _answerable, _dialog_line, _plan_title, _read_out, _same_call, log
 
 
 class Permissions:
@@ -35,6 +35,9 @@ class Permissions:
                 req = Request(session=sid, tool=tool, tool_input=tool_input, summary=questions[0]["question"],
                               detail="", questions=questions)
                 s.state, s.note = "needs_you", f"asks: {questions[0]['question']}"
+            elif tool == "ExitPlanMode":  # yes approves it (see server.py); other words are what to change
+                req = Request(session=sid, tool=tool, tool_input=tool_input, summary=_plan_title(tool_input), detail="")
+                s.state, s.note = "needs_you", "has a plan for you"
             elif tool in OWN_DIALOG:
                 s.state, s.note = "needs_you", "has a question for you" if tool == "AskUserQuestion" else "has a plan for you"
                 s.asking = _dialog_line(tool, tool_input)
@@ -185,7 +188,7 @@ class Permissions:
             })
             return
         self.overlay.send({
-            "type": "request", "name": s.name if s else "", "color": s.color if s else "", "text": f"wants to: {req.summary}",
+            "type": "request", "name": s.name if s else "", "color": s.color if s else "", "text": f"has a plan: {req.summary}" if req.tool == "ExitPlanMode" else f"wants to: {req.summary}",
             "detail": req.detail[:300],
             "hints": [h for h in ([keys.get("allow", ""), "allow", ""], [keys.get("deny", ""), "deny", ""]) if h[0]],
             "more": more,

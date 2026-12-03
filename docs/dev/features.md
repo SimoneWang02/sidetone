@@ -1041,14 +1041,20 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   in the terminal, then says "Permission needed: …". A request with no notification after
   `permission_grace` (9 s) counts as answered in the terminal. A hotkey only works after the
   request has been on screen 0.7 s; the hub says "Allowed." or "Denied." as feedback.
-  Questions and plan approvals (`AskUserQuestion`, `ExitPlanMode`) are never offered to the hotkeys.
-  When the notification says one still waits, a plan is said by the first heading of its
-  plan ("My plan is ready: … Approve it, or tell me what to change.") and a question the keys
-  cannot answer by its text, not "I need your input" (`Session.asking`, `_dialog_line`; asked
-  2026-12-03, reproduced in a lab session in plan mode, where a question with options was
-  already read out). Cleared when the tool runs or the turn ends, so a plan approved within
-  the 6 s is not read later. The approve options are not read: they differ with the modes a
-  session has. A plan cannot be answered by voice yet (see `TODO.md`).
+  Questions the number keys cannot answer are never offered to the hotkeys; when the
+  notification says one still waits, its text is said, not "I need your input" (`Session.asking`,
+  `_dialog_line`). Cleared when the tool runs or the turn ends.
+- Plans (`ExitPlanMode`, 2026-12-03): the plan dialog said only "I need your input" (found in a
+  lab session in plan mode, where a question with options was already read out). The author:
+  "I don't need the options to be read out, but I do need answering the plan by voice ... if I
+  were to answer by voice, I'm picking the last one, which is adding notes." Now a plan is a
+  `Request`: shown as "has a plan: <first heading>", said after the notification as "My plan is
+  ready: … Say yes to approve it, or tell me what to change." A spoken yes or the allow key
+  approves it; the hook hands the plan back as `updatedInput`, since a bare allow leaves the
+  dialog open (measured), and the session goes on as "manually approve edits". Other words
+  take the permission-prompt way (`voice_at_prompt`): refused, the turn ended, the words sent
+  as the next message; the session is still in plan mode and writes the plan again. Tried in
+  a lab session: "Use goodbye instead of bye" gave a new plan with goodbye, "Yes" approved it.
 - Push-to-talk (`hub/stt.py` and the talk methods in `hub/hub.py`): while the talk key is held
   the voice goes quiet and `parec` records the default microphone; on release (plus a 0.4 s tail)
   `faster-whisper` `small.en` transcribes it. It is sent at once (the author, 2026-11-17: "too many

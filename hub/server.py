@@ -202,6 +202,8 @@ class Handler(BaseHTTPRequestHandler):
             decision = {"behavior": "allow", "updatedInput": {**req.tool_input, "answers": req.answers}}
         else:
             decision = {"behavior": req.decision}
+        if req.decision == "allow" and req.tool == "ExitPlanMode":  # measured: a bare allow leaves the plan dialog open
+            decision["updatedInput"] = req.tool_input
         if req.decision == "deny":
             decision["message"] = req.message or "Denied by the user from the sidetone overlay."
         self._reply({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}})

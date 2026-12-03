@@ -227,15 +227,13 @@ voice, and the wait for the transcript.
 
 Roughly easiest first, the larger ones after.
 
-- [ ] A plan or a question read out (asked 2026-12-03, from session sidetone 2): the plan
-      dialog said only "I need your input". Now it says "My plan is ready: <its title>. Approve
-      it, or tell me what to change." (`_dialog_line`; a question the keys cannot answer says
-      its text). Tests and a lab session only; **not heard by the author**. Still missing,
-      larger, to decide: answering the plan by voice. Words said to a session at its plan wait
-      for the turn to end; the `PermissionRequest` hook could approve it (allow) or hand back
-      what to change (deny with a message, which Claude may not take as the user's words, see
-      `docs/dev/facts.md`), and which approve option ("auto mode" or "approve edits") a spoken
-      yes means is open.
+- [ ] A plan read out and answered by voice (asked 2026-12-03, from session sidetone 2): the
+      plan dialog said only "I need your input". Now it says "My plan is ready: <its title>.
+      Say yes to approve it, or tell me what to change." A spoken yes (or the allow key)
+      approves it as "manually approve edits"; any other words are the notes: the plan is
+      refused, the turn ends, and the words reach Claude as your next message, which still
+      plans. Tests and a lab session only; **not tried by the author**. Open: approving into
+      auto mode by voice (a `setMode` beside the approval, not tried).
 - [ ] A session's permission mode on its row (an idea of the author's, 2026-11-30): built the same
       day as "Permission Mode by the Name" (`overlay.mode_label`, on), pictures `mode-open`
       (`docs/dev/features.md`). **Not seen live by the author**; to judge: Auto's amber beside
