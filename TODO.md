@@ -120,16 +120,6 @@ Questions for the author; nothing to build until they answer.
 - [ ] VS Code types up to a minute late while its window is hidden (`docs/dev/facts.md`): start
       it with `--disable-background-timer-throttling` (to be tried) so that clear, stop and end act
       at once?
-- [ ] Spoken words typed into the terminal as a real prompt (by the VS Code extension), as a
-      second setting beside Your Words in the Terminal? Not built, and not decided: on
-      2026-11-26 a session wrote it down as decided against from the author's "your words in
-      the terminal is fine", which was more likely about the setting's name; the author then
-      asked "What do you mean typing is off the table?". Weighed against it as the main way:
-      VS Code types up to a minute late while its window is hidden (`docs/dev/facts.md`), and
-      the sessions spoken to are the ones not looked at; the hub cannot see a half-typed line
-      or an open permission prompt, which its Enter would answer; no other terminal can be
-      typed into, so the listener would stay beside it. What only typing would give: the
-      words in the prompt history and in the saved conversation (so after a resume).
 
 ## 3. Speech in the author's languages
 
@@ -1479,6 +1469,17 @@ Kept for the history: what was asked, what was found, and the author's words on 
 
 ### Decided
 
+- [x] Decided against 2026-12-03, spoken words typed into the terminal as a real prompt (by the
+      VS Code extension) as a second setting beside Your Words in the Terminal. The author, by
+      voice, once told that setting already shows the words: "we can skip the second". Before: on
+      2026-11-26 a session wrote it down as decided against from the author's "your words in
+      the terminal is fine", which was more likely about the setting's name; the author then
+      asked "What do you mean typing is off the table?". Weighed against it as the main way:
+      VS Code types up to a minute late while its window is hidden (`docs/dev/facts.md`), and
+      the sessions spoken to are the ones not looked at; the hub cannot see a half-typed line
+      or an open permission prompt, which its Enter would answer; no other terminal can be
+      typed into, so the listener would stay beside it. What only typing would give: the
+      words in the prompt history and in the saved conversation (so after a resume).
 - [x] Removed 2026-11-27, the headset button (`headset_button`, `headset/Headset.cs`,
       `hub/headset.py`, `tests/headset`). The author, by voice, after trying it with the Bose: not
       flexible (once the minute had run out, so the press went to the music; once a press meant
