@@ -619,8 +619,11 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       next is made while one plays): 1.5 to 3 s with Ming or Chatterbox. Order: Pocket TTS
       cloning the author first, then the worker from the command line, then the window, then
       the engine as a pack. Pocket TTS streams on the processor, but its cloning weights are
-      gated on Hugging Face (accept Kyutai's terms, log in): **waiting on the author** for
-      that, and for everyone it would mean a Hugging Face account to clone a voice.
+      gated on Hugging Face (accept Kyutai's terms, log in), so for everyone it would mean a
+      Hugging Face account to clone a voice. The author logged in the same night; Pocket
+      cloned them from the same example on the processor: first sound after 0.04 to 0.05 s,
+      the whole line in 0.18 of its length, English and Italian, Whisper heard every word but
+      "if it has" and "GitHub". On the page as a fourth column. **Not heard by the author yet.**
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings
