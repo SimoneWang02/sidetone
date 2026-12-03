@@ -610,6 +610,17 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       Voices where you pick recordings (your kept ones, or files of someone who agreed), it
       clones a voice from them, and you name and rename it. First measure Pocket TTS (above),
       since a clone that starts late works against the point.
+      The plan agreed the same night (asked in Italian: how people clone and use voices): a
+      Custom row at the end of Voices with Clone a Voice: a name, the clips (about 30 s of
+      Keep My Recordings preselected, to tick or untick, or files of someone who agreed),
+      Hear It, Keep; then ticked like any voice. Voices `clone:<name>` routed in
+      `KokoroEngine._make`, made by one warm worker in the engine's own venv; a language the
+      engine lacks falls back to that language's voice. Only the first sentence waits (the
+      next is made while one plays): 1.5 to 3 s with Ming or Chatterbox. Order: Pocket TTS
+      cloning the author first, then the worker from the command line, then the window, then
+      the engine as a pack. Pocket TTS streams on the processor, but its cloning weights are
+      gated on Hugging Face (accept Kyutai's terms, log in): **waiting on the author** for
+      that, and for everyone it would mean a Hugging Face account to clone a voice.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings
