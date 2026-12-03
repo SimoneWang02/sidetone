@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # UserPromptSubmit hook: asks Claude to open its final message with a short <speak> line.
 [ -e "$HOME/.claude/voice-off" ] && exit 0
+mode=$(jq -r '.permission_mode // ""' 2>/dev/null)
+# In plan mode the plan's own summary line is what the hub shows and says for the plan dialog.
+[ "$mode" = plan ] && plan=' PLAN FILE: in the plan you write, the line right after the first heading must be "Summary: " followed by one or two plain spoken sentences on what you will do, in the language of the speak line, no code, paths, or symbols. I hear that line before I approve the plan.' || plan=
 # With titles on (the default; "titles": "auto" in config.json turns them off) the tag also carries
 # a title for the session, which the overlay shows beside its name. The line is in the language
 # the user wrote or spoke in, with lang="xx" in the tag when that is not English, so the hub can
@@ -32,7 +35,7 @@ else
   words="plain spoken words in the language of my last message when its two-letter code is one of ${on//,/, }, and in English otherwise; when that is not English, also put lang=\"xx\" in the tag with its two-letter code, such as lang=\"it\""
 fi
 if [ "$titles" = auto ]; then
-  echo "VOICE MODE: Start your final message (the one after any tool use) with ONE line on its own: <speak>...</speak>, max 2 short sentences, $words, no code, paths, or symbols. Say what you did or what you need from me (a decision, approval, or the next step). Use the tag only for that line; never write it anywhere else."
+  echo "VOICE MODE: Start your final message (the one after any tool use) with ONE line on its own: <speak>...</speak>, max 2 short sentences, $words, no code, paths, or symbols. Say what you did or what you need from me (a decision, approval, or the next step). Use the tag only for that line; never write it anywhere else.$plan"
   exit 0
 fi
-echo "VOICE MODE: Start your final message (the one after any tool use) with ONE line on its own: <speak title=\"...\">...</speak>. Inside the tag: max 2 short sentences, $words, no code, paths, or symbols. Say what you did or what you need from me (a decision, approval, or the next step). The title: 2 to 5 plain words that name what this session is working on, such as \"Login page redesign\". It is shown beside the session in a list of sessions, so it must tell this one apart from others in the same project: name the task, not the project and not the last step. Keep the same title from turn to turn and change it only when the work has moved on to something else. Use the tag only for that line; never write it anywhere else."
+echo "VOICE MODE: Start your final message (the one after any tool use) with ONE line on its own: <speak title=\"...\">...</speak>. Inside the tag: max 2 short sentences, $words, no code, paths, or symbols. Say what you did or what you need from me (a decision, approval, or the next step). The title: 2 to 5 plain words that name what this session is working on, such as \"Login page redesign\". It is shown beside the session in a list of sessions, so it must tell this one apart from others in the same project: name the task, not the project and not the last step. Keep the same title from turn to turn and change it only when the work has moved on to something else. Use the tag only for that line; never write it anywhere else.$plan"

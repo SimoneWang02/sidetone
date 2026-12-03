@@ -414,6 +414,11 @@ shot("permission")
 send(type="request", name="web-app", color=COLORS[2], text="wants to: Push to the remote", detail="git push origin main",
      keys="Ctrl+Alt+Y allow    Ctrl+Alt+N deny    2 more waiting", hints=[["Ctrl+Alt+Y", "allow", ""], ["Ctrl+Alt+N", "deny", ""]], more=2)
 shot("permission-more")
+# A plan: its own summary in the body font, approved or refused with the same keys.
+send(type="request", name="web-app", color=COLORS[2], text="has a plan: Cloned voices with Pocket TTS", prose=True,
+     detail="I will add a Custom row under Voices where you pick your recordings, then clone an English voice from them with Pocket.",
+     keys="Ctrl+Alt+Y approve    Ctrl+Alt+N refuse", hints=[["Ctrl+Alt+Y", "approve", ""], ["Ctrl+Alt+N", "refuse", ""]], more=0)
+shot("plan")
 send(type="request")
 send(type="talk", state="listening", name="web-app")
 send(type="mic", levels=voice(4, 0.05), step=0.05)

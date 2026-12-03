@@ -1075,6 +1075,15 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   take the permission-prompt way (`voice_at_prompt`): refused, the turn ended, the words sent
   as the next message; the session is still in plan mode and writes the plan again. Tried in
   a lab session: "Use goodbye instead of bye" gave a new plan with goodbye, "Yes" approved it.
+  The same evening the author approved session 3's 75-line plan with the key having seen only
+  its title ("I didn't display much details about the plan, right?") and asked for "a summary
+  of the plan". In plan mode `hooks/voice-reminder.sh` asks for a line "Summary: …" right
+  under the plan's first heading; the overlay shows it under the title in the body font
+  (`prose`), and the voice says it after the title (`_plan_summary`). Without that line the
+  overlay shows the first paragraph and the voice only the title (it is usually the context,
+  with paths). Haiku ignored a first wording ("When you present a plan with ExitPlanMode, put
+  one line…") and followed "PLAN FILE: in the plan you write, the line right after the first
+  heading must be…". The keys read "approve" and "refuse" for a plan. Picture: `plan`.
 - Push-to-talk (`hub/stt.py` and the talk methods in `hub/hub.py`): while the talk key is held
   the voice goes quiet and `parec` records the default microphone; on release (plus a 0.4 s tail)
   `faster-whisper` `small.en` transcribes it. It is sent at once (the author, 2026-11-17: "too many

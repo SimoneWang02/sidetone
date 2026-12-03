@@ -733,11 +733,25 @@ def _plan_title(tool_input: dict) -> str:
     return re.sub(r"^plan\s*:\s*", "", heads[0], flags=re.I).replace("`", "").rstrip(".") if heads else ""
 
 
+def _plan_summary(tool_input: dict) -> tuple[str, bool]:
+    """The plan's "Summary:" line (asked for by hooks/voice-reminder.sh in plan mode) and True,
+    else its first paragraph of text and False: that one is often context, not fit to be said."""
+    paragraphs = re.split(r"\n\s*\n", str(tool_input.get("plan") or ""))
+    for p in paragraphs:
+        line = re.sub(r"^[>*_\s]*summary[*_]*\s*:[*_]*\s*", "", p.strip(), flags=re.I)
+        if line != p.strip():
+            return " ".join(line.split()).replace("`", ""), True
+    texts = ("\n".join(l for l in p.splitlines() if not l.lstrip().startswith("#")) for p in paragraphs)
+    return " ".join(next((t for t in texts if t.strip()), "").split()), False
+
+
 def _dialog_line(tool: str, tool_input: dict) -> str:
     """What to say for a plan, or a question the number keys cannot answer, once Claude Code says it waits."""
     if tool == "ExitPlanMode":
         title = _plan_title(tool_input)
-        return f"My plan is ready{': ' + title if title else ''}. Say yes to approve it, or tell me what to change."
+        summary, given = _plan_summary(tool_input)
+        said = f" {summary.rstrip('.')}." if given and summary else ""
+        return f"My plan is ready{': ' + title if title else ''}.{said} Say yes to approve it, or tell me what to change."
     questions = tool_input.get("questions")
     first = questions[0] if isinstance(questions, list) and questions and isinstance(questions[0], dict) else {}
     return f"Question: {first['question']}" if first.get("question") else "I have a question for you."

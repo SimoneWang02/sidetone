@@ -5503,6 +5503,7 @@ namespace ClaudeSpeaks
                 {
                     requestDetail.MaxHeight = 70;  // about four lines; the terminal has the full command
                     requestDetail.Text = detail;
+                    requestDetail.FontFamily = msg.ContainsKey("prose") ? requestTitle.FontFamily : requestMono;
                 }
                 requestDetail.Visibility = options.Length == 0 && detail.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 requestChoices.Visibility = options.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

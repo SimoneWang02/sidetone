@@ -12,7 +12,7 @@ import overlay as overlay_mod
 import settings as settings_mod
 import stt
 from state import permission_summary
-from base import OWN_DIALOG, Request, _answerable, _dialog_line, _plan_title, _read_out, _same_call, log
+from base import OWN_DIALOG, Request, _answerable, _dialog_line, _plan_summary, _plan_title, _read_out, _same_call, log
 
 
 class Permissions:
@@ -36,7 +36,8 @@ class Permissions:
                               detail="", questions=questions)
                 s.state, s.note = "needs_you", f"asks: {questions[0]['question']}"
             elif tool == "ExitPlanMode":  # yes approves it (see server.py); other words are what to change
-                req = Request(session=sid, tool=tool, tool_input=tool_input, summary=_plan_title(tool_input), detail="")
+                req = Request(session=sid, tool=tool, tool_input=tool_input, summary=_plan_title(tool_input),
+                              detail=_plan_summary(tool_input)[0])
                 s.state, s.note = "needs_you", "has a plan for you"
             elif tool in OWN_DIALOG:
                 s.state, s.note = "needs_you", "has a question for you" if tool == "AskUserQuestion" else "has a plan for you"
@@ -187,12 +188,15 @@ class Permissions:
                         + (f"{wide}{more} more waiting" if more else ""),
             })
             return
+        plan = req.tool == "ExitPlanMode"
+        yes, no = ("approve", "refuse") if plan else ("allow", "deny")
         self.overlay.send({
-            "type": "request", "name": s.name if s else "", "color": s.color if s else "", "text": f"has a plan: {req.summary}" if req.tool == "ExitPlanMode" else f"wants to: {req.summary}",
+            "type": "request", "name": s.name if s else "", "color": s.color if s else "", "text": f"has a plan: {req.summary}" if plan else f"wants to: {req.summary}",
             "detail": req.detail[:300],
-            "hints": [h for h in ([keys.get("allow", ""), "allow", ""], [keys.get("deny", ""), "deny", ""]) if h[0]],
+            **({"prose": True} if plan else {}),  # a summary in words, not a command
+            "hints": [h for h in ([keys.get("allow", ""), yes, ""], [keys.get("deny", ""), no, ""]) if h[0]],
             "more": more,
-            "keys": f"{keys.get('allow', '')} allow{wide}{keys.get('deny', '')} deny" + (f"{wide}{more} more waiting" if more else ""),
+            "keys": f"{keys.get('allow', '')} {yes}{wide}{keys.get('deny', '')} {no}" + (f"{wide}{more} more waiting" if more else ""),
         })
 
     def place_overlay(self, tell_window: bool = True, **changes) -> None:

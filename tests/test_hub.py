@@ -1179,6 +1179,27 @@ class Questions(HubCase):
         self.assertEqual(self.spoken(), ["My plan is ready: Add a line hello to notes.txt. Say yes to approve it, or tell me what to change."])
         self.assertEqual(self.session()["note"], "has a plan for you")
 
+    def test_a_plan_shows_and_says_its_own_summary(self):
+        hub = self.make()
+        plan = ("# Cloned voices\n\n**Summary:** I will add a `Custom` row to Voices, then clone from your recordings.\n\n"
+                "## Context\nThe author chose Pocket.")
+        hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": plan}))
+        shown = self.overlay.of("request")[-1]
+        self.assertEqual((shown["text"], shown["detail"], shown["prose"]),
+                         ("has a plan: Cloned voices", "I will add a Custom row to Voices, then clone from your recordings.", True))
+        self.assertEqual([h[1] for h in shown["hints"]], ["approve", "refuse"])
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), ["My plan is ready: Cloned voices. I will add a Custom row to Voices, then clone "
+                                         "from your recordings. Say yes to approve it, or tell me what to change."])
+
+    def test_a_plan_without_a_summary_shows_its_first_words_but_says_only_its_title(self):
+        hub = self.make()
+        hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode",
+                                  tool_input={"plan": "# Cloned voices\n\n## Context\nThe author chose\nPocket.\n\n## Steps"}))
+        self.assertEqual(self.overlay.of("request")[-1]["detail"], "The author chose Pocket.")
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), ["My plan is ready: Cloned voices. Say yes to approve it, or tell me what to change."])
+
     def test_a_plan_approved_in_the_terminal_leaves_the_overlay(self):
         hub = self.make()
         hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": "# A plan"}))

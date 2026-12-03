@@ -201,10 +201,11 @@ class LanguagesOn(unittest.TestCase):
         home = tempfile.mkdtemp(prefix="cs-home-")
         os.makedirs(os.path.join(home, "sidetone"))
 
-        def told(config):
+        def told(config, mode="default"):
             with open(os.path.join(home, "sidetone", "config.json"), "w") as f:
                 json.dump(config, f)
             return subprocess.run(["bash", os.path.join(ROOT, "hooks", "voice-reminder.sh")], capture_output=True, text=True,
+                                  input=json.dumps({"permission_mode": mode}),
                                   env={**os.environ, "HOME": home, "XDG_CONFIG_HOME": home}).stdout
 
         self.assertIn("plain spoken English whatever language I used", told({}))
@@ -213,6 +214,9 @@ class LanguagesOn(unittest.TestCase):
                       told({"whisper_model": "small", "whisper_language": "en,it,zh"}))
         self.assertIn("in the language of my last message;", told({"whisper_model": "small", "whisper_language": "auto"}))
         self.assertIn("plain spoken Italian whatever language I used", told({"reply_language": "it"}))
+        self.assertNotIn("Summary", told({}))
+        self.assertIn('"Summary: "', told({}, mode="plan"))  # what the hub shows and says for the plan
+        self.assertTrue(told({"titles": "auto"}, mode="plan").rstrip().endswith("before I approve the plan."))
 
 
 class NotInstalled(HubCase):

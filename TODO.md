@@ -235,6 +235,9 @@ Roughly easiest first, the larger ones after.
       refused, the turn ends, and the words reach Claude as your next message, which still
       plans. Tests and a lab session only; **not tried by the author**. Open: approving into
       auto mode by voice (a `setMode` beside the approval, not tried).
+      Then the plan's own summary (asked the same night): in plan mode Claude is asked for a
+      "Summary:" line under the plan's title, shown on the overlay and said after the title.
+      Haiku wrote it in a lab session; **not seen by the author**.
 - [ ] A session's permission mode on its row (an idea of the author's, 2026-11-30): built the same
       day as "Permission Mode by the Name" (`overlay.mode_label`, on), pictures `mode-open`
       (`docs/dev/features.md`). **Not seen live by the author**; to judge: Auto's amber beside
