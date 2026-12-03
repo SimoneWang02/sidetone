@@ -46,9 +46,9 @@ def switch(key: str, name: str, help: str) -> dict:
     return {"key": key, "kind": "switch", "name": name, "help": help}
 
 
-def button(key: str, name: str, help: str, label: str, file: str = "") -> dict:
-    """A row with a word button. `file`: a file dialog's filter ("Name (*.x)|*.x"), whose choice is sent."""
-    return {"key": key, "kind": "button", "name": name, "help": help, "button": label, "file": file}
+def button(key: str, name: str, help: str, label: str) -> dict:
+    """A row with a word button, which sends its key with true."""
+    return {"key": key, "kind": "button", "name": name, "help": help, "button": label}
 
 
 def number(key: str, name: str, help: str, low: float, high: float, step: float, unit: str = "") -> dict:
@@ -744,20 +744,6 @@ def open_recordings(hub) -> str | None:
     return None
 
 
-def add_voice(hub, path: str) -> str | None:
-    """A Kokoro voice file chosen in the window's file dialog (a Windows path), named after the file."""
-    if path and not path.startswith("/"):
-        try:
-            path = subprocess.run(["wslpath", "-u", path], capture_output=True, text=True, check=True).stdout.strip()
-        except (OSError, subprocess.CalledProcessError):
-            return f"could not reach {path}"
-    name = re.sub(r"[^a-z0-9_]", "_", os.path.splitext(os.path.basename(path))[0].lower())[:32]
-    error = hub.add_voice(name, path)
-    hub._voice_added = f"Not added: {error}." if error else f"Added {name}. Tick it under More Voices to use it."
-    hub.publish()
-    return error
-
-
 def remove(hub, lang: str) -> str | None:
     """Take a language's pack away (its files; Chinese then is off). Returns what is wrong, or None."""
     if lang != "zh":
@@ -876,10 +862,6 @@ def _voices(hub) -> list:
                 found[-1].update(fetch=True, preview=os.path.isfile(tts.sample_path(v)))
             if tag:
                 found[-1].update(tag=tag[0], tag_help=tag[1])
-        if lang == "en" and hasattr(hub.speech.engine, "save_custom"):  # one's own voices speak English
-            found.append({**button("add.voice", "Add a Voice", getattr(hub, "_voice_added", "")
-                                   or "A Kokoro voice file (.npy) from this computer. It speaks English.",
-                                   "Choose File", "Kokoro voice (*.npy)|*.npy"), "group": lang})
         if lang == "zh" and hasattr(hub.speech.engine, "zh_voices"):  # a pack: how to take it away again
             found.append(_remove_item(hub, lang))
     time_voices(hub, everyone)
@@ -941,7 +923,7 @@ def default(key: str):
     project's voice is handed out from the pool)."""
     if key == "mute":
         return False
-    if key.startswith(("voice_in.", "voices_order.", "heading.", "intro.", "speak.", "remove.", "open.", "add.")):
+    if key.startswith(("voice_in.", "voices_order.", "heading.", "intro.", "speak.", "remove.", "open.")):
         return None
     if key.startswith("overlay.hotkeys."):
         return overlay_mod.DEFAULTS["hotkeys"].get(key[16:], "")
@@ -1098,8 +1080,6 @@ def apply(hub, key: str, value) -> str | None:
         return remove(hub, key[7:])
     if key == "open.recordings":
         return open_recordings(hub)
-    if key == "add.voice":
-        return add_voice(hub, str(value or ""))
     if key.startswith("voice_in.") and value:  # a voice not downloaded, ticked: fetched first, ticked after
         lang, voice = key[9:].split(".", 1)
         if voice in fetchable(hub, lang):

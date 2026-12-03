@@ -221,6 +221,15 @@ voice, and the wait for the transcript.
 
 Roughly easiest first, the larger ones after.
 
+- [ ] A plan or a question read out (asked 2026-12-03, from session sidetone 2): the plan
+      dialog said only "I need your input". Now it says "My plan is ready: <its title>. Approve
+      it, or tell me what to change." (`_dialog_line`; a question the keys cannot answer says
+      its text). Tests and a lab session only; **not heard by the author**. Still missing,
+      larger, to decide: answering the plan by voice. Words said to a session at its plan wait
+      for the turn to end; the `PermissionRequest` hook could approve it (allow) or hand back
+      what to change (deny with a message, which Claude may not take as the user's words, see
+      `docs/dev/facts.md`), and which approve option ("auto mode" or "approve edits") a spoken
+      yes means is open.
 - [ ] A session's permission mode on its row (an idea of the author's, 2026-11-30): built the same
       day as "Permission Mode by the Name" (`overlay.mode_label`, on), pictures `mode-open`
       (`docs/dev/features.md`). **Not seen live by the author**; to judge: Auto's amber beside
@@ -434,10 +443,8 @@ Roughly easiest first, the larger ones after.
       - Ask the author first: a key to the session that has waited longest (Conductor); they
         dropped the catch-up key before.
 
-- [ ] Recordings Folder and Add a Voice in the settings window (2026-12-03, built, not yet
-      tried by the author; `docs/dev/features.md`): Open beside Keep My Recordings shows the
-      folder in File Explorer; Add a Voice under the English voices takes a Kokoro voice file
-      (.npy) through Windows' file dialog. To try: click both, and add a voice file of your own.
+- [ ] Recordings Folder in the settings window (2026-12-03, built, not yet tried by the author;
+      `docs/dev/features.md`): Open beside Keep My Recordings shows the folder in File Explorer.
 
 ### Larger extras
 
@@ -591,8 +598,6 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       for [a] session, and I'll train the model that uses my voice". So the first
       recording is the author's own (their consent is given), and their voice becomes one
       to choose per session in the settings window, Voices.
-      Add a Voice under Voices (2026-12-03) takes Kokoro voice files only; a cloned voice,
-      once there is an engine for it, would come in the same way.
       The author's direction, by voice, 2026-12-03, after Kokoro and Piper models were offered
       for import: "maybe importing shouldn't be the right idea. Maybe just cloning a voice
       based on recordings. Selected recordings inputted by user would be a wiser idea ... And
@@ -1509,6 +1514,12 @@ Kept for the history: what was asked, what was found, and the author's words on 
 
 ### Decided
 
+- [x] Removed 2026-12-03, Add a Voice under the English voices (built that day: Windows' file
+      dialog for a Kokoro `.npy`, through `Hub.add_voice`). The author, by voice, after Kokoro and
+      Piper models were offered for import: "maybe importing shouldn't be the right idea. Maybe
+      just cloning a voice based on recordings"; asked whether to take it out, as a Kokoro file
+      means nothing to most people: "Oh yes, do it". `sidetone voice add` stays. The code is in
+      git at cc86cff.
 - [x] Decided against 2026-12-03, spoken words typed into the terminal as a real prompt (by the
       VS Code extension) as a second setting beside Your Words in the Terminal. The author, by
       voice, once told that setting already shows the words: "we can skip the second". Before: on

@@ -327,6 +327,8 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "answered in the terminal", ev.get("tool_name"), ev.get("tool_input"))
             elif event in ("UserPromptSubmit", "Stop", "StopFailure"):
                 self._settle(sid, "turn moved on")
+            if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
+                s.asking = ""  # its dialog was answered, or the turn ended without it
 
             if event == "UserPromptSubmit":
                 self._not_ending(sid)  # it goes on: the end key's /exit did not end it
@@ -371,8 +373,9 @@ class Hub(Permissions, Talk):
                         else:
                             self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
                     else:
-                        s.state, s.note = "needs_you", "needs your input"
-                        self._say(s, "I need your input", "needs_you", "notify")
+                        s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
+                        self._say(s, s.asking or "I need your input", "needs_you", "notify")
+                        s.asking = ""
             elif event == "Stop":
                 s.state, s.activity, s.turn_started = "done", "", None
                 message = str(ev.get("last_assistant_message") or "")

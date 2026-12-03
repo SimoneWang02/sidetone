@@ -195,6 +195,7 @@ class Session:
     given: bool = False  # the title is the session's own, written in its replies; nothing else replaces it
     activity: str = ""  # what it is doing, while working
     note: str = ""  # how the last turn ended, shown when not working
+    asking: str = ""  # what its own open dialog (a plan, a question the keys cannot answer) is said as
     tasks: dict[str, bool] = field(default_factory=dict)  # task id -> completed
     agents: dict[str, Agent] = field(default_factory=dict)  # Claude Code's agent id -> its subagent that runs or has just finished
     agent_task: str = ""  # the task of the Agent tool's last call, for the agent that starts next

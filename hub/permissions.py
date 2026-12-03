@@ -12,7 +12,7 @@ import overlay as overlay_mod
 import settings as settings_mod
 import stt
 from state import permission_summary
-from base import OWN_DIALOG, Request, _answerable, _read_out, _same_call, log
+from base import OWN_DIALOG, Request, _answerable, _dialog_line, _read_out, _same_call, log
 
 
 class Permissions:
@@ -37,6 +37,7 @@ class Permissions:
                 s.state, s.note = "needs_you", f"asks: {questions[0]['question']}"
             elif tool in OWN_DIALOG:
                 s.state, s.note = "needs_you", "has a question for you" if tool == "AskUserQuestion" else "has a plan for you"
+                s.asking = _dialog_line(tool, tool_input)
                 req = None
             else:
                 summary, detail = permission_summary(tool, tool_input)

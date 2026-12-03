@@ -488,6 +488,12 @@ Measured facts about Claude Code, Windows, WPF, sound, speech models and this ma
   quote inside the command written as `'"'"'`. No such child exists while the permission
   dialog is open, so "approved in the terminal, still running" can be seen that way.
 - The Notification `permission_prompt` also fires for question dialogs after about 6 s.
+- Plan approval (measured 2026-12-03, Claude Code 2.1.335, in plan mode): `PermissionRequest`
+  fires for `ExitPlanMode` with `tool_input` `{plan: <the markdown>, planFilePath}`; about 6 s
+  later Notification `permission_prompt` with the message "Claude Code needs your approval for
+  the plan" (a question's says "Claude needs your permission"). The dialog: "1. Yes, and use
+  auto mode / 2. Yes, manually approve edits / 3. Tell Claude what to change". A
+  `sidetone follow-up` to it only waits ("waiting for the session to stop").
 - Memory: the hub holds about 0.5 GB with Kokoro loaded and about 1.2 GB once Whisper `small.en`
   has been loaded by the first push-to-talk.
 - `sidetone hub stop` and `uninstall.sh` act on the hub of the current `XDG_RUNTIME_DIR`,

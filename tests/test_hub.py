@@ -1166,6 +1166,24 @@ class Questions(HubCase):
         hub = self.make()
         self.assertIsNone(hub.request_permission(ask_question(question("Too many", "A", "B", "C", "D", "E"))))
         self.assertEqual(self.session()["note"], "has a question for you")
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), ["Question: Too many"])
+
+    def test_a_waiting_plan_is_read_out_by_its_title(self):
+        hub = self.make()
+        plan = "# Plan: Add a line `hello` to notes.txt\n\n## Steps\n1. Append it."
+        self.assertIsNone(hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": plan})))
+        self.assertEqual(self.spoken(), [])  # not before Claude Code says it is still waiting
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), ["My plan is ready: Add a line hello to notes.txt. Approve it, or tell me what to change."])
+        self.assertEqual(self.session()["note"], "has a plan for you")
+
+    def test_a_plan_answered_in_the_terminal_is_not_read_out_later(self):
+        hub = self.make()
+        hub.request_permission(ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": "# A plan"}))
+        hub.on_event(ev("PostToolUse", tool_name="ExitPlanMode"))
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), ["I need your input"])
 
 
 class SayingItAgain(HubCase):

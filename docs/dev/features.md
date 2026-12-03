@@ -199,16 +199,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   (it exits 1 when it worked). A row with a word button is the kind `button` (`settings.button`,
   `RowButton` in `Overlay.cs`): it sends its key with `true`, has no value and no default, and is
   not a setting, so nothing is written to `config.json`.
-- Add a Voice (2026-12-03, under the English card in Voices, where Remove is under Chinese's;
-  the author, by voice: "a way to probably import voice models"). Choose File opens Windows' own
-  file dialog for `.npy`; its path comes back as the value of `add.voice`, `wslpath -u` makes it
-  a Linux one, the file's name in small letters with `_` for anything else becomes the voice's
-  name, and `Hub.add_voice` (the same as `sidetone voice add`) checks it. The line beside the
-  button then says what happened: "Added NAME. Tick it under More Voices to use it." or "Not
-  added: why". Only Kokoro voice files: a cloned voice (Chatterbox, Pocket TTS) needs a second
-  engine (`TODO.md`, Voice cloning), and one's own voices speak English (`voice_language`).
-  Tried here the same day on the running hub with a Windows path, a bad file and Open; the
-  file dialog itself not clicked.
+  An Add a Voice row for Kokoro `.npy` files was built and taken out the same day (`TODO.md`,
+  Decided).
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18
@@ -1050,6 +1042,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `permission_grace` (9 s) counts as answered in the terminal. A hotkey only works after the
   request has been on screen 0.7 s; the hub says "Allowed." or "Denied." as feedback.
   Questions and plan approvals (`AskUserQuestion`, `ExitPlanMode`) are never offered to the hotkeys.
+  When the notification says one still waits, a plan is said by the first heading of its
+  plan ("My plan is ready: … Approve it, or tell me what to change.") and a question the keys
+  cannot answer by its text, not "I need your input" (`Session.asking`, `_dialog_line`; asked
+  2026-12-03, reproduced in a lab session in plan mode, where a question with options was
+  already read out). Cleared when the tool runs or the turn ends, so a plan approved within
+  the 6 s is not read later. The approve options are not read: they differ with the modes a
+  session has. A plan cannot be answered by voice yet (see `TODO.md`).
 - Push-to-talk (`hub/stt.py` and the talk methods in `hub/hub.py`): while the talk key is held
   the voice goes quiet and `parec` records the default microphone; on release (plus a 0.4 s tail)
   `faster-whisper` `small.en` transcribes it. It is sent at once (the author, 2026-11-17: "too many

@@ -725,6 +725,17 @@ def _read_out(question: dict, place: str = "") -> str:
     return f"Question{' ' + place if place else ''}: {question['question']} {options}" + (" Tick any, then confirm." if question.get("multiSelect") else "")
 
 
+def _dialog_line(tool: str, tool_input: dict) -> str:
+    """What to say for a question or plan the number keys cannot answer, once Claude Code says it waits."""
+    if tool == "ExitPlanMode":
+        heads = [l.lstrip("#").strip() for l in str(tool_input.get("plan") or "").splitlines() if l.startswith("#")]
+        title = re.sub(r"^plan\s*:\s*", "", heads[0], flags=re.I).replace("`", "").rstrip(".") if heads else ""
+        return f"My plan is ready{': ' + title if title else ''}. Approve it, or tell me what to change."
+    questions = tool_input.get("questions")
+    first = questions[0] if isinstance(questions, list) and questions and isinstance(questions[0], dict) else {}
+    return f"Question: {first['question']}" if first.get("question") else "I have a question for you."
+
+
 def _ago(seconds: float) -> str:
     """How long ago a line of the history was said, in at most three letters so the column
     keeps one width: now, 1m to 59m, 1h to 23h, then days."""
