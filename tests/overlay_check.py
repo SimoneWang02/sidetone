@@ -674,7 +674,8 @@ class FakeHub:
     cfg = base.Config(run="", state="", whisper_language="en,it")  # Chinese switched off
     lock = threading.Lock()
     sessions = type("Open", (), {"by_id": {n: type("S", (), {"name": n}) for n in ("sidetone", "api-server", "web-app")}})
-    speech = type("Queue", (), {"engine": None})  # nothing to time with: the times below stand in
+    # Nothing to time with (the times below stand in); takes voices of one's own (Add a Voice).
+    speech = type("Queue", (), {"engine": type("Engine", (), {"save_custom": None})()})
     _voice_times = {"kokoro:en-us": 0.51, "kokoro:en-gb": 0.54, "kokoro:it": 0.53, "piper:it_IT-paola-medium": 0.37, "zh": 0.64}
 
     def voices(self):

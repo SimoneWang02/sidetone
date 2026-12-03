@@ -128,6 +128,8 @@ Questions for the author; nothing to build until they answer.
       The same flags may make the new-session key's raise of VS Code needless: `terminal.raise`
       (2026-12-03, on by default) turns it off. To try: off, VS Code hidden 5 min or more, the
       key, then `hub.log` for the time from "new session asked" to the session's start.
+      2026-12-03 00:36, off, VS Code behind for under five minutes: started in 1 s. A longer
+      hide still to try; the author's config has it off meanwhile.
 
 ## 3. Speech in the author's languages
 
@@ -422,6 +424,11 @@ Roughly easiest first, the larger ones after.
       - Ask the author first: a key to the session that has waited longest (Conductor); they
         dropped the catch-up key before.
 
+- [ ] Recordings Folder and Add a Voice in the settings window (2026-12-03, built, not yet
+      tried by the author; `docs/dev/features.md`): Open beside Keep My Recordings shows the
+      folder in File Explorer; Add a Voice under the English voices takes a Kokoro voice file
+      (.npy) through Windows' file dialog. To try: click both, and add a voice file of your own.
+
 ### Larger extras
 
 - [ ] Make more of the overlay a setting: sizes, colors (session palette, status colors, glass
@@ -574,6 +581,8 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       for [a] session, and I'll train the model that uses my voice". So the first
       recording is the author's own (their consent is given), and their voice becomes one
       to choose per session in the settings window, Voices.
+      Add a Voice under Voices (2026-12-03) takes Kokoro voice files only; a cloned voice,
+      once there is an engine for it, would come in the same way.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings

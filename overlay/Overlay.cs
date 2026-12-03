@@ -2011,6 +2011,15 @@ namespace ClaudeSpeaks
                         list.Children.Add(RemoveButton(Overlay.Str(item, "key"), Overlay.Str(item, "name"), Overlay.Str(item, "help")));
                         continue;
                     }
+                    if (Overlay.Str(item, "kind") == "button" && item.ContainsKey("group"))  // under a language's card, as Remove is: Add a Voice
+                    {
+                        endCard();
+                        var under = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 14) };
+                        under.Children.Add(RowButton(Overlay.Str(item, "key"), Overlay.Str(item, "name"), Overlay.Str(item, "file")));
+                        under.Children.Add(new TextBlock { Text = Overlay.Str(item, "help"), FontSize = 11.5, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
+                        list.Children.Add(under);
+                        continue;
+                    }
                     if (lines == null) lines = new StackPanel();
                     if (Folded(item) && !Kept(item))
                     {
@@ -2415,6 +2424,7 @@ namespace ClaudeSpeaks
             else if (kind == "color") control = ColorBox(key, item, value);
             else if (kind == "voice" && !switchable) control = new Border { Width = 36, Height = 20 };
             else if (kind == "voice") control = new Toggle(value != null && Convert.ToBoolean(value, CultureInfo.InvariantCulture));
+            else if (kind == "button") control = RowButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "file"));
             else control = Segments(key, options, value);
             if (kind == "voice" && switchable)
             {
@@ -2442,6 +2452,24 @@ namespace ClaudeSpeaks
             Grid.SetColumn(control, line.ColumnDefinitions.Count - 1);
             line.Children.Add(control);
             return line;
+        }
+
+        // A word button in a row: Open, Choose File. With a filter it asks for a file first and
+        // sends its path.
+        FrameworkElement RowButton(string key, string label, string filter)
+        {
+            var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand,
+                Child = new TextBlock { Text = label, FontSize = 12, Foreground = Brushes.White } };
+            Lit(button, "#1FFFFFFF", "#33FFFFFF");
+            button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
+            button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e)
+            {
+                e.Handled = true;
+                if (filter.Length == 0) { choose(key, true); return; }
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = filter };
+                if (dialog.ShowDialog(Window) == true) choose(key, dialog.FileName);
+            };
+            return button;
         }
 
         // A few choices side by side, the chosen one raised.

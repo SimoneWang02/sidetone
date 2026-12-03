@@ -62,7 +62,7 @@ class Offered(SettingsCase):
         for _, section in settings.SECTIONS:
             for item in section:
                 key = item["key"]
-                if key == "mute" or item["kind"] == "heading":
+                if key == "mute" or item["kind"] in ("heading", "button"):
                     continue
                 if key.startswith("overlay.hotkeys."):
                     self.assertIn(key[16:], overlay.DEFAULTS["hotkeys"], key)
@@ -77,7 +77,7 @@ class Offered(SettingsCase):
         hub = self.make()
         for section in settings.describe(hub):
             for item in section["items"]:
-                if item["kind"] in ("heading", "intro"):
+                if item["kind"] in ("heading", "intro", "button"):
                     continue
                 if item["kind"] in ("choice", "pick"):
                     self.assertIn(item["value"], [o[0] for o in item["options"]], item["key"])
@@ -108,6 +108,37 @@ class Offered(SettingsCase):
                                    ("mine", False, True, "Your own voice")])  # Spanish is not offered
         hub.voices = lambda: {"choosable": False, "builtin": [], "custom": [], "pool": [], "projects": {}}
         self.assertNotIn("Voices", [s["name"] for s in settings.describe(hub)])  # an engine with one voice: nothing to choose
+
+    def test_the_recordings_folder_opens_in_explorer(self):
+        hub = self.make()
+        with unittest.mock.patch.object(settings.overlay_mod, "windows_path", lambda p: "W:" + p), \
+                unittest.mock.patch.object(settings.subprocess, "Popen") as popen:
+            self.assertIsNone(hub.set_setting("open.recordings", True))
+        folder = os.path.join(self.tmp, "recordings")
+        self.assertTrue(os.path.isdir(folder))
+        self.assertEqual(popen.call_args[0][0], ["explorer.exe", "W:" + folder])
+        self.assertFalse(os.path.exists(self.cfg.config_path))  # a button, not a setting: nothing written
+
+    def test_a_voice_file_is_added_from_the_window(self):
+        hub = self.make()
+        self.engine.save_custom = lambda name, array: None  # an engine that takes voices of one's own
+        hub.voices = lambda: {"choosable": True, "builtin": ["af_heart"], "custom": [], "pool": ["af_heart"], "projects": {}}
+        added = []
+        hub.add_voice = lambda name, path: added.append((name, path)) or (None if len(added) == 1 else "not a Kokoro voice")
+        ran = unittest.mock.Mock(stdout="/mnt/c/Users/me/My Voice-2.npy\n")
+        with unittest.mock.patch.object(settings.subprocess, "run", return_value=ran) as run:
+            self.assertIsNone(hub.set_setting("add.voice", "C:\\Users\\me\\My Voice-2.npy"))
+        self.assertEqual(run.call_args[0][0][:2], ["wslpath", "-u"])
+        self.assertEqual(added, [("my_voice_2", "/mnt/c/Users/me/My Voice-2.npy")])
+
+        def row():
+            voices = next(s for s in settings.describe(hub) if s["name"] == "Voices")["items"]
+            return next(i for i in voices if i["key"] == "add.voice")
+        self.assertEqual((row()["kind"], row()["group"], row()["value"]), ("button", "en", None))
+        self.assertIn("Added my_voice_2", row()["help"])
+        self.assertEqual(hub.set_setting("add.voice", "/home/me/bad.npy"), "not a Kokoro voice")  # a Linux path as it is
+        self.assertEqual(added[1], ("bad", "/home/me/bad.npy"))
+        self.assertIn("Not added: not a Kokoro voice", row()["help"])
 
     def test_each_voice_shows_the_seconds_it_takes_here(self):
         import time
@@ -219,7 +250,7 @@ class Chosen(SettingsCase):
     def test_every_setting_has_a_default_it_can_take(self):
         hub = self.make()
         for key, item in settings.items(hub).items():
-            if not key.startswith("voice_in."):
+            if not key.startswith("voice_in.") and item["kind"] != "button":
                 self.assertEqual(settings._fit(item, settings.default(key)), settings.default(key), key)
 
     def test_a_section_is_reset_to_what_a_new_install_has(self):

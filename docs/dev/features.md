@@ -193,6 +193,22 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   heard as something (also one cancelled afterwards) to `<state>/recordings/` as a 16 kHz mono
   WAV, and a line to `list.jsonl`: file, text, language, seconds, time, Whisper model, project.
   About 32 KB a second. The folder is owner-only. `sidetone recordings` counts them.
+  Recordings Folder (2026-12-03, a row under it with Open; the author, by voice: "keep my
+  recordings. Does it redirect to the folder with all the recordings?"): `settings.open_recordings`
+  makes the folder if there is none and hands its Windows path to `explorer.exe`, not waited on
+  (it exits 1 when it worked). A row with a word button is the kind `button` (`settings.button`,
+  `RowButton` in `Overlay.cs`): it sends its key with `true`, has no value and no default, and is
+  not a setting, so nothing is written to `config.json`.
+- Add a Voice (2026-12-03, under the English card in Voices, where Remove is under Chinese's;
+  the author, by voice: "a way to probably import voice models"). Choose File opens Windows' own
+  file dialog for `.npy`; its path comes back as the value of `add.voice`, `wslpath -u` makes it
+  a Linux one, the file's name in small letters with `_` for anything else becomes the voice's
+  name, and `Hub.add_voice` (the same as `sidetone voice add`) checks it. The line beside the
+  button then says what happened: "Added NAME. Tick it under More Voices to use it." or "Not
+  added: why". Only Kokoro voice files: a cloned voice (Chatterbox, Pocket TTS) needs a second
+  engine (`TODO.md`, Voice cloning), and one's own voices speak English (`voice_language`).
+  Tried here the same day on the running hub with a Windows path, a bad file and Open; the
+  file dialog itself not clicked.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18
