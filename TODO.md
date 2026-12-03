@@ -631,7 +631,10 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       only for English and use the best model here, best engine ... the other languages might
       come in the future. That it's a work in progress." So cloned voices are English only,
       and the window says other languages are to come. Which engine is "best" (Ming most like
-      them but 3 to 10 s a line; Pocket "not bad" and 0.05 s) is asked.
+      them but 3 to 10 s a line; Pocket "not bad" and 0.05 s) was then scored (likeness 40 %,
+      speed 40 %, runs without a graphics card 20 %: Pocket 8.4, Ming 5.6, Chatterbox 5.4,
+      Qwen 2.4) and the author chose: "use pocket". Next, in the order above: the cloning
+      worker from the command line, then the window, then the engine as a pack.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings
