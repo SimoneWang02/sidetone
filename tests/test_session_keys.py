@@ -110,6 +110,9 @@ class SessionKeys(HubCase):
         hub.editor_waits([4001], opens=True, folder="vscode-remote://wsl%2Bubuntu/w/my%20app")
         hub.on_overlay({"type": "hotkey", "name": "new_session"})
         self.assertEqual(self.overlay.of("raise"), [{"type": "raise", "name": "my app"}])
+        self.assertIsNone(hub.set_setting("terminal.raise", False))
+        hub.on_overlay({"type": "hotkey", "name": "new_session"})
+        self.assertEqual(len(self.overlay.of("raise")), 1)  # not brought up again
 
     def test_as_a_tab_it_names_no_terminal_to_sit_beside(self):
         """`terminal.new_session` "tab": a terminal of its own, still asked of the editor that

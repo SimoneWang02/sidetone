@@ -125,6 +125,9 @@ Questions for the author; nothing to build until they answer.
       --disable-backgrounding-occluded-windows`; the window's renderer runs with them. Not yet
       seen: clear or end on a window hidden for minutes. If it works, say it in the
       documentation (nothing to build); if not, take the flags off and keep the delay.
+      The same flags may make the new-session key's raise of VS Code needless: `terminal.raise`
+      (2026-12-03, on by default) turns it off. To try: off, VS Code hidden 5 min or more, the
+      key, then `hub.log` for the time from "new session asked" to the session's start.
 
 ## 3. Speech in the author's languages
 

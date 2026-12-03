@@ -291,6 +291,8 @@ SECTIONS = [
         switch("terminal.window", "Switching Brings Its Window", "With a VS Code window in front, moving to a session whose project is open in another one brings that one up."),
         choice("terminal.new_session", "New Session Opens", "Where the new-session key puts the terminal: split next to the session in focus, "
                "or in a tab of its own, one in sight at a time.", ("beside", "Side by Side"), ("tab", "In a New Tab")),
+        switch("terminal.raise", "New Session Brings Up VS Code", "The new-session key brings VS Code to the front: "
+               "behind other windows it can take up to a minute to start the session."),
         # Beside New Session Opens, the other key's setting; `end_background` in config.json.
         choice("end_background", "Ending With Background Work", "Claude Code asks in the terminal before it ends a session "
                "that has work in the background. The overlay can ask in its place, where the end key once more says yes; "

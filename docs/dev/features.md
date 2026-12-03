@@ -989,6 +989,11 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   it if minimized and sets it in front, with an Alt tap first if Windows refuses. No setting:
   without it the session does not start until you switch there. A window title changed by
   `window.title` without the folder's name is not found, and nothing happens.
+  Since 2026-12-03 a setting, `terminal.raise` ("New Session Brings Up VS Code", under
+  Terminal), on by default. The author asked "could [the flags] basically let us create without
+  focusing Visual Studio Code on the front?": with VS Code started with
+  `--disable-background-timer-throttling` (TODO.md, step 2) it may start the session as fast from
+  behind. Off not yet tried on a window hidden for minutes; if it is as fast, off becomes the default.
 - Where a new session opens (2026-11-26, `terminal.new_session`, "New Session Opens" under
   Terminal: `beside` | `tab`; `sidetone terminal new beside|tab`). The author, by voice:
   "whenever I do Ctrl Alt Plus, the terminal is always created side by side. I think there

@@ -46,6 +46,10 @@ DEFAULTS = {
     # the session in focus | tab = a terminal of its own, a new tab where the editor puts new
     # terminals, one in sight at a time.
     "new_session": "beside",
+    # The new-session key brings that editor's window to the front: Windows runs the timers of a
+    # VS Code hidden a while about once a minute (docs/dev/facts.md), so the session would start
+    # up to a minute late. Off is for a VS Code started with --disable-background-timer-throttling.
+    "raise": True,
 }
 TINTS = ("focus", "all", "off")
 PLACES = ("beside", "tab")  # what `new_session` can be

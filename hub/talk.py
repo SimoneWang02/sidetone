@@ -318,7 +318,7 @@ class Talk:
             editor.open.append({"cwd": s.cwd if s else "", "beside": beside})
             editor.wake.set()
             self._opening = time.monotonic()
-            if self.overlay:  # its window must be shown for the terminal to start
+            if self.overlay and self.cfg.terminal.get("raise", True):  # a hidden window starts the terminal late
                 name = urllib.parse.unquote(editor.folder.rstrip("/").rsplit("/", 1)[-1]).removesuffix(".code-workspace")
                 self.overlay.send({"type": "raise", "name": name})
         log(self.cfg, "hub.log", f"new session asked of the editor, in {s.cwd if s else 'its own folder'}"
