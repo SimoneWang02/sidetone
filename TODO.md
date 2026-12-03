@@ -623,7 +623,10 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       Hugging Face account to clone a voice. The author logged in the same night; Pocket
       cloned them from the same example on the processor: first sound after 0.04 to 0.05 s,
       the whole line in 0.18 of its length, English and Italian, Whisper heard every word but
-      "if it has" and "GitHub". On the page as a fourth column. **Not heard by the author yet.**
+      "if it has" and "GitHub". On the page as a fourth column. The author, by ear: "It's not
+      bad Pocket TTS, but the Italian version is pretty bad." Its Italian lines used the
+      `italian` model (not `italian_24l`) and the English example; still to try: `italian_24l`
+      and an Italian example of theirs.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings
