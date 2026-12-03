@@ -590,6 +590,13 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       to choose per session in the settings window, Voices.
       Add a Voice under Voices (2026-12-03) takes Kokoro voice files only; a cloned voice,
       once there is an engine for it, would come in the same way.
+      The author's direction, by voice, 2026-12-03, after Kokoro and Piper models were offered
+      for import: "maybe importing shouldn't be the right idea. Maybe just cloning a voice
+      based on recordings. Selected recordings inputted by user would be a wiser idea ... And
+      let people rename them as well, like having a section for custom." So: a Custom part of
+      Voices where you pick recordings (your kept ones, or files of someone who agreed), it
+      clones a voice from them, and you name and rename it. First measure Pocket TTS (above),
+      since a clone that starts late works against the point.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings
