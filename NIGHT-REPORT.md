@@ -105,7 +105,9 @@ Ranked by how much it would hurt a user.
 
 10. **Brief item 6, the `shell` lead: already fixed** on 2026-11-30 (commit 400ebf4,
    `claude_sessions.AT_PROMPT`), for the clear key and for the interrupted turn. I checked the
-   second with a probe (a turn, the file says `shell`, `reconcile`: "idle", "interrupted").
+   second with a probe (a turn, the file says `shell`, `reconcile`: "idle", "interrupted"),
+   and no test held that half, so there is one now:
+   `test_esc_with_a_command_left_running_shows_idle_too` (it fails with the old rule).
    The note in TODO.md is out of date (section 5).
 
 ## 2. Fixed

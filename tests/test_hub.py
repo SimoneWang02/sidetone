@@ -2984,6 +2984,14 @@ class ClaudeCodesOwnRecords(HubCase):
         self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
         self.assertTrue(req.done.is_set())
 
+    def test_esc_with_a_command_left_running_shows_idle_too(self):
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit"))
+        self.record("s1", "shell")  # at its prompt, a command of its own still running: not "idle"
+        self.quiet_for(10)
+        hub.reconcile()
+        self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
+
     def test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once(self):
         """What an agent in the background does is reported under its session's id, and the
         session's row shows it, also after its own turn has ended. Words said to it then
