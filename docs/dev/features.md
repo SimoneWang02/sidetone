@@ -252,6 +252,19 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   it belongs to, in red. Your Voices is a plain heading over its card ("Copied Dec 3", ▶,
   Rename, Remove); Rename opens the name box in place, Esc puts it back. Clone a Voice comes
   open by itself while you have no copied voice (`open` on a heading, once per window).
+  A page of its own since 2026-12-06, after the author's first real try ("I feel like it
+  should be an accordion ... it should have a CTA button that opens a new window with all the
+  steps ... so we have like dedicated space"). Claude proposed a page in the same window instead
+  of a second window (no second window to place, raise and close; less C# 5), and the author
+  agreed. Voices now holds Your Voices as a fold (`summary` "1 voice", open once per window) and
+  a Clone a Voice heading with one row, From Your Recordings, whose Start (blue while there is no
+  copied voice) opens the page. The page is a section `describe` adds after the others,
+  `{"under": "Voices"}` (`settings.CLONE_PAGE`): no entry in the list at the left, Voices stays
+  lit, and a ‹ before its title goes back, as Esc does; the window opened again starts on
+  Voices. A row's `page` opens a section in the window without a word to the hub
+  (`SettingsWindow.Open`). Keep sends `section: "Voices"`, so the new voice is seen where it
+  went. Before Pocket is installed, the page holds its Install under the heading "Pocket TTS".
+  Pictures: `settings-clone-voices`, `-none`, `-opened` (Start clicked), the rest on the page.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

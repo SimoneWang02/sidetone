@@ -649,6 +649,10 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       The author opened it and found it unclear ("what do you want from me?"): remade as three
       numbered steps with a speech bar and only the next button blue, Rename as a button
       (same day). Pictures only; **not tried by the author**.
+      Tried 2026-12-06: "it should be an accordion ... a CTA button that opens a new window
+      with all the steps". Built as a page in the same window: Your Voices folds, Start opens
+      Clone a Voice, ‹ or Esc goes back. Pictures only; **not tried by the author**; needs
+      `sidetone hub restart` and `sidetone overlay restart`.
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings

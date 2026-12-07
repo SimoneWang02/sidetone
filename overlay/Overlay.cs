@@ -1869,7 +1869,27 @@ namespace ClaudeSpeaks
             if (List != null) List.IsOpen = false;  // a color's list is a window of its own: it would stay
             if (capturing.Length > 0) StopTyping();
             ForgetPlaces(null);
+            if (Under(current).Length > 0) current = Under(current);  // opened again, it starts on the page this one is under
             if (Window.IsVisible) Window.Hide();
+        }
+
+        // The section a page such as Clone a Voice is opened from, or "" for one in the list.
+        string Under(string name)
+        {
+            foreach (object o in sections)
+            {
+                var s = (Dictionary<string, object>)o;
+                if (Overlay.Str(s, "name") == name) return Overlay.Str(s, "under");
+            }
+            return "";
+        }
+
+        void Open(string name)
+        {
+            if (capturing.Length > 0) StopTyping();
+            current = name;
+            scroll.ScrollToVerticalOffset(0);
+            Fill();
         }
 
         void Close()
@@ -1915,23 +1935,36 @@ namespace ClaudeSpeaks
             if (List != null) List.IsOpen = false;  // its box is about to be drawn anew
             nav.Children.Clear();
             list.Children.Clear();
+            string up = Under(current);
             foreach (object o in sections)
             {
                 var section = (Dictionary<string, object>)o;
                 string name = Overlay.Str(section, "name");
-                bool on = name == current;
-                var entry = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(12, 7, 12, 8), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand };
-                entry.Child = new TextBlock { Text = name, FontSize = 13, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, Foreground = on ? Brushes.White : Ui.Dim };
-                if (on) entry.Background = Ui.Paint("#24FFFFFF");
-                else
+                bool on = name == current, lit = on || name == up;
+                if (Overlay.Str(section, "under").Length == 0)
                 {
-                    Lit(entry, "#00FFFFFF", "#12FFFFFF");
-                    entry.MouseLeftButtonUp += delegate { if (capturing.Length > 0) StopTyping(); current = name; scroll.ScrollToVerticalOffset(0); Fill(); };
+                    var entry = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(12, 7, 12, 8), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand };
+                    entry.Child = new TextBlock { Text = name, FontSize = 13, FontWeight = lit ? FontWeights.SemiBold : FontWeights.Normal, Foreground = lit ? Brushes.White : Ui.Dim };
+                    if (lit) entry.Background = Ui.Paint("#24FFFFFF");
+                    else Lit(entry, "#00FFFFFF", "#12FFFFFF");
+                    if (!on) entry.MouseLeftButtonUp += delegate { Open(name); };
+                    nav.Children.Add(entry);
                 }
-                nav.Children.Add(entry);
                 if (!on) continue;
 
-                list.Children.Add(new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 0, 0, 12) });
+                var heading = new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                if (up.Length == 0) { heading.Margin = new Thickness(6, 0, 0, 12); list.Children.Add(heading); }
+                else  // a page: a back arrow before its title, both a way back
+                {
+                    var back = new System.Windows.Shapes.Path { Data = Geometry.Parse("M5,0 L0,5.5 L5,11"), Stroke = Ui.Dim, StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Width = 6, Height = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 12, 0) };
+                    var row = new StackPanel { Orientation = Orientation.Horizontal, Children = { back, heading } };
+                    var link = new Border { Child = row, Background = Brushes.Transparent, Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(6, 0, 0, 12), ToolTip = "Back to " + up + " (Esc)" };
+                    link.MouseEnter += delegate { back.Stroke = Brushes.White; };
+                    link.MouseLeave += delegate { back.Stroke = Ui.Dim; };
+                    string parent = up;
+                    link.MouseLeftButtonUp += delegate { Open(parent); };
+                    list.Children.Add(link);
+                }
                 object[] items = section.ContainsKey("items") && section["items"] is object[] ? (object[])section["items"] : new object[0];
                 // The voices of each language that are ticked, in their order: what a drag reorders.
                 ticked.Clear();
@@ -2433,7 +2466,13 @@ namespace ClaudeSpeaks
             else if (kind == "color") control = ColorBox(key, item, value);
             else if (kind == "voice" && !switchable) control = new Border { Width = 36, Height = 20 };
             else if (kind == "voice") control = new Toggle(value != null && Convert.ToBoolean(value, CultureInfo.InvariantCulture));
-            else if (kind == "button") control = RowButton(key, Overlay.Str(item, "button"));
+            else if (kind == "button")
+            {
+                bool primary = item.ContainsKey("primary") && Convert.ToBoolean(item["primary"], CultureInfo.InvariantCulture);
+                string page = Overlay.Str(item, "page");
+                control = page.Length > 0 ? WordButton(Overlay.Str(item, "button"), delegate { Open(page); }, primary)
+                                          : RowButton(key, Overlay.Str(item, "button"), primary);
+            }
             else if (step) control = StepControls(key, item, value);
             else if (kind == "text" && item.ContainsKey("button"))  // a voice of one's own: Rename (here, in place) and Remove
             {
@@ -2936,7 +2975,7 @@ namespace ClaudeSpeaks
                     e.Handled = true;
                     return;
                 }
-                if (key == Key.Escape) { Close(); e.Handled = true; }
+                if (key == Key.Escape) { if (Under(current).Length > 0) Open(Under(current)); else Close(); e.Handled = true; }
                 return;
             }
             e.Handled = true;

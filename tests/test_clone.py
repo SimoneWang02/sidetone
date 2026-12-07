@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 import unittest.mock
 import wave
@@ -182,9 +183,10 @@ class Copied(unittest.TestCase):
 class Window(Copied):
     """The settings window's Your Voices and Clone a Voice (Voices section)."""
 
-    def rows(self):
-        voices = next(s for s in settings.describe(self.hub) if s["name"] == "Voices")["items"]
-        return {i["key"]: i for i in voices}
+    def rows(self, section=""):
+        """The rows of Voices and of the Clone a Voice page, or of one of them."""
+        return {i["key"]: i for s in settings.describe(self.hub) if s["name"] in ((section,) if section else ("Voices", settings.CLONE_PAGE))
+                for i in s["items"]}
 
     def wait(self):
         draft = settings._draft(self.hub)
@@ -208,6 +210,11 @@ class Window(Copied):
         self.kept(os.path.join(self.tmp, "recordings"))
         rows = self.rows()
         self.assertNotIn("heading.yours", rows)  # none yet
+        page = next(s for s in settings.describe(hub) if s["name"] == settings.CLONE_PAGE)
+        self.assertEqual(page["under"], "Voices")  # a page of its own, opened from Voices
+        voices = self.rows("Voices")
+        self.assertEqual((voices["clone.open"]["page"], voices["clone.open"]["primary"]), (settings.CLONE_PAGE, True))
+        self.assertNotIn("clone.step1", voices)
         self.assertEqual([rows[k]["step"] for k in ("clone.step1", "clone.hear", "clone.name")], [1, 2, 3])
         recs = [k for k in rows if k.startswith("clone.use.")]
         self.assertEqual(len(recs), 2)
@@ -216,11 +223,19 @@ class Window(Copied):
         self.assertTrue(self.engine.has(rows[recs[0]]["voice"]))
         sent = len(hub.overlay.sent) if hasattr(hub.overlay, "sent") else 0
         self.assertIsNone(hub.set_setting("clone.name", "Simone"))
-        self.assertIsNone(hub.set_setting("clone.keep", True))
-        draft = self.wait()
+        with unittest.mock.patch.object(settings, "_show") as shown:
+            self.assertIsNone(hub.set_setting("clone.keep", True))
+            draft = self.wait()
+            for _ in range(200):  # drawn again just after it stops being busy
+                if shown.called:
+                    break
+                threading.Event().wait(0.01)
         self.assertEqual(draft["error"], "")
+        shown.assert_called_with(hub, "Voices")  # kept: the window goes back to Your Voices
         self.assertTrue(self.engine.has("clone:Simone"))
         rows = self.rows()
+        self.assertTrue(self.rows("Voices")["heading.yours"]["fold"])
+        self.assertFalse(self.rows("Voices")["clone.open"]["primary"])  # blue only while there is none
         self.assertEqual((rows["rename.clone:Simone"]["value"], rows["rename.clone:Simone"]["button_key"]), ("Simone", "forget.clone:Simone"))
         self.assertEqual(rows["clone.name"]["value"], "")  # ready for the next one
         self.assertIsNone(hub.set_setting("rename.clone:Simone", "Mine"))
@@ -278,7 +293,7 @@ class Window(Copied):
         self.make()
         with unittest.mock.patch.object(clone, "has_pocket", lambda: False):
             rows = self.rows()
-        self.assertEqual((rows["heading.clone"]["install"], rows["heading.clone"]["pack"]), ("install.pocket", "missing"))
+        self.assertEqual((rows["heading.pocket"]["install"], rows["heading.pocket"]["pack"]), ("install.pocket", "missing"))
         self.assertNotIn("clone.name", rows)
 
 

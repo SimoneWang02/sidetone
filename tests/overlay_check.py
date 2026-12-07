@@ -804,8 +804,8 @@ if not ONLY or "settings-pack".startswith(ONLY) or ONLY.startswith("settings-pac
     for at in ([520, 506], [826, 229], [round(tall[2] / scale) - 58, 24]):
         send(type="settings", open=True, quiet=True, sections=sections, section="Voices", click=at)
         time.sleep(0.3)
-# Copied voices (2026-12-03): Your Voices with one, and Clone a Voice opened with its name, the
-# kept recordings to tick, Add Files, Hear It and Keep; then Clone a Voice before Pocket is installed.
+# Copied voices (2026-12-03): Voices with Your Voices folding and the Start button, then the
+# Clone a Voice page (its three steps), and that page before Pocket is installed.
 if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-clone"):
     import tempfile  # noqa: E402
     import unittest.mock  # noqa: E402
@@ -829,8 +829,8 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
             self.speech = type("Queue", (), {"engine": type("Engine", (), {"clones": clones})()})()
             self.cfg = base.Config(run="", state=kept, whisper_language="en,it")
 
-    def clone_shot(name, hub):
-        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices")
+    def clone_shot(name, hub, section=settings_mod.CLONE_PAGE):
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section=section)
         shot(name, 0.7)
 
     # Each recording 9 s of speech (the files are empty); the fold comes open by itself, as
@@ -838,6 +838,8 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
     with unittest.mock.patch.object(clone, "has_pocket", lambda: True), \
             unittest.mock.patch.object(settings_mod, "_speech_seconds", lambda path: 9.0):
         hub = CloneHub(yours=False)
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices")
+        scale = max(bounds()["pieces"], key=lambda p: p[2] * p[3])[2] / 790  # Windows' display scale (SettingsWindow.Broad)
         send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[732, 24])  # full size: the three steps
         time.sleep(0.3)
         clone_shot("settings-clone-new", hub)  # 18 s ticked: Make a Sample is blue
@@ -848,7 +850,12 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
         clone_shot("settings-clone-heard", hub)  # Keep is blue
         hub = CloneHub(yours=True)
         settings_mod._draft(hub)["ticked"] = {f"{kept}/recordings/{i}.wav": i == 0 for i in range(3)}
-        clone_shot("settings-clone-yours", hub)  # Your Voices above; one recording ticked
+        clone_shot("settings-clone-yours", hub)  # one recording ticked
+        clone_shot("settings-clone-voices", hub, "Voices")  # Your Voices open, Start under it
+        clone_shot("settings-clone-none", CloneHub(yours=False), "Voices")  # no copy yet: Start is blue
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(CloneHub(yours=False)), section="Voices", click=[round(1708 / scale), round(327 / scale)])  # Start, as drawn maximized
+        time.sleep(0.3)
+        shot("settings-clone-opened", 0.7)  # Start clicked: the page, with no word from the hub
     with unittest.mock.patch.object(clone, "has_pocket", lambda: False):
         clone_shot("settings-clone-install", CloneHub(yours=True))
     send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[1366, 24])  # back to its size

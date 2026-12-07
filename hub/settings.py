@@ -15,6 +15,9 @@ setting is one entry of SECTIONS:
            | heading (a title over the next card; "fold": it opens and closes it, "summary" beside it)
            | intro (a sentence under the section's title; the Voices section only)
     name, help   what the window writes: a few words, and one plain sentence under them
+    page   on a button row: it opens that section in the window itself, the hub is not told.
+           A section with "under" (Clone a Voice, added by `describe`) is such a page: not in the
+           list at the left, with a back arrow to the section it is under
 
 A change takes effect at once and is written to config.json, so it is still there after a
 restart. Adding a setting to the window is adding a line here.
@@ -678,9 +681,9 @@ def jobs(hub) -> dict:
     return hub.__dict__.setdefault("_packs", {})
 
 
-def _show(hub) -> None:
+def _show(hub, section: str = "") -> None:
     if getattr(hub, "_settings_open", False) and hub.overlay:
-        hub.overlay.send({"type": "settings", "open": True, "title": NAME, "sections": describe(hub)})
+        hub.overlay.send({"type": "settings", "open": True, "title": NAME, "sections": describe(hub), "section": section})
 
 
 def install(hub, what: str) -> str | None:
@@ -894,10 +897,12 @@ def _candidates(hub) -> list:
     return found
 
 
+CLONE_PAGE = "Clone a Voice"
+
+
 def _clone_items(hub) -> list:
-    """Your Voices (each copied voice: ▶, Rename, Remove) and Clone a Voice in three steps:
-    the recordings with how much speech they hold, a sample to hear, a name and Keep. Only the
-    next step's button is blue. Before Pocket TTS is installed: its Install."""
+    """Under Voices: Your Voices, a fold with each copied voice (▶, Rename, Remove), and the
+    button that opens Clone a Voice, a page of its own (`_clone_page`)."""
     engine = hub.speech.engine
     if not hasattr(engine, "clones"):
         return []
@@ -906,19 +911,33 @@ def _clone_items(hub) -> list:
     draft = _draft(hub)
     yours = sorted(v for v in engine.clones if not v.startswith("clone:."))
     if yours:
-        found.append({"kind": "heading", "key": "heading.yours", "name": "Your Voices", "fold": False, "last": False,
-                      "help": "Copied from recordings. They are with the English voices, to tick for sessions."})
+        found.append({"kind": "heading", "key": "heading.yours", "name": "Your Voices", "fold": True, "open": True, "last": False,
+                      "help": "", "summary": f"{len(yours)} voice" + ("s" if len(yours) > 1 else "")})
         for v in yours:
             found.append({"key": f"rename.{v}", "kind": "text", "inline": True, "name": v[6:], "value": v[6:], "voice": v,
                           "help": "Just kept. Tick it under English so a session speaks with it." if draft.get("kept") == v
                                   else "Copied " + _day(time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(engine.clones[v])))),
                           "playing": previewing == v, "button": "Remove", "button_key": f"forget.{v}"})
-    heading = {"kind": "heading", "key": "heading.clone", "name": "Clone a Voice", "help": "", "fold": True, "summary": "",
-               "last": False, "open": not yours}
-    found.append(heading)
+    found.append({"kind": "heading", "key": "heading.clone", "name": CLONE_PAGE, "fold": False, "help": ""})
+    found.append({**button("clone.open", "From Your Recordings",
+                           "A voice copied from recordings, made and kept on this computer. English only for now.", "Start"),
+                  "page": CLONE_PAGE, "primary": not yours})
+    return found
+
+
+def _clone_page(hub) -> list:
+    """Clone a Voice in three steps: the recordings with how much speech they hold, a sample to
+    hear, a name and Keep. Only the next step's button is blue. Before Pocket TTS is installed:
+    its Install."""
+    found = []
+    previewing = getattr(hub, "_previewing", "")
+    draft = _draft(hub)
     if not clone.has_pocket():
+        heading = {"kind": "heading", "key": "heading.pocket", "name": "Pocket TTS", "help": "", "fold": True, "summary": "",
+                   "last": False}
         _pocket_heading(hub, heading)
-        return found
+        return [{"kind": "intro", "key": "intro.clone", "name": "",
+                 "help": "Voices are copied by Pocket TTS, which runs on this computer."}, heading]
     found.append({"kind": "intro", "key": "intro.clone", "name": "",
                   "help": "A voice copied from recordings, made and kept on this computer. English only for now."})
     candidates = _candidates(hub)
@@ -1053,7 +1072,7 @@ def _clone_job(hub, what: str) -> str | None:
             draft["failed"] = what
         draft["busy"] = ""
         hub.publish()
-        _show(hub)
+        _show(hub, "Voices" if draft.get("kept") else "")  # kept: back to Your Voices, where it is
 
     threading.Thread(target=run, daemon=True, name=f"clone {what}").start()
     _show(hub)
@@ -1231,6 +1250,9 @@ def describe(hub) -> list:
             resettable = [i for i in values if default(i["key"]) is not None]
             sections.append({"name": name, "items": values, "resettable": bool(resettable),
                              "changed": any(not _same(i, i["value"], default(i["key"])) for i in resettable)})
+    if hasattr(hub.speech.engine, "clones"):  # a page opened from Voices, not in the list at the left
+        sections.append({"name": CLONE_PAGE, "under": "Voices", "resettable": False, "changed": False,
+                         "items": [{**i, "help": i.get("help", ""), "value": i.get("value")} for i in _clone_page(hub)]})
     return sections
 
 
