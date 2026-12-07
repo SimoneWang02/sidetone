@@ -6,7 +6,8 @@ if [ -z "${CS_RUN:-}" ]; then
 fi
 # /tmp/sidetone-UID is a name any other user of the machine can make first. A run folder that
 # is not ours holds no hub of ours: the hooks then go on as with no hub, and none is started in it.
-[ ! -e "$CS_RUN" ] || [ -O "$CS_RUN" ] || CS_RUN=/dev/null/sidetone
+# One not there yet is made here, so that nobody can take the name between this line and its use.
+[ -O "$CS_RUN" ] || { mkdir -p -m 700 "$CS_RUN" 2>/dev/null && [ -O "$CS_RUN" ]; } || CS_RUN=/dev/null/sidetone
 CS_STATE=${CS_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/sidetone}
 CS_SOCK=$CS_RUN/hub.sock
 KOKORO_DIR=${KOKORO_DIR:-$HOME/.local/share/kokoro}

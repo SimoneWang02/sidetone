@@ -83,6 +83,19 @@ class SomeoneElsesRunFolder(unittest.TestCase):
         self.assertEqual(asked, [])  # nor was it told what Claude wanted to run
 
 
+class ARunFolderNotYetThere(unittest.TestCase):
+    def test_a_hook_makes_it_ours_before_anything_is_looked_for_in_it(self):
+        # Looked at once and used a moment later, the name could be taken in between by
+        # someone who makes and removes the folder over and over. Made by the hook itself, it
+        # is ours from then on: in /tmp only its owner can remove it.
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        folder = os.path.join(tmp, "run")
+        done = subprocess.run([os.path.join(ROOT, "hooks", "stop.sh")], input="{}", capture_output=True, text=True,
+                              env={**os.environ, "CS_RUN": folder, "CS_STATE": tmp, "HOME": tmp}, timeout=10)
+        self.assertEqual((done.stdout, done.returncode), ("", 0), done.stderr)
+        self.assertEqual((os.stat(folder).st_uid, os.stat(folder).st_mode & 0o777), (os.getuid(), 0o700))
+
+
 class WithoutAHub(unittest.TestCase):
     """display.sh and speak.sh doing the hub's work themselves. No hub can be reached or started
     (the run folder cannot exist), and `say`, the first voice they look for, is a stand-in that
