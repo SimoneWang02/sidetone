@@ -111,7 +111,7 @@ Nothing: this branch changes no code.
    line cannot read out code or paths. When the session file says `shell` (a command left
    running), the line could be "<name> is waiting on background work".
 2. **Speak a permission prompt at once when you are not looking at its terminal** (section 9,
-   item 1). Today every prompt and question waits about 6 s for Claude Code's notification.
+   item 2). Today every prompt and question waits about 6 s for Claude Code's notification.
 3. **The context arc's window** (Found 2): count against the auto-compact window (about 400K;
    Claude Code's status line now does the same) or keep 1M? I recommend 400K as the new
    default, since "full" should mean "about to compact". The window is already a setting.
@@ -130,12 +130,190 @@ Nothing: this branch changes no code.
 
 ## 7. Evaluation
 
-(filling in)
+**What works.** The core loop is reliable and quick. 98.8% of replies carry their line; 97% of
+lines are said while the reply streams; since the speech moved to the graphics card
+(2026-12-01) a line is heard a median 0.37 s after it is written (p90 0.40 s), and push-to-talk
+is text in a median 0.25 s (p90 0.70 s; `voice.log`, `hub.log`). Push-to-talk is the author's
+main way in: 1751 recordings in three weeks, 1541 sent at once, 220 held for a busy session,
+57 read after a step, 21 answering a question, and only 7 taken back, so the wrong session
+rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 2026-12-01. The
+601 tests pass and drive the real hook scripts and real hub processes.
+
+**Where the design is weakest**, most important first:
+
+1. **Silence is the failure mode nobody hears.** Everything rests on Claude writing its own
+   line. It does, when reminded; turns that wake without a prompt get no reminder and one in
+   six ends silent, and the hub has no fallback (Found 1). A fallback line closes it; an
+   instruction that reaches every turn would lower it. Two ways to try, not measured: the
+   same text from a `SessionStart` hook (once per session and after each compaction, so also
+   about 180 fewer tokens per prompt), or an output style. Output styles are exclusive, and
+   the author already runs one (Holdup), so a Sidetone style would push out the user's own:
+   the `SessionStart` way is the one that fits.
+2. **It leans on Claude Code's insides, which change every day.** 2.1.325 to 2.1.337 in about
+   three weeks. The hub reads the undocumented `~/.claude/sessions/*.json` (its `status`
+   values already changed once: `shell`), counts context from transcripts, parses the text
+   `/usage` prints, and uses `MessageDisplay` and `asyncRewake`. Nothing checks the version:
+   not `install.sh`, not the hub. An update that renames a field shows up as a wrong light,
+   not an error. The `TODO.md` idea of a weekly task that reads the release notes (line 859)
+   is the cheap guard; tonight's notes (section 8) are a first pass of it.
+3. **The overlay is one 6196-line file in C# 5, Windows only, tested by pictures.** All the
+   logic is in the hub, where it is tested, which is the right split; but every look and key
+   lives in a file that cannot be unit-tested, is compiled at run time, and must be rewritten
+   for each other platform. The Mac and Linux port (branch `mac-overlay`) is 204 commits
+   behind main and untouched since 2026-11-24.
+4. **Breadth has outgrown the newcomer's path.** The parts by size (lines of code):
+
+   | Part | Lines | What it does |
+   |---|---:|---|
+   | Hooks (`hooks/*.sh`) | 370 | everything on Claude Code's side |
+   | Hub core (`hub.py`, `state.py`, `server.py`, `base.py`) | 3025 | sessions, queue, settings |
+   | Talking (`talk.py`, `stt.py`) | 1929 | push-to-talk, follow-ups, side questions, stop, clear |
+   | Permissions (`permissions.py`) | 424 | prompts and questions by key or voice |
+   | Speech (`tts.py`, `packs.py`, `clone.py`, `language.py`, `gpu.py`, `sounds.py`, `sndfile.py`) | 1576 | voices, languages, cloning |
+   | Overlay drawing (`Overlay.cs` less its settings window, `overlay.py`) | 5146 | bar, island, bubble, keys |
+   | Settings window (`settings.py` + `SettingsWindow` in `Overlay.cs`) | 2948 | the largest single feature |
+   | Characters (`characters.py`, `sketch.py`) | 2384 | pixel-art figures, **off by default** |
+   | Usage and context (`usage.py`) | 499 | plan usage, context arc |
+   | Terminal tint and VS Code (`terminal.py`, `vscode/extension.js`) | 445 | which terminal is which |
+
+   The characters are the clearest case: off for every new install, yet as large as talking
+   and permissions together, 46 commits, and 50.6 s of the 114 s the tests take (59 tests,
+   drawing every frame). The documentation that steers the work is as large as the code it
+   steers: `TODO.md` 2556 lines (about 900 of them open items), `features.md` 2517,
+   `facts.md` 1054. `TODO.md` reads as a diary; the questions waiting on the author are
+   spread through it instead of in one place.
+5. **Six seconds before a prompt is spoken**, by design, so as not to talk over someone
+   answering in the terminal (`docs/dev/features.md:1132`). The extension already knows which
+   terminal is in front and whether VS Code has the keyboard; the wait could apply only when
+   you are looking at that terminal (section 9, item 2).
+
+**What breaks first for a newcomer**, reading the README and running `install.sh` (read, not
+run; the real installer was not run):
+
+1. Not on Windows 11 with WSL2: no overlay and no keys, so push-to-talk, hotkey answers and
+   the settings window are gone, and nothing says why (Found 5). The README's status line
+   says it, once, near the top.
+2. An older Claude Code: the README asks for "a recent Claude Code (built on 2.1.325)", and
+   nothing checks it. Claude Code's own changelog says a settings file naming an event an
+   older version does not know "opens a dialog at start" (2.1.332, about another event); the
+   same likely holds for `MessageDisplay` on a version before it. Not tried.
+3. A checkout path with a space: every hook fails (Found 4, proved with the same `jq`).
+4. The README says things that are no longer so (Found 3 and 7): a spoken name that is never
+   said, 128 tests, cloning impossible.
+5. Downloads: about 350 MB for the voice and 460 MB for Whisper, asked for up front; 4.5 GB
+   more if they accept the graphics card. Said clearly, so not a break.
+6. On a keyboard with AltGr (most of Europe), Ctrl+Alt keys and AltGr characters collide; a
+   fix is built but has only met injected keys (`TODO.md:498`).
+
+**Most likely to fail in daily use**: a silent turn (Found 1); a light that says "done" while
+work goes on in the background (the same replies); after a Claude Code update, a state read
+wrong from the session files (point 2 above). Not a likely failure, checked and fine: the new
+cap on `asyncRewake` wakes (section 8).
 
 ## 8. Outward
 
-(filling in)
+Notes with every changelog line quoted: `night-notes/claude-code-changes.md`; new projects:
+`night-notes/similar-projects-new.md`. Claude Code here is 2.1.337; `facts.md` last measured
+2.1.335 (2026-12-03), the README names 2.1.325. Items marked "read in the program" were checked
+by me in the installed 2.1.337 itself, not only in the changelog.
+
+**Claude Code, what matters to the hooks**, most important first:
+
+1. **New `Interrupt` hook event** (2.1.335: "fires when a turn is interrupted and says whether
+   a person, another session or the system stopped it"). Not in the hooks reference yet. Read
+   in the program: the payload is the common fields plus `source` (`user` or `system`),
+   `reason` (`stop`, `rewind`, `permission_denied`, `other`) and, for a stop, `via`
+   (`terminal` or `client`). Today the hub learns of an Esc from `PostToolUse` with
+   `is_interrupt`, or from the session file a few seconds later (`hub/hub.py:584`, quiet over
+   3 s). Caution: Claude Code versions that do not know an event named in settings show a
+   dialog at start, so using it means a minimum version.
+2. **A cap on `asyncRewake` wakes** (2.1.333: "wakes now stop after 8 in a row"). Read in the
+   program: only a wake within 2 s of the hook's start counts (a hook that ran 2 s or more
+   resets its count; one that ran a minute always wakes), and any tool call clears the count.
+   `listen.sh` waits for your voice, so its wakes almost never count; at most, eight queued
+   follow-ups each answered with no tool call. No risk in practice.
+3. **Auto-compact near 400K on 1M models** (2.1.334) and the status line's
+   `used_percentage` now counted against that window (2.1.336). Hence Found 2.
+4. **`rewakeSummary`**, read in the program (marked internal, not documented): a hook setting
+   that replaces "Stop hook feedback", the label your spoken words get in the terminal (a
+   limit the README lists). As a fixed text in `settings.json` it could say "Your words, by
+   voice"; as JSON printed by the hook it is honoured only for plugins from official
+   marketplaces. Internal, so it may change; worth one try in a lab.
+5. **Session files** now carry `name`, `nameSource` (`auto`, `user`, `derived`), `nameSince`
+   and `statusUpdatedAt`; `facts.md` does not record them. The hub already reads `name`.
+6. Fixes that touch Sidetone's paths: a session that stopped answering prompts with no error
+   (a regression in 2.1.335, the version last measured; fixed 2.1.336); a finished tool call
+   run again when its permission answer was repeated in a transcript over 5 MB (2.1.336); a
+   background session running a cancelled turn again after a restart (2.1.336, 2.1.337: such a
+   turn would have been spoken twice).
+7. Not useful here: `http` hooks still only POST to a URL, no Unix socket, so they do not fit
+   a hub that listens only on a socket. `terminalSequence` output allows only titles and
+   notifications (OSC 0/1/2/9/99/777), not colors, so the tint stays as it is.
+8. **Claude Code still does not speak.** `/voice` is dictation only (hold to talk, tap mode,
+   VS Code Ctrl+D). Requests for spoken output are open issues (#37369, #45863, #50720).
+
+**Others since `similar-projects.md`** (read on their own pages by the research agent; star
+counts as seen tonight):
+
+- **OpenAI Codex now talks back**, in the ChatGPT desktop app and Codex on iOS: start tasks,
+  check them, follow up and switch between them by voice, one voice chat at a time, through a
+  cloud model. Inside its own app, not next to your terminals.
+- **aq, "attention queue"** (nodo-labs-uk/attention-queue, 15 stars, Show HN): the same story,
+  "your brain is serial, your agents are not": everything that needs you from Claude Code,
+  Codex and Antigravity in one queue, answered with one key. Silent, Linux and tmux only.
+- **Readback** (badedokun/readback, 2 stars, 2026-11-24): a plugin that speaks a 1 to 2
+  sentence summary at the end of each turn (by rules, or a Haiku call) and approves or denies
+  prompts by voice; never a destructive command by voice. Not while streaming; one voice.
+- **10-voice** (suraud/claude-code-voice-skill, a Japanese skill for Apple-silicon Macs):
+  push-to-talk, several projects taking turns, a tab picks who you talk to. The closest in
+  features; speaks through a tool Claude calls, so after the reply.
+- **CVA** (dakshgarg114/claude-code-voice-agent, Mac): talk over it to stop it, permission
+  popups by voice; sessions must be started inside the app.
+- **ccsend** (tcsenpai/ccsend, unverified): sends text into a running Claude Code session over
+  Claude Code's own local socket, without a hook. If it holds up, a way to deliver spoken
+  words with no listener per session and no "Stop hook feedback".
+
+**What is still Sidetone's own**: speaking while the reply streams, from a line Claude writes,
+with no extra model call: nothing found does that. Several sessions in turn with your voice to
+a chosen one now exists elsewhere, but inside other apps or on the Mac. Answering prompts
+from outside the terminal is now common; a Windows overlay with hotkey answers and a voice
+per session is not.
 
 ## 9. What would cut attention latency next
 
-(filling in)
+Ranked by how much waiting it removes, times how often. Sizes are rough.
+
+**From the session to you**
+
+1. **Never end in silence** (Found 1; section 4, item 1). A stop with no line says something:
+   "<name> is done", or "<name> is waiting on background work" when the session file says
+   `shell`. Removes the worst wait there is, the one that never ends: about one silent stop a
+   day today. Small: the `Stop` branch in `hub/hub.py` and one setting.
+2. **Speak a prompt at once when you are not looking at its terminal** (section 4, item 2).
+   Every permission prompt and question waits about 6 s today. The extension reports the
+   terminal in front and when VS Code gains the keyboard (`vscode/extension.js:217`); it would
+   also need to report losing it. Keep the wait only when that session's terminal is in front
+   in a focused VS Code. 89 prompts and questions were spoken in three weeks of the author's
+   `voice.log` (1 to 11 on a day that had any), so about half a minute on a busy day; far more
+   for anyone not in auto mode. Small to medium (extension and hub).
+3. **"Waiting on background work" as a state of its own**, not "done". The silent replies of
+   Found 1 are exactly these turns, and a "done" light invites a switch that finds nothing to
+   do. Small: the session file's `shell` status and open tasks are already read.
+4. **The `Interrupt` event** (section 8, item 1): the light leaves "working" the moment you
+   press Esc or deny a prompt, instead of about 3 s later, and the hub knows who stopped it.
+   Small, but needs a version check first (see section 7, point 2), which is worth having
+   anyway.
+5. **A phone notification when you are away** (`TODO.md` "Later"): the voice cannot reach an
+   empty room. Medium to large; after the release.
+
+**From you to the session**
+
+6. **One path for spoken words into a session** (research first): today each session keeps a
+   bash listener on the hub and is woken by `asyncRewake`, the words show in the terminal as
+   "Stop hook feedback", and words for a busy session wait for its next tool step (a test
+   run of minutes holds them that long). `ccsend` claims a direct way through Claude Code's
+   own socket; `rewakeSummary` would at least label the words (section 8, item 4). A lab
+   session would settle both in an hour.
+7. Not worth doing now, measured: the wrong session getting your words (7 taken back of
+   1541), push-to-talk speed (0.25 s), the voice's start (0.37 s), the reload of the speech
+   model after 10 idle minutes (about 0.5 s more on the first press).
