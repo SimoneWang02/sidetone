@@ -75,7 +75,23 @@ The overlay fixes need `sidetone overlay restart`; the extension fix needs
    running and recovers as soon as names differ. Rows are kept by name
    (`overlay/Overlay.cs:4257`). Not fixed: nothing reaches it.
 
+8. **`sidetone settings speed inf` (or `1e999`, `nan`) got no answer.** Fixed (section 2).
+   `hub/settings.py` `_fit`: `float()` takes them, then `round()` raised an `OverflowError`
+   nothing caught, and the request was dropped instead of saying "speed is a number from 0.5
+   to 2". The window's sliders cannot send such a value; only the command line can.
+
 Checked and found sound (no change needed):
+
+- The settings window's values (brief item 5): numbers are sliders clamped to their range
+  and step, choices must be one of the options, colors `#RRGGBB`, hotkeys one key with the
+  keys held; a wrong one is refused with a sentence and changes nothing. Only the infinite
+  number above got through.
+- The VS Code extension's error paths (brief item 6): no hub, an old hub (not 200), a hub that
+  hangs (60 s timeout) all retry after 5 s; a terminal closed in the middle of a key sequence
+  takes the rest without error; a folder that is gone opens the new terminal in the editor's
+  own. One untidy corner, not worth code: a response cut off by a terminal opening in the
+  same instant has no `error` listener, so VS Code would log an "aborted" error; it retries
+  anyway.
 
 - Odd messages from the hub. 45 kinds sent to a private overlay: odd characters in names
   (emoji, half a surrogate pair, right-to-left, newlines), 20,000-character names and lines,
@@ -122,6 +138,9 @@ Checked and found sound (no change needed):
   extension with a stand-in editor whose shells take 200 and 500 ms to start; the hub held
   `[101]` before the fix, `[101, 102]` after). Reaches the editor with
   `sidetone vscode install` and a window reload.
+- `3bcc6fc` An infinite number from the command line is refused with the usual sentence. Test:
+  `tests/test_settings.py` `test_what_cannot_be_is_refused_and_changes_nothing` (now also
+  "inf", "-1e999", "nan"; failed with the `OverflowError` before).
 - `ff858f0` `tests/overlay_check.py` (test tool only, reported by the design session): the
   click that brings the settings window back from maximized was at x 1366, right only for
   another screen; on 2560x1440 the window stayed maximized and the click checks after it
