@@ -30,7 +30,9 @@ Two things before any merge:
   `sidetone status` says whether the hub or overlay is still older than the code.
 
 New hooks with the old hub are safe for the minutes in between: no hook changed what it sends
-the hub or expects back.
+the hub or expects back. The worst until the restart: words for a session whose agent works
+after its turn wait until the agent ends (the hooks session's table, their section 7: hooks
+alone delay words, the hub alone gives some to the agent).
 
 ## 2. For you to decide
 
