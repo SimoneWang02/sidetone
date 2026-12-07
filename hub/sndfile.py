@@ -55,7 +55,8 @@ def read(path: str):
         samples = np.zeros(info.frames * info.channels, dtype=np.int16)
         got = lib.sf_readf_short(handle, samples.ctypes.data, info.frames)
         samples = samples[:got * info.channels].reshape(-1, info.channels)
-        return samples.mean(axis=1).astype(np.int16) if info.channels > 1 else samples[:, 0], info.samplerate
+        # float32 gives the same samples as numpy's float64 and needs half of its memory: a file is read whole
+        return samples.mean(axis=1, dtype=np.float32).astype(np.int16) if info.channels > 1 else samples[:, 0], info.samplerate
     finally:
         lib.sf_close(handle)
 

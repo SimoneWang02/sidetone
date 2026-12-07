@@ -89,6 +89,30 @@ class Example(unittest.TestCase):
         self.assertAlmostEqual(clone.speech_seconds(path), 6.24, delta=0.1)
         self.assertAlmostEqual(len(clone.example([path])) / 2 / clone.RATE, 6.24, delta=0.1)
 
+    def test_a_long_stereo_upload_is_read_in_little_more_memory_than_its_samples(self):
+        # An upload is read whole; averaging its channels in float64 needed 3.5 times its samples
+        # (a 10-minute 48 kHz stereo file: 416 MB at the peak, more than the speech cut after it).
+        import shutil
+        import tracemalloc
+
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        path = os.path.join(tmp, "talk.wav")
+        samples = (np.sin(np.arange(48000 * 20) / 30) * 8000).astype("<i2").repeat(2)
+        with wave.open(path, "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(48000)
+            w.writeframes(samples.tobytes())
+        tracemalloc.start()
+        try:
+            one, _ = clone.sndfile.read(path)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(len(one), 48000 * 20)
+        self.assertLess(peak, 3 * samples.nbytes)
+
     def test_too_little_speech_is_said_so(self):
         tmp = tempfile.mkdtemp(prefix="cs-test-")
         short = write(os.path.join(tmp, "a.wav"), np.concatenate([quiet(0.5), tone(2), quiet(0.7)]))
