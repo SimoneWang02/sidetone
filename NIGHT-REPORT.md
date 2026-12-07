@@ -105,6 +105,11 @@ Nothing: this branch changes no code.
 - **Where sessions compact**: 332K, 383K, 250K tokens (the last three automatic compactions,
   2026-12-03 to 2026-12-07, from `compactMetadata` in the transcripts).
 - **The reminder's size**: 763 characters, 144 words (1030 characters in plan mode).
+- **The live hub's memory** (`ps`, read-only, 00:37, started 10 minutes before, the voice on
+  the graphics card): 2.26 GB resident. The README's "about 0.5 GB ... about 1.2 GB while the
+  Whisper model is loaded" are figures for the processor; the graphics card's libraries take
+  host memory too. Belongs to the `TODO.md` item "Graphics card or processor, in the
+  documentation" (line 743).
 - **Test suite**: each run passed, 601 tests, 114.6 s and 115.2 s (runs 1 and 2) on an idle
   machine (load 1.1 to 1.7 on 24 threads). Time by file: `test_characters` 50.6 s for 59
   tests, `test_hub` 47.4 s for 278, everything else 14 s. Five runs: in progress.
@@ -131,13 +136,14 @@ Nothing: this branch changes no code.
    The first version is meant to cover every platform; each day makes the merge harder. My
    recommendation: decide now whether the first version waits for it; if yes, merge main into
    it before any more features land.
-
 5. **Label spoken words in the terminal**: one line, `"rewakeSummary": "Your words, by
    voice"` (or another text) beside each `listen.sh` entry in `hooks/settings-snippet.json`,
    in place of "Stop hook feedback" (seen live tonight). The field is internal to Claude Code
    and may change or vanish; a version that does not know it ignores it, as far as I can
-   tell (not tried). My recommendation: take it, with the README's limit rewritten, since it
-   costs one line and fails harmlessly. It changes what you see, so it is yours to choose.
+   tell (not tried). With "Your Words in the Terminal" (`words_in_terminal`) on, the words
+   themselves still follow above the reply, so the two fit together. My recommendation: take
+   it, with the README's limit rewritten, since it costs one line. It changes what you see,
+   so it is yours to choose.
 
 ## 5. Proposed text for TODO.md / features.md
 
