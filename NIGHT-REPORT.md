@@ -8,7 +8,7 @@ gets nowhere. The serious finds are at the edges a first public user would meet,
 author's machine: a shared computer without `XDG_RUNTIME_DIR`, a checkout in a folder with a
 space, a private or linked `settings.json`. Eight bugs proven with a failing test and fixed, `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
 
-Status of this file: filled in as the night goes; the newest state is always pushed.
+Status of this file: complete as of 01:55. Stopped there: the shared usage was at 79%, and the rule is to start nothing new at 80%.
 
 ## 1. Found
 
@@ -293,10 +293,9 @@ not reach `claude` itself.
   `test_hub.ClaudeCodesOwnRecords.test_another_command_of_the_session_does_not_answer_the_question`
   (`tests/test_hub.py:2994`, 1 of 612). It starts real processes and reads the process list;
   the same code had passed the whole run one push earlier, and four other sessions were
-  running tests. I did not touch that test: told to the hub session, and the push tried again.
-  If the last commit on the branch is the report and not the guard test, the second try
-  failed too and the guard test is only in this worktree (commit `e0180bd`).
+  running tests. I did not touch that test: told to the hub session. The second push, of the
+  same commit, passed every test at 01:53, so the guard test is on the branch (`e0180bd`).
 - **How long the night's commits took**: every commit and push waits on one test lock shared
   by the five sessions (7 minutes or more each). The fixes were written and tested within the
-  first 40 minutes and then committed one by one from a queue; if a commit named in section 2
-  is missing from the branch, the queue was cut off and the work is in this worktree.
+  first 40 minutes and then committed one by one from a queue, the last at 01:53. Every commit
+  named in section 2 is on the branch and pushed.
