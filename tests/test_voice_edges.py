@@ -13,6 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "hub"))
 import stt  # noqa: E402
 import tts  # noqa: E402
+import base  # noqa: E402
+from test_hub import FakeOverlay, FakeRecorder, FakeSounds, FakeTranscriber, HubCase, ask, ev, tag, wait_for  # noqa: E402
 
 
 class TwoRecordingsAtOnce(unittest.TestCase):
@@ -125,6 +127,95 @@ class TalkingWhileLinesWait(unittest.TestCase):
         queue.resume()
         self.assertTrue(queue.wait_idle(5))
         self.assertGreaterEqual(waited["Came while you talked."], 0.0)
+
+
+class WhereTalkingMeetsTheRest(HubCase):
+    """The talk key held while something else is under way: a line, a prompt, the mute key."""
+
+    def make(self, duration=0.0, **kw):
+        hub = super().make(duration, followup_delay=0.0, talk_tail=0, label="never", **kw)
+        hub.overlay = self.overlay = FakeOverlay()
+        hub.recorder, hub.transcriber = FakeRecorder(), FakeTranscriber()
+        self.addCleanup(setattr, base, "TAP", base.TAP)
+        self.addCleanup(setattr, base, "MIN_SHOWN", base.MIN_SHOWN)
+        base.TAP = base.MIN_SHOWN = 0
+        hub.on_event(ev("SessionStart", sid="a", cwd="/w/a"))
+        hub.on_event(ev("SessionStart", sid="b", cwd="/w/b"))
+        return hub
+
+    def test_a_prompt_of_another_session_is_still_said_after_you_talked(self):
+        hub = self.make()
+        hub.request_permission(ask(sid="a", cwd="/w/a"))
+        hub.listen("b")
+        hub.talk_target = "b"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+        hub.transcriber.text = "Run the linter too."
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: not hub._transcribing))
+        self.assertIn("Permission needed: Run tests", self.spoken())
+
+    def test_the_mute_key_while_you_talk_silences_what_waited_and_the_words_still_go(self):
+        hub = self.make(duration=0.3)
+        hub.sounds = FakeSounds()
+        listener = hub.listen("a")
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
+        time.sleep(0.05)
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())  # cuts A's line
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
+        hub.toggle_mute()
+        hub.transcriber.text = "Add a test."
+        hub.talk_end()
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "Add a test.")
+        self.assertEqual(self.spoken(), ["A is talking."])  # only the part before the key: nothing after it
+        hub.toggle_mute()
+        time.sleep(0.1)
+        self.assertEqual(self.spoken(), ["A is talking."])  # turned on again, nothing old comes back
+
+    def test_the_cancel_key_while_you_talk_brings_back_every_line_that_waited(self):
+        hub = self.make(duration=0.2)
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
+        time.sleep(0.05)
+        hub.talk_target = "b"
+        self.assertTrue(hub.talk_start())
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
+        hub.on_event(ev("SessionStart", sid="c", cwd="/w/c"))
+        hub.on_display(ev("MessageDisplay", sid="c", cwd="/w/c", delta=tag("C failed.")))
+        hub.cancel()
+        self.assertFalse(hub.recorder.recording)
+        self.assertEqual(sorted(self.spoken()), sorted(["A is talking.", "A is talking.", "B finished.", "C failed."]))
+
+    def test_words_for_a_session_whose_turn_ends_while_you_talk_reach_it_once(self):
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        listener = hub.listen("a")
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("A is done.")))
+        hub.transcriber.text = "Now the docs."
+        hub.talk_end()
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "Now the docs.")
+        self.assertEqual(hub.followups.get("a", []), [])
+        self.assertEqual(self.spoken(), ["A is done.", "Sent."])
+
+    def test_words_for_a_session_whose_turn_ends_while_they_are_written_down_reach_it_once(self):
+        hub = self.make()
+        hub.transcriber.seconds = 0.3
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        listener = hub.listen("a")
+        hub.talk_target = "a"
+        hub.transcriber.text = "Now the docs."
+        self.assertTrue(hub.talk_start())
+        hub.talk_end()
+        time.sleep(0.1)
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("A is done.")))
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "Now the docs.")
+        self.assertTrue(wait_for(lambda: not hub._transcribing))
+        self.assertEqual(hub.followups.get("a", []), [])
 
 
 if __name__ == "__main__":
