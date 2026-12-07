@@ -4534,7 +4534,10 @@ namespace ClaudeSpeaks
         {
             // Showing or resizing a window makes WPF draw at once, which lands back here; without
             // this guard the steps pile up inside each other and the motion freezes for a moment.
-            if (inFrame) return;
+            // The screen's refresh paces this only while the display is on: asleep, WPF called it
+            // over 2,000 times a second, a whole core while a session worked (measured). 3 ms
+            // skips no frame of a screen up to 240 Hz.
+            if (inFrame || Ui.Now - lastFrame < 0.003) return;
             inFrame = true;
             try { Step(); }
             finally { inFrame = false; }
