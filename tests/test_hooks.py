@@ -96,6 +96,25 @@ class ARunFolderNotYetThere(unittest.TestCase):
         self.assertEqual((os.stat(folder).st_uid, os.stat(folder).st_mode & 0o777), (os.getuid(), 0o700))
 
 
+class WordsLeftForASessionsNextStep(unittest.TestCase):
+    def test_a_step_of_one_of_its_agents_does_not_take_them(self):
+        # An agent's hooks carry the session's id (and an agent_id). The agent was handed
+        # "the user said this while you were working" as its own, and the session never was.
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        os.mkdir(os.path.join(tmp, "steer"))
+        words = os.path.join(tmp, "steer", "s1")
+        with open(words, "w") as f:
+            f.write("Use the other file.")
+        step = lambda **more: subprocess.run(  # noqa: E731
+            [os.path.join(ROOT, "hooks", "stop.sh")], capture_output=True, text=True, timeout=10,
+            input=json.dumps({"hook_event_name": "PostToolUse", "session_id": "s1", "tool_name": "Bash", **more}),
+            env={**os.environ, "CS_RUN": tmp, "CS_STATE": tmp, "HOME": tmp}).stdout
+        self.assertEqual(step(agent_id="a961", agent_type="general-purpose"), "")
+        self.assertTrue(os.path.exists(words))
+        self.assertEqual(json.loads(step())["hookSpecificOutput"]["additionalContext"], "Use the other file.")
+        self.assertFalse(os.path.exists(words))
+
+
 class WithoutAHub(unittest.TestCase):
     """display.sh and speak.sh doing the hub's work themselves. No hub can be reached or started
     (the run folder cannot exist), and `say`, the first voice they look for, is a stand-in that

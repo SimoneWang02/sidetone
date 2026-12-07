@@ -9,9 +9,9 @@
 # hub takes it back, so only one of them has it.
 . "${BASH_SOURCE[0]%/*}/lib.sh"
 main() {
-  local dir=$CS_RUN/stop steer=$CS_RUN/steer session event told
+  local dir=$CS_RUN/stop steer=$CS_RUN/steer session event agent told
   compgen -G "$dir/*" >/dev/null || compgen -G "$steer/*" >/dev/null || exit 0
-  IFS=$'\t' read -r session event < <(jq -r '[.session_id // "", .hook_event_name // ""] | @tsv' 2>/dev/null)
+  IFS=$'\t' read -r session event agent < <(jq -r '[.session_id // "", .hook_event_name // "", .agent_id // ""] | @tsv' 2>/dev/null)
   case $session in ''|.*|*/*) exit 0 ;; esac
   if rm "$dir/$session" 2>/dev/null; then   # else not this session, or another hook of it was first
     told='The user stopped this turn with the cancel key. Do not go on with it unless they ask.'
@@ -23,7 +23,7 @@ main() {
     fi
     exit 0
   fi
-  [ "$event" = PostToolUse ] || exit 0
+  [ "$event" = PostToolUse ] && [ -z "$agent" ] || exit 0   # an agent's step carries the session's id: the words are not for it
   mv "$steer/$session" "$steer/.$session.$$" 2>/dev/null || exit 0
   told=$(cat "$steer/.$session.$$"); rm -f "$steer/.$session.$$"
   [ -n "$told" ] || exit 0
