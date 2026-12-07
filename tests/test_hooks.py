@@ -131,5 +131,44 @@ class WithoutAHub(unittest.TestCase):
         self.assertTrue(os.path.exists(other))
 
 
+class TheCommand(unittest.TestCase):
+    """bin/sidetone with a stand-in hub that writes down what it is sent and answers {}."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.asked = []
+        server = socket.socket(socket.AF_UNIX)
+        server.bind(os.path.join(self.tmp, "hub.sock"))
+        server.listen(4)
+        self.addCleanup(server.close)
+
+        def serve():
+            while True:
+                try:
+                    client, _ = server.accept()
+                except OSError:
+                    return
+                request = b""
+                while b"\r\n\r\n" not in request or not request.endswith(b"\n"):  # a body here ends with a newline
+                    request += client.recv(65536)
+                self.asked.append((request.split()[1].decode(), request.partition(b"\r\n\r\n")[2].decode()))
+                client.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                client.close()
+
+        threading.Thread(target=serve, daemon=True).start()
+        self.env = {**os.environ, "CS_RUN": self.tmp, "CS_STATE": self.tmp, "HOME": self.tmp}
+
+    def sidetone(self, *args):
+        return subprocess.run([os.path.join(ROOT, "bin", "sidetone"), *args], capture_output=True, text=True, env=self.env, timeout=10)
+
+    def test_a_monitor_that_is_not_a_number_is_refused(self):
+        # jq failed on it and wrote no request, and an empty one went to the hub instead: what
+        # "sidetone overlay" alone sends, so the overlay changed its view and nothing was said.
+        self.assertEqual(self.sidetone("overlay", "monitor", "two").returncode, 2)
+        self.assertEqual(self.asked, [])
+        self.assertEqual(self.sidetone("overlay", "monitor", "1").returncode, 0)
+        self.assertEqual(self.asked, [("/overlay", '{"monitor":1}\n')])
+
+
 if __name__ == "__main__":
     unittest.main()
