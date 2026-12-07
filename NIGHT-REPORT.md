@@ -181,3 +181,28 @@ f0bf178).
 - `hub/gpu.py`, `hub/sounds.py` and `clone/` were read, not tested further: nothing found.
 - The first Whisper timing ran the machine out of memory (finding 1) and took this session
   down at 00:39; the numbers above come from the clips that finished before the long one.
+
+## 7. Cross-review of overlay
+
+The orchestrator asked at 05:25 for a read-only review of `night/overlay`'s four code fixes. I
+ran them on a `git archive` copy in my scratchpad. **No fix is wrong.** The details went to
+`inbox/overlay.md`.
+
+- `9fbaadf` (VS Code extension: only the latest `listen()` sends). Its test fails without the
+  fix (`[101] != [101, 102]`) and passed 3 of 3 runs with it. The hub is never left without a
+  request: the latest call always sends, and as before, a terminal opening or closing drops the
+  request it held.
+- `ceb9937` (settings window leak: a `Popup` subclass in place of `AddValueChanged`). It
+  behaves the same: the base `OnPropertyChanged` runs Popup's own open/shut first, as before,
+  and a click outside shuts the list through the same path. No other refresh leaves a timer
+  running.
+- `407d49c` (3 ms floor on the frame step). It cannot starve anything: steps keep coming while
+  motion runs, and each timed end is seen at most 3 ms late. One limit to its message: "skips
+  no frame up to 240 Hz" holds only for evenly spaced frames. On the author's 200 Hz screen, a
+  frame more than 2 ms late makes the next one skip: one 5 ms frame shows twice, too short to
+  see. The overlay session's planned morning check, with the display on, settles it.
+- `030b792` (compile test). It really compiles: with `Overlay.cs` broken on purpose it fails
+  with the compiler's error, and whole it takes 0.26 s.
+- Found on the way, older than tonight: in the settings window, a Reset or Remove asked a
+  second time can be cancelled early by the first ask's 4 s timer (`Overlay.cs:2109`,
+  `:2316`). Then one more click is needed, so it fails safe.
