@@ -103,5 +103,17 @@ class Lights(unittest.TestCase):
         self.assertIn('Glass.Fold = Str(msg, "close_motion", "swift")', source)
 
 
+@unittest.skipUnless(overlay.Overlay.available(), "needs Windows and its C# compiler")
+class CompilingTheWindow(unittest.TestCase):
+    def test_the_window_compiles_with_windows_own_compiler(self):
+        # Every other test reads Overlay.cs as text: a slip in the C# passed them all and left no
+        # overlay at the next restart. Built into a folder of its own, never the one in use.
+        import tempfile
+        said = []
+        with tempfile.TemporaryDirectory() as folder:
+            program = overlay.build(os.path.join(ROOT, "overlay", "Overlay.cs"), said.append, folder)
+            self.assertTrue(program and os.path.isfile(program), said)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -263,11 +263,11 @@ def windows_folder() -> str:
     return _folder[0]
 
 
-def build(source: str, log: Callable[[str], None] = lambda line: None) -> str | None:
+def build(source: str, log: Callable[[str], None] = lambda line: None, folder: str = "") -> str | None:
     """Compile Overlay.cs into a Windows program and return its path (as WSL sees it).
 
     Uses the C# compiler that ships with Windows, so nothing has to be installed. The program is
-    kept in %LOCALAPPDATA%\\sidetone under a name that changes with the source, so it is
+    kept in `folder`, by default %LOCALAPPDATA%\\sidetone, under a name that changes with the source, so it is
     built once per version. Returns None when that is not possible; the caller then falls back
     to running the same source through PowerShell.
     """
@@ -280,12 +280,13 @@ def build(source: str, log: Callable[[str], None] = lambda line: None) -> str | 
             return None
         with open(source, "rb") as f:
             version = hashlib.sha1(f.read()).hexdigest()[:10]
-        appdata = subprocess.run(["cmd.exe", "/c", "echo %LOCALAPPDATA%"], capture_output=True, text=True, cwd=windows,
-                                 timeout=20).stdout.strip()
-        if not appdata or "%" in appdata:
-            return None
-        folder = subprocess.run(["wslpath", "-u", appdata], capture_output=True, text=True, check=True).stdout.strip()
-        folder = os.path.join(folder, "sidetone")
+        if not folder:
+            appdata = subprocess.run(["cmd.exe", "/c", "echo %LOCALAPPDATA%"], capture_output=True, text=True, cwd=windows,
+                                     timeout=20).stdout.strip()
+            if not appdata or "%" in appdata:
+                return None
+            folder = subprocess.run(["wslpath", "-u", appdata], capture_output=True, text=True, check=True).stdout.strip()
+            folder = os.path.join(folder, "sidetone")
         program = os.path.join(folder, f"sidetone-overlay-{version}.exe")
         if os.path.isfile(program):
             return program
@@ -304,7 +305,7 @@ def build(source: str, log: Callable[[str], None] = lambda line: None) -> str | 
         if done.returncode != 0 or not os.path.isfile(program):
             log("overlay could not be compiled: " + " ".join((done.stdout + done.stderr).split())[:400])
             return None
-        log(f"overlay program built: {appdata}\\sidetone\\{os.path.basename(program)}")
+        log(f"overlay program built: {program}")
         return program
     except (OSError, subprocess.SubprocessError) as e:
         log(f"overlay could not be compiled: {e}")
