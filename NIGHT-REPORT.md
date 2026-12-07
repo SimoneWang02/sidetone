@@ -1,12 +1,18 @@
 # Night report: hub (branch `night/hub`), 2026-12-07
 
-**Read this first.** Six bugs are fixed, each with a test that fails without the fix. The worst
-one: words you spoke to a session could go to its background agent instead of the session.
+**Read this first.** Eight bugs are fixed, each with a test that fails without the fix. The
+worst one: words you spoke to a session could go to its background agent instead of the
+session. **Merge `night/hub` and `night/hooks` together, never one alone**: that fix is in two
+halves, and the hooks session showed that each half alone still loses or delays words.
 **Nothing is pushed**: auto mode refused `git push` ("Sensitive Information Leakage") at 00:49,
-and by the night's rules I did not look for a way around it. The commits are on the local
-branch `night/hub` of the shared repository. `git push -u origin night/hub` from that worktree
-sends them. One bug is proven and left for you (finding 2): a background agent's permission
-prompt can sit open for minutes while its session's light says "done".
+and the orchestrator's try at 05:28 was refused too. The commits are on the local branch
+`night/hub` of the shared repository; `git push -u origin night/hub` from that worktree sends
+them. One bug is proven and left for you (finding 2): a background agent's permission prompt
+can sit open for minutes while its session's light says "done".
+
+Since the usage window reset at 05:10: findings 11 to 13 below (11 would rank second), four
+commits, the cross-review of the hooks session's fixes (section 7), and the lab run that was
+left over (a background agent can ask no question and show no plan, section 3).
 
 ## 1. Found
 
@@ -32,8 +38,8 @@ Ranked by how much it would hurt a user.
    The other half was the hooks session's: `hooks/stop.sh` took the words on any step under
    the session's id. Fixed on `night/hooks` ("Words spoken to a working session were handed
    to one of its agents"), so a session in a turn of its own with an agent beside it keeps
-   its words too. The cancel key's stop file is taken the same way (`hooks/stop.sh:16`): not
-   changed, it is in the hooks report for you to decide.
+   its words too. The cancel key's stop file was taken the same way; the hooks session measured
+   and fixed that too (9c0c8eb: the agent is stopped and the file stays for the session).
 
 2. **Not fixed, proven: a background agent's permission prompt is open, and the light says
    "done" or "working".** `hub/server.py:201` (not mine), `hub/hub.py` (`_apply`). For an agent
@@ -110,12 +116,42 @@ Ranked by how much it would hurt a user.
    `test_esc_with_a_command_left_running_shows_idle_too` (it fails with the old rule).
    The note in TODO.md is out of date (section 5).
 
+11. **Escape in a session's turn, while its background agent works on: your words waited
+   until the agent was done.** Fixed (found by the hooks session, which measured 54 s).
+   `hub/hub.py` (`reconcile`, `_interrupted_beside_an_agent`), `hub/usage.py` (`interrupted`).
+   No hook reports Escape, and Claude Code's own file for the session says "busy" for as long
+   as the agent runs. So the hub took the session for still in its turn, and left your words
+   for a step it would never make. The session's own record does tell: it ends with
+   "[Request interrupted by user]", written 60 ms after the key. The hub's once-a-second look
+   now reads that, only for a session in a turn that has a running agent.
+   In the lab (2.1.337, both branches' code): Escape at 05:59:19.0, the row said
+   "interrupted" by 05:59:19.9, words sent at 05:59:21.6 were with the session at once and
+   answered at 05:59:22.6, two agents still running.
+   Reproduce: `test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record`.
+
+12. **A session id with a path in it put the hub's files outside their folder.** Fixed. Small:
+   only a program of your own user can send such an id, the socket is yours alone.
+   `hub/talk.py` (`_leave_for_step`), `hub/hub.py` (`_spoken_without_hub`). The words left for
+   a session's next step are a file named after the session; an id such as `../outside`
+   wrote it beside the folder, and `display.sh`'s marker of that name was read and deleted.
+   The stop file and the words to show were already kept from such an id (`SAFE_ID`); these
+   two now ask the same check. The hooks session had fixed the same in the hooks.
+   Reproduce: `test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder`.
+
+13. **A test failed once in 612 runs on a busy machine.** Fixed, in the test only.
+   `tests/test_hub.py` (`a_session_that_runs`). The stand-in for a session said "started" as
+   soon as its command was a process. Linux shows a new process's command line as empty
+   until the program is loaded, and in these two tests the hub looks once, where the real
+   hub looks every second (so the product only sees such a command a second later).
+   Reproduce: run the test 300 times on one processor core shared with three busy loops:
+   39 failed before, 0 of 1000 now.
+
 ## 2. Fixed
 
-Each test was run without its fix and failed, then with it and passed. The 515 tests of
-`test_hub.py`, `test_long_day.py`, `test_characters.py` and `test_session_keys.py` pass with
-all of them together (105 s on tonight's crowded machine); the commit hook ran the quick
-tests on each commit.
+Each test was run without its fix and failed, then with it and passed. All 612 tests of the
+repository pass on this branch with every fix in (113 s on tonight's crowded machine, at
+06:05); the commit hook ran the quick tests on each commit. The push hook has not run:
+nothing could be pushed.
 
 | Commit | Finding | The test that proves it |
 |---|---|---|
@@ -125,7 +161,12 @@ tests on each commit.
 | 0e03b2d "A session left open and quiet for hours keeps its place" | 4 | `test_long_day.py` (new file, two tests) |
 | 79b65ad "A prompt that is still open keeps the session at "needs you"" | 5 | `test_hub.py`: `test_another_step_does_not_hide_a_prompt_that_is_still_open` |
 | 7289918 "A recording written down meanwhile does not lend its words to the one before" | 6 | `test_talk_order.py` (new file) |
+| cb91fdd "Esc in a turn while an agent of the session works on is read from its record" | 11 | `test_hub.py`: `test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record` |
+| f5bf0c3, bf5f4d3 "A session id with a path in it named the hub's files outside their folder" | 12 | `test_hub.py`: `test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder` |
+| 1e1e7c1 "A test looked for a command's line before Linux showed it" | 13 | the two tests themselves, 1000 runs each under load |
+| d5a32eb "A test that an agent's notice does not call off a stop" | none: it holds what `night/hooks` 9c0c8eb relies on | `test_hub.py`: `test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off` |
 
+bf5f4d3 replaces the way f5bf0c3 did it with the check the hub already had; read them as one.
 None of these has been tried by you by hand.
 
 Re-checked afterwards, as someone trying to break them:
@@ -196,6 +237,17 @@ Re-checked afterwards, as someone trying to break them:
   (`.githooks/check.sh`) and every push runs all the tests under it (48 s alone, 105 s
   tonight). My first commit waited five minutes, the second longer.
 
+- **A background agent can ask no question and show no plan** (2.1.337, the lab, 05:54): told
+  to use `AskUserQuestion`, the agent searched its tools and found none; the same for
+  `ExitPlanMode`, also when started with the plan mode. No event of either kind reached the
+  hub. So of an agent in the background only a permission prompt can be open (finding 2).
+- **Escape in a turn with a background agent running** (2.1.337, the lab): the record's last
+  line is `user`, "[Request interrupted by user]", stamped 60 ms after the key; nothing is
+  written after it while the agent works; the file says `busy` throughout. One look at a
+  record (find it among 98 project folders, read its last 64 KB): 0.34 ms, whatever its size.
+- **A new process's command line** (`/proc/PID/cmdline`) read right after it was started:
+  empty in 401 of 2000 starts on this machine, never anything else wrong.
+
 ## 4. For the author to decide
 
 1. **A background agent's prompt that stays open (finding 2).** Recommendation: take it from
@@ -207,11 +259,15 @@ Re-checked afterwards, as someone trying to break them:
    second), and what it says for a question or a plan (`dialog open`).
 2. **What a session shows while only its background agent works.** Today: "working" with the
    agent's step. I kept that. But the session is at its prompt then, and several things still
-   treat it as busy: the clear key says "Clears when it is done", the cancel key asks it to
-   stop (and the stop file is then taken by the agent's next step), a side question counts as
+   treat it as busy: the clear key says "Clears when it is done", a side question counts as
    "mid-turn". Recommendation: keep "working" on the light for now; later give "agents at
-   work, you can talk to it" a look of its own, and let the clear and cancel keys follow
-   `Talk._in_turn` as the words now do.
+   work, you can talk to it" a look of its own, and let the clear key follow `Talk._in_turn`
+   as the words now do.
+   The cancel key there is settled by the hooks session (`night/hooks` 9c0c8eb, measured):
+   the agent is stopped, and the session too, at its first step after the agent's notice
+   wakes it. One thing is left: when the woken session makes no step and only answers,
+   nothing says "Stopped". Recommendation: say it when the agent ends (`SubagentStop` of a
+   session that was asked to stop and is not in a turn of its own). Not built: a spoken line.
 3. **The cancel key while "Clear X?" or "End X?" is up.** Recommendation: it takes the question
    away and does nothing else. A key called cancel that stops a turn while a question is on
    screen is a surprise, and this is the same pair of questions you once found a bug between.
@@ -221,12 +277,22 @@ Re-checked afterwards, as someone trying to break them:
    user of the machine can make it first, then put a socket of their own there. The hooks now
    refuse such a folder. Recommendation: the hub refuses too (log and exit when
    `os.stat(cfg.run).st_uid != os.getuid()`), before the first public version. Not built: it
-   is a new refusal, and yours to agree.
+   is a new refusal, and yours to agree. Both should also refuse a link there
+   (`os.path.islink`): on a Mac a stranger's link to your own `~/Public/Drop Box`, which
+   others may write to, passes a check of the owner alone (section 7).
 5. **A line in `hub.log` when the overlay is not available** (from the research session:
    `hub/hub.py` `main`, `Overlay.available()` false leaves no trace). Recommendation: yes, one
    line, and `sidetone status` naming it. Not built: not a bug, a new line.
 6. **Count a turn's tokens from the running tally** (section 3). Recommendation: do it when
    the hub is next worked on; it also removes a second way of reading the same record.
+
+7. **The cancel key while a session asks.** The cancel key stops the turn of the session in
+   focus "while it works" (`Talk._stoppable`). Since the fix for finding 5 a session with a
+   prompt open keeps "needs you" when another step of it comes in, so for those seconds the
+   key no longer stops it; before, the wrong "working" let it (noticed by the hooks
+   session). That is the rule as written, and the deny key is there for the prompt.
+   Recommendation: leave it, unless you want the cancel key to also end a turn that is
+   asking; then say so and it is one condition in `_stoppable`.
 
 ## 5. Proposed text for TODO.md / features.md
 
@@ -237,7 +303,7 @@ Re-checked afterwards, as someone trying to break them:
   review): they go to the session at once (`Session.resting`, `Talk._in_turn`), also when the
   agent asks for a permission. **Not tried by the author.** Its other half is on
   `night/hooks` (`hooks/stop.sh` leaves the words on an agent's step)."
-- TODO.md, step 2 (decide): the six questions of section 4.
+- TODO.md, step 2 (decide): the seven questions of section 4.
 - facts.md, "What the hooks say about subagents" and "Subagents' permission prompts": the
   first four measurements of section 3 (the fourth agrees with what was measured on
   2026-11-22 and adds the file's `busy` then `waiting`, and that words are taken meanwhile).
@@ -250,12 +316,21 @@ Re-checked afterwards, as someone trying to break them:
   and the older rows stayed."
 - features.md, sessions: "A session Claude Code still has a file for is never dropped for
   being quiet (`Sessions.touch`); `FORGET_AFTER` is only for one with no file."
+- features.md, where an interrupted turn is described (`reconcile`): "Esc in a turn while an
+  agent of the session runs in the background: Claude Code's file says `busy` until the agent
+  ends, so the hub reads the end of the session's record instead (`usage.interrupted`,
+  `Hub._interrupted_beside_an_agent`, 2026-12-07). Before, words for the session waited
+  until the agent was done."
+- facts.md, "What the hooks say about subagents": the two new measurements of section 3 (no
+  question and no plan from a background agent; what the record says after Esc).
+- TODO.md, step 1, the item on words for a session with a background agent: add "also after
+  Esc in its turn (cb91fdd). **Not tried by the author.**"
 
 ## 6. Not checked
 
-- **Brief item 3, permission requests never released**: read, and two lab runs (an agent's
-  prompt, two prompts at once). Not tried: a question (`AskUserQuestion`) or a plan from an
-  agent in the background, and a request whose hook Claude Code kills.
+- **Brief item 3, permission requests never released**: read, and three lab runs (an agent's
+  prompt, two prompts at once, a question and a plan from a background agent: it can make
+  neither). Not tried: a request whose hook Claude Code kills.
 - **Brief item 5, the keys together**: read through (clear, end, cancel, mute, new session,
   on a busy session, with the focus moving between two presses). Findings 7 and 8 came from
   it. Not driven through a real editor.
@@ -264,5 +339,36 @@ Re-checked afterwards, as someone trying to break them:
 - `hub/usage.py` beyond its cost, `hub/demo.py`, `hub/stale.py`: read, nothing found.
   `tests/test_usage.py`, `test_stale.py`, `test_timing.py`: not touched.
 - A hub restart in the middle of everything (dev only, by the rules).
-- Everything after about 01:30: the shared usage window was at 72 % at 01:23, and nothing new
-  is started from 80 %.
+- **Escape in a turn while an agent's permission prompt is held**: the hub keeps "needs you"
+  (the prompt is open) and does not settle the turn, so words wait as before finding 11.
+  Rare; not tried in the lab.
+- **From the voice session**: `hub/talk.py` (`_transcribe`) takes the words and their marks
+  right after the transcriber returns (finding 6), but the two notes for the log line
+  (`leaned`, `parts`) a few lines later. A second recording in those microseconds could
+  change the log line, nothing else. Not done.
+- **From the voice session**: `stt.Transcriber.unload` now waits for a recording being
+  written down; its caller in `hub/settings.py:1470` is not my file.
+- 01:30 to 05:10: the shared usage window was full; nothing was done then.
+
+## 7. Cross-review of hooks (`night/hooks` through 9c0c8eb)
+
+I tried to break each of its code fixes; the details and how to reproduce are in
+`inbox/hooks.md` ("From hub, 05:55"). None is broken.
+
+- **Held**: `display.sh` reading its input without `cat` (the same bytes for odd characters
+  and for 1.2 MB with emoji, in both locales; faster up to 50 KB, equal at 500 KB). The
+  install from a folder with a space and a quote in its name (21 commands a shell finds, no
+  doubles on a second run, the old unquoted entries removed). Backups in the same second.
+  The words fix and the stop fix together with this branch's hub: an agent's steps leave the
+  words, the session's own step gets them, and with no step of its own the listener gets
+  them when the turn ends.
+- **Nearby cases I handed over** (none urgent): a run folder that is yours but that others
+  can write, reached through a link, is believed (real on a Mac, through `~/Public/Drop
+  Box`); `sidetone mode-events on` makes a new `config.json` readable by everyone and then
+  puts its secret there; a `settings.json` made read-only now stops the install with a bare
+  "Permission denied"; an empty `titles` or `reply_language` in a hand-edited config moves
+  the reminder's three values along (it then asks for English); `sidetone overlay monitor
+  1.5` still reaches the hub (harmless).
+- **Found on my own side through it**: finding 12.
+- **From its review of this branch**: finding 11 (fixed), question 7, and the note in
+  question 2. It read the six-hours fix and the overlay lock and found them sound.
