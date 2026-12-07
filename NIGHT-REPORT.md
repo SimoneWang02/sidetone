@@ -6,7 +6,7 @@ Owner of: `hooks/`, `bin/sidetone`, `install.sh`, `uninstall.sh`, `hub/server.py
 **In one breath.** The hooks are fast and never hang a session, and hostile text in a payload
 gets nowhere. The serious finds are at the edges a first public user would meet, not on the
 author's machine: a shared computer without `XDG_RUNTIME_DIR`, a checkout in a folder with a
-space, a private or linked `settings.json`. Eighteen bugs proven with a failing test and fixed,
+space, a private or linked `settings.json`. Nineteen bugs proven with a failing test and fixed,
 `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
 
 **The second half of the night (from 05:19), in one breath.** I reviewed the hub session's
@@ -17,11 +17,11 @@ on and ran its next command**, whenever an agent was at work: fixed (F9). And a 
 without a hub could kill an unrelated program: fixed (F10). The hub session reviewed my
 branch in turn and found five cases next to my fixes; all five are fixed (F11 to F15).
 After 07:00 the voice session read those fixes fresh and found three more next to them, also
-fixed (F16 to F18), and one that is yours to decide: **the mode-events secret sits in files
+fixed (F16 to F18, and F19 which the first of them brought up), and one that is yours to decide: **the mode-events secret sits in files
 any user of the machine can read, on every normal install** (section 4, item 2).
 
 Status of this file: first part complete at 01:55 (the shared usage was at 79%). Second part
-from 05:19, after the reset; current as of 07:14.
+from 05:19, after the reset; current as of 07:19.
 
 ## 1. Found
 
@@ -47,6 +47,7 @@ Ranked by how much it would hurt a user. "Fixed" names the entry in section 2.
 | 19 | `sidetone mode-events on` said "On" after a write that failed. With a `config.json` that may not be written the secret was kept nowhere, but `settings.json` still got the header with it: the hub then refuses every post, and nothing says so. The same for "Off". Found by the voice session. | `bin/sidetone:338` | F16 |
 | 20 | A value of only spaces (`"titles": " "`), or one with a space in it, still moved the reminder's three settings along (next to F15). Found by the voice session. | `hooks/voice-reminder.sh:18` | F17 |
 | 21 | `sidetone overlay monitor 99999999999999999999` still went to the hub and into `config.json` (next to F14). Harmless: the overlay stays on the main monitor. Found by the voice session. | `bin/sidetone:250` | F18 |
+| 22 | `install.sh --mode-events` turned it on in the middle of the install. When that was refused (your telemetry already goes somewhere else; since F16 also a `config.json` that may not be written) the script ended there: hooks registered, `sidetone` not on the PATH, the VS Code step not reached. | `install.sh:148` | F19 |
 | 13 | After Esc in a session's own turn, with a background agent still running, words spoken to it wait until the agent has ended (47 s in the lab; as long as the agent runs). Nothing tells the hub of the Esc. Not my file. | `hub/hub.py:336,593`, `hub/talk.py:932` | no: in `inbox/hub.md` |
 | 8 | The hub itself starts in a run folder owned by someone else (same case as 1). Not my file. | `hub/hub.py:1289` | no: in `inbox/hub.md` |
 | 9 | An event whose `transcript_path` holds a NUL character raises in the hub (`ValueError` is not caught) and the hook gets no answer. Claude Code never sends one. Not my file. | `hub/hub.py:211` | no: in `inbox/hub.md` |
@@ -75,6 +76,7 @@ Each has a test that failed before the change and passes after it. Commits are o
 | F16 | "sidetone mode-events said "On" after a write that failed" (a39b2be) | `tests/test_install.py` `test_mode_events_does_not_say_on_when_the_secret_could_not_be_kept`, `test_nor_on_or_off_when_settings_json_could_not_be_written` |
 | F17 | "A value of only spaces still moved the reminder's settings along" (0e6242d) | `tests/test_hooks.py` `TheReminder`: `test_nor_does_a_value_with_a_space_in_it` |
 | F18 | "sidetone overlay monitor took a number of twenty digits" (c276828) | `tests/test_hooks.py` `TheCommand` (a sixth kind of not-a-monitor) |
+| F19 | "An install that could not turn mode-events on stopped half way" (f12d259) | `tests/test_install.py` `test_an_install_that_cannot_turn_mode_events_on_is_whole_all_the_same` |
 | F10 | "A line spoken without a hub could kill another program" (0c1d87a) | `tests/test_hooks.py` `WithoutAHub`: `test_a_program_that_was_given_the_old_speakers_number_is_left_alone`; and two that hold what the file is for, a line still being said is stopped for the next one, by `say` and through a pipe (Kokoro, Piper) |
 
 Also changed, a speed change with numbers (section 3): commit "display.sh: 3.4 ms to 2.0 ms a
@@ -136,6 +138,12 @@ How each fix works, in a line:
   reads it as a model with no name and goes by `whisper_language` (`base.languages_on` gives
   `['it']`), exactly as the reminder does. Only `sidetone languages` takes it for `small.en`.
 - **F18** a monitor's number has at most three digits.
+- **F19** `install.sh`: turning mode-events on is now the last step, so a refusal ends an
+  install that is otherwise whole, with the refusal as its last line, no "Done." and a
+  failing status. **You will see one difference**: in an install with `--mode-events` the
+  "On: 127.0.0.1:…" lines now come after the notes about the command and VS Code, not before.
+  I built it although it moves a line, because F16 had made the half-done install more
+  likely (a read-only `config.json` used to install whole, with the false "On").
 - **Not mine, from the same review:** `vscode/extension.js:43-50` finds the run folder with
   no check of who owns it or whether it is a link (the hole F1 and F11 closed in the hooks).
   On a Mac another user's link there could answer the extension as the hub, and the hub's
@@ -433,6 +441,14 @@ not reach `claude` itself.
 after Esc while an agent runs).
 
 ## 6. Not checked
+
+- **A slip of mine at 07:15.** To see what `install.sh --mode-events` does after a refusal I
+  ran the real `install.sh --no-models` six times in stand-in homes, without the stand-in
+  `uv` the tests use. Each run made a real 500 MB Python environment in `/tmp`, which is
+  memory on this machine (7.8 GB): for about a minute and a half it was 99% full. Nothing of
+  yours was touched (stand-in `HOME`, `KOKORO_DIR`, run folder); the six folders are removed
+  and the room is back. A test or push of another session in that minute may have failed for
+  lack of room; I told all five in their inboxes. My own push in that minute passed.
 
 - **`hub/server.py` against a hostile local client.** A body that is JSON but not an object,
   or a `Content-Length` that is not a number, ends that one request with a traceback in
