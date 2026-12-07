@@ -1,31 +1,46 @@
 # Night report: overlay (branch night/overlay), 2026-12-07
 
 Owner of `overlay/`, `hub/overlay.py`, `hub/settings.py`, `hub/characters.py`, `hub/sketch.py`,
-`hub/terminal.py`, `vscode/`. Work in progress; updated as it goes.
+`hub/terminal.py`, `vscode/`.
 
-The point first: the overlay held up. It survived every odd message thrown at it and did not
-leak over 1,200 sessions coming and going. The one big cost: while any session is working, it
-redraws 200 times a second on this 200 Hz screen and uses 14.5% of a CPU core, all day.
+The point first. The overlay held up against odd messages, and sessions coming and going
+leak nothing. Three real faults, fixed: with the display asleep, one working session made the
+overlay use a whole CPU core (it was doing it tonight); the settings window never let go of
+its lists, 200 KB a refresh; and the VS Code extension could leave a new terminal unknown to
+the hub for half a minute. One cost is for you to decide: with the display on, a working
+session costs 14.5% of a core, because the light is redrawn 200 times a second.
+
+The overlay fixes need `sidetone overlay restart`; the extension fix needs
+`sidetone vscode install` and a reload of the window.
 
 ## 1. Found
 
 (ranked by how much it would hurt a user)
 
-1. **The settings window kept every drop-down list it ever drew, about 200 KB at each
+1. **With the display asleep, a working session made the overlay use a whole CPU core.**
+   Fixed (section 2). `overlay/Overlay.cs:4521` (`Frame`): the motion is stepped on
+   `CompositionTarget.Rendering`, which only the screen's refresh paces. With the display
+   off (here after 10 minutes without input), WPF called it 2,000-2,300 times a second, and
+   the overlay used 100% of a core for as long as any session was working, all night if
+   sessions work overnight. Seen on the live overlay tonight at 01:25 (read only, its own
+   processor time over 5 s): 99.4% of a core. Reproduce: a private overlay, one session
+   "working", the display off: 101.5% of a core, 2,324 steps a second.
+2. **The settings window kept every drop-down list it ever drew, about 200 KB at each
    refresh, for the overlay's whole life.** Fixed (section 2). `overlay/Overlay.cs` `Pick`
    and the color picker used `DependencyPropertyDescriptor.AddValueChanged`, which WPF keeps
    in a static table. The window is refreshed on every setting changed, every voice preview,
    the mute key while it is open, and three times a second during a language download
    (`hub/settings.py:709`): a 3-minute download is about 540 refreshes, 100 MB. Measured:
    125 MB to 421 MB over 1,500 refreshes, never given back.
-2. **A working session costs 14.5% of a CPU core, for as long as it works.** Not fixed: it
-   changes how smooth the motion looks, so it is the author's call (section 4).
+3. **With the display on, a working session costs 14.5% of a CPU core, for as long as it
+   works.** Not fixed: lowering it changes how smooth the motion looks, so it is the author's
+   call (section 4).
    `overlay/Overlay.cs:4511` (`Run`) subscribes to `CompositionTarget.Rendering`, which fires
    once per screen refresh, 200 times a second here, and `Step` (`:4581`) redraws every light
    whose `Orb.Moving` is true (`:409`): any session "working" or "needs you". The calm arc
    turns once in five seconds, so most of those frames move it by a quarter of a pixel.
    Reduce Motion (`overlay.still`) does not stop it: 13.6% with it on. Numbers in section 3.
-3. **The bar does not move when the screen's usable area changes**: the taskbar moved to a
+4. **The bar does not move when the screen's usable area changes**: the taskbar moved to a
    side or set to hide, the resolution changed, the monitor it is on unplugged. Not fixed:
    can't be proved tonight without changing the author's display settings.
    `overlay/Overlay.cs:5959` (`Place`) is called on a config message, at the end of a drag and
@@ -34,7 +49,7 @@ redraws 200 times a second on this 200 Hz screen and uses 14.5% of a CPU core, a
    the bar stays where it was (under a taskbar now on that side, or wherever Windows put it
    when its monitor went) until a session comes or goes. Fix to propose: in `WndProc`, on
    those two messages, `Render(); Place();`.
-4. **One of Sidetone's own hotkeys set to the combination of another fires both, and the log
+5. **One of Sidetone's own hotkeys set to the combination of another fires both, and the log
    blames "another program".** Not fixed (a new refusal in the settings window is a
    behaviour the author sees). The settings window takes any combination
    (`overlay/Overlay.cs:3023`, `OnKey`) and the hub accepts it (`hub/settings.py:1316`,
@@ -47,13 +62,13 @@ redraws 200 times a second on this 200 Hz screen and uses 14.5% of a CPU core, a
    combination another `overlay.hotkeys.*` already has, naming that key ("Ctrl+Alt+L is
    already Toggle Details"), and the overlay could skip its own keys when it decides a key
    is "taken by another program".
-5. **VS Code: two terminals opening close together could leave the hub without the newer
+6. **VS Code: two terminals opening close together could leave the hub without the newer
    one for up to half a minute.** Fixed (section 2). `vscode/extension.js:161` (`listen`):
    each opened terminal starts a new request, each waits for every shell to start, and the
    one that waited on fewer terminals was sent and kept by the hub; the later one saw it and
    gave up. Meanwhile the cancel key could not type Escape there, nor /clear, nor bring
    that terminal up. Happens when a window is reloaded with several terminals.
-6. **Two sessions with the same name, or an empty name, make every redraw fail.** Latent
+7. **Two sessions with the same name, or an empty name, make every redraw fail.** Latent
    only: the hub never sends that (`hub/state.py:408` `_unique_name`, and the /clear heir and
    stand-in paths keep names unique). Seen with the fuzz driver: "Specified Visual is already
    a child of another Visual" on each redraw while two rows share a name; the overlay keeps
@@ -80,6 +95,14 @@ Checked and found sound (no change needed):
 
 ## 2. Fixed
 
+- `407d49c` The display-asleep spin: a step now waits at least 3 ms after the last, which skips
+  no frame of a screen up to 240 Hz (a 200 Hz frame is 5 ms). Proof, a measurement (it is a
+  speed fault; no unit test can see WPF's frame pacing): private overlay, one session
+  working, display off, own processor time over 10 s: before 101.5% of a core at 2,324 steps
+  a second (and 102.5% with the build from before tonight's other fixes), after 0.3% at 64.
+  Not yet measured with the display on: the display stayed off all night and waking it
+  would have changed the author's machine. Expected unchanged there (200 steps a second,
+  14.5%); worth one run of the fps script in the morning (section 6).
 - `ceb9937` Settings window leak: the lists are a `Popup` of their own (`Drop`) that says when
   it opens or shuts from `OnPropertyChanged`, with nothing registered in WPF's tables. Proof:
   a private overlay refreshed 1,500 times went from 125 MB to 421 MB before, stayed at
@@ -124,7 +147,20 @@ own processor time over 30 s (20 s for frame rates), as a share of one core; GPU
 | One working (calm), no glass | 13.92% | 1.56% | |
 | Nothing working, Reduce Motion on | 0.40% | 0.00% | 0 |
 
-What a cap on the frame rate would save (one working, calm; scratch builds, not committed):
+With the display asleep (after 01:00; no input for 52 minutes, display off after 10), one
+session working, 10 s each:
+
+| Build | CPU | Steps/s |
+|---|---|---|
+| Before tonight's fixes | 102.5% | 2,227 |
+| This branch before the 3 ms floor | 101.5% | 2,324 |
+| Steps skipped to about 60/s (scratch) | 1.37% | 60 |
+| A `DispatcherTimer` at "60/s" (scratch) | 0.30% | 32 |
+| This branch with the 3 ms floor (`407d49c`) | 0.30% | 64 |
+| The live overlay, read only, 01:25 | 99.4% | |
+
+With the display on, what a cap on the frame rate would save (one working, calm; scratch
+builds, not committed):
 
 | Variant | CPU | Frames/s |
 |---|---|---|
@@ -169,8 +205,66 @@ handles 535-547, GDI objects 42, USER objects 26-27: flat.
 
 ## 5. Proposed text for TODO.md / features.md
 
-(to come)
+For `docs/dev/features.md`, under the overlay's motion:
+
+> The motion is stepped on `CompositionTarget.Rendering`, once per refresh of the screen
+> (200 a second on the author's 200 Hz screen). With the display asleep nothing paces it:
+> WPF called it over 2,000 times a second and a working session cost a whole core (found the
+> night of 2026-12-07, live overlay at 99.4%). A step now waits at least 3 ms after the last
+> (`Frame`): 0.3% with the display off, no frame skipped on a screen up to 240 Hz. With the
+> display on, one working session costs 14.5% of a core and nothing working 0.5%; Reduce
+> Motion does not change it (13.6%), as the arc still turns.
+
+Under the settings window:
+
+> The drop-down lists (`Pick`, the color picker) are a `Popup` of their own, `Drop`, which
+> says when it opens or shuts from `OnPropertyChanged`. They used
+> `DependencyPropertyDescriptor.AddValueChanged`, which WPF keeps in a static table: every
+> refresh of the window (every setting, preview, and three a second during a download) kept
+> about 200 KB for good, 125 MB to 421 MB over 1,500 refreshes (2026-12-07).
+
+Under the VS Code extension:
+
+> Only the latest call of `listen()` sends its request: two terminals opening close together
+> each started one, and the one that waited on fewer shells was the one the hub kept, without
+> the newer terminal, for up to half a minute (2026-12-07, `tests/test_vscode_extension.py`).
+
+For `TODO.md`, in the step for deciding:
+
+- Frame rate of the steady motion (working arc, needs-you pulse, waiting clock) when nothing
+  else moves: about 30 a second from a timer would take a working session from 14.5% to
+  about 5.8% of a core; look at it side by side first (night report, overlay, section 4).
+- Reduce Motion: should it also stop the working arc and the needs-you pulse?
+- Refuse a hotkey that another Sidetone key already has (now both act on it, and the log
+  blames "another program").
+- Place the bar again when the screen's usable area changes (taskbar moved, monitor
+  unplugged): `WM_DISPLAYCHANGE` and `WM_SETTINGCHANGE`/`SPI_SETWORKAREA`. Not yet tried.
+
+In the step for trying by hand:
+
+- The 3 ms floor with the display on: `fps.py` (night report, overlay) should still show
+  about 200 steps a second; and the motion should look the same.
 
 ## 6. Not checked
 
-(to come)
+- **The 3 ms floor with the display on.** The display was asleep from about 00:40 on; I did
+  not wake it. The script that measures it is in the scratchpad of this session
+  (`fps.py` with `common.py`); the numbers for "display on, before" are in section 3.
+- **Screen arithmetic on a second monitor, another scale, a monitor unplugged, a taskbar at
+  the side.** One monitor here, and changing the display or the taskbar would have changed
+  the author's machine. Read only: the overlay is system-DPI aware (WPF's default), so a
+  second monitor at another scale is stretched by Windows rather than drawn sharp;
+  `WorkArea` falls back to the primary monitor when the chosen one is gone. Finding 4 is from
+  reading the code.
+- **GPU with the display off**, and the cost of the lock screen with the display on (the
+  3 ms floor should cover any case the refresh does not pace).
+- **The keyboard hook under load** (`tests/keys_check.py` not run): it presses keys, and the
+  author's sessions were running.
+- **`hub/sketch.py` and the drawing in `hub/characters.py`** beyond the sheet cache: they
+  make pictures, nothing that runs for long or takes input.
+- **The PowerShell fallback** (`overlay/overlay.ps1`): only used where `csc.exe` is missing.
+
+How the test overlays were run: a private build of the branch's `Overlay.cs` in a folder of its
+own (`%LOCALAPPDATA%\sidetone-night-overlay`, so `build()` deleted nothing of anyone's), fed
+by scripts over stdin and stdout, each run under the shared pictures lock; the live overlay
+was only read (its processor time), never touched.
