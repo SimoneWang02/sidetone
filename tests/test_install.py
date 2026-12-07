@@ -234,6 +234,19 @@ class Installing(unittest.TestCase):
         for made in (self.settings, os.path.join(self.tmp, "cfg", "sidetone", "config.json")):
             self.assertEqual(os.stat(made).st_mode & 0o777, 0o600, made)
 
+    def test_a_settings_file_that_may_not_be_written_is_left_as_it_is_with_nothing_beside_it(self):
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            f.write('{"model": "opus"}')
+        os.chmod(self.settings, 0o444)
+        if os.access(self.settings, os.W_OK):
+            self.skipTest("this user may write anything")
+        done = self.run_it("install.sh", "--hooks-only")
+        self.assertNotEqual(done.returncode, 0)
+        with open(self.settings) as f:
+            self.assertEqual(f.read(), '{"model": "opus"}')
+        self.assertEqual([name for name in os.listdir(os.path.dirname(self.settings)) if name.endswith(".tmp")], [])
+
     def test_two_backups_in_the_same_second_are_both_kept(self):
         # install.sh --mode-events makes two within a moment. Named by the second alone, the
         # later one took the place of the earlier, and the settings as they were were gone.
