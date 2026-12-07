@@ -170,5 +170,23 @@ class TheCommand(unittest.TestCase):
         self.assertEqual(self.asked, [("/overlay", '{"monitor":1}\n')])
 
 
+class TheReminder(unittest.TestCase):
+    def test_a_config_file_that_cannot_be_read_means_a_new_install(self):
+        # jq then printed nothing, the three settings were read as empty words, and an empty
+        # list of languages meant "any language": Claude was told to answer in whichever it
+        # was written to, while the hub, on its defaults, speaks English only.
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        env = {**os.environ, "HOME": tmp, "XDG_CONFIG_HOME": tmp}
+        remind = lambda: subprocess.run([os.path.join(ROOT, "hooks", "voice-reminder.sh")], input="{}", env=env,  # noqa: E731
+                                        capture_output=True, text=True, timeout=10).stdout
+        new_install = remind()
+        self.assertIn("English whatever language I used", new_install)
+        os.mkdir(os.path.join(tmp, "sidetone"))
+        for text in ("", '{"titles": "auto", "whisp'):  # empty, or cut short
+            with open(os.path.join(tmp, "sidetone", "config.json"), "w") as f:
+                f.write(text)
+            self.assertEqual(remind(), new_install, repr(text))
+
+
 if __name__ == "__main__":
     unittest.main()

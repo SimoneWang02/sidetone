@@ -12,11 +12,12 @@ config=${XDG_CONFIG_HOME:-$HOME/.config}/sidetone/config.json
 # The languages that are on (base.languages_on): the ones push-to-talk listens for; a line is
 # only spoken in one of those, so Claude is told to keep to them ("any" with "auto").
 titles=ask language=spoken on=en
-if [ -f "$config" ]; then
-  read -r titles language on < <(jq -r '[.titles // "ask", .reply_language // "spoken",
+if [ -f "$config" ]; then   # one that cannot be read (empty, cut short) leaves the three as they are
+  got=$(jq -r '[.titles // "ask", .reply_language // "spoken",
     (if (.whisper_model // "small.en" | endswith(".en")) then "en"
      else (.whisper_language // "en" | ascii_downcase | [splits("[, ]+")] | map(select(. != ""))
-           | if any(. == "auto" or . == "any" or . == "all") then "any" else join(",") end) end)] | join(" ")' "$config" 2>/dev/null) || true
+           | if any(. == "auto" or . == "any" or . == "all") then "any" else join(",") end) end)] | join(" ")' "$config" 2>/dev/null) &&
+    [ -n "$got" ] && read -r titles language on <<<"$got"
 fi
 # Or always one language, chosen in the settings ("reply_language": "it"; "english" is the old "en").
 case $language in
