@@ -17,11 +17,34 @@ on and ran its next command**, whenever an agent was at work: fixed (F9). And a 
 without a hub could kill an unrelated program: fixed (F10). The hub session reviewed my
 branch in turn and found five cases next to my fixes; all five are fixed (F11 to F15).
 After 07:00 the voice session read those fixes fresh and found three more next to them, also
-fixed (F16 to F18, and F19 which the first of them brought up), and one that is yours to decide: **the mode-events secret sits in files
-any user of the machine can read, on every normal install** (section 4, item 2).
+fixed (F16 to F18, and F19 which the first of them brought up), and one that is yours to
+decide: **the mode-events secret sits in files any user of the machine can read, on every
+normal install** (section 4, item 2).
+
+**Where I stopped (07:35, told to end the night).** Nothing is half done: the worktree is
+clean and every commit is on GitHub, each code commit pushed through the full tests.
+Nineteen fixes (F1 to F19), each with a test that failed first. The usage was at 66%.
+
+**What is left, in the order I would take it:**
+
+1. **Merge `night/hooks` and `night/hub` together, never one alone** (section 7). The only
+   conflict is this file, which each branch has its own of. All 631 tests passed on the two
+   merged at hooks bd34c61 and hub 9d6e3f2. My last four fixes (F16 to F19) came after that:
+   they touch no file the hub branch touches and merge without conflict, but the tests were
+   not run again on the merged tree. After the merge the live hub needs `sidetone hub
+   restart` (yours: the hooks and the hub change together).
+2. **Your decisions** in section 4. The three that matter most: the secret's files (item 2),
+   the cancel key and agents (item 11), a `settings.json` that may not be written (item 7).
+3. **Try by hand** what only tests and my lab have seen: the cancel key with an agent at
+   work (F9), `install.sh --mode-events` (F19 moves its "On" lines to the end).
+4. **Not built, only written here**: the text for `TODO.md` and `features.md` (section 5).
+5. **Not checked**: section 6. Nothing was run on a Mac.
+
+Left on disk, all mine, gone at the next restart: `/tmp/st-hooks-e2e` (the lab project,
+no session and no hub running) and my scratch folder with the merged copies.
 
 Status of this file: first part complete at 01:55 (the shared usage was at 79%). Second part
-from 05:19, after the reset; current as of 07:19.
+from 05:19, after the reset; closed at 07:35.
 
 ## 1. Found
 
