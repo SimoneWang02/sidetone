@@ -11,7 +11,8 @@ import unittest.mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "hub"))
 import stt  # noqa: E402
-from test_hub import HubCase  # noqa: E402
+import language  # noqa: E402
+from test_hub import HubCase, ev, tag  # noqa: E402
 
 
 class TheRule(unittest.TestCase):
@@ -214,6 +215,32 @@ class TheRunningHub(HubCase):
         self.assertFalse(hub.reload_languages()["push_to_talk"])
         self.assertIsNone(hub.transcriber)
         self.assertEqual(hub.cfg.whisper_language, "it")
+
+
+class GuessingALineWithNoMark(HubCase):
+    """English lines that share a word with another language, or quote a few characters of one."""
+
+    ENGLISH = ("CI passed: non-zero exit fixed, two per run.",  # CI, non-, per: Italian words too
+               "AI review done: two bugs, plus a slow test.",  # ai, plus: French words too
+               "Fixed the y axis, con list is in the doc.",
+               "The OS shows um, an em dash.",
+               'Done: "sent" is now said in the language you spoke, so Chinese gets 已发送 in a Chinese voice.')
+
+    def test_an_english_line_stays_english(self):
+        for spoken in ([], ["en"], ["en", "it", "zh"]):
+            for line in self.ENGLISH:
+                self.assertEqual(language.guess(line, spoken), "", (spoken, line))
+
+    def test_a_chinese_line_with_english_words_is_chinese(self):
+        self.assertEqual(language.guess("好的，我把 Control Alt M 改成了说话键。", ["en", "zh"]), "zh")
+        self.assertEqual(language.guess("已发送", ["en", "zh"]), "zh")
+
+    def test_an_english_only_user_hears_the_line_and_not_a_notice(self):
+        hub = self.make()  # whisper_language "en": languages_on is ["en"]
+        self.engine.voices = {"af_heart", "ff_siwis", "if_sara"}
+        self.engine.has = lambda v: v in self.engine.voices
+        hub.on_display(ev("MessageDisplay", delta=tag("AI review done: two bugs, plus a slow test.")))
+        self.assertEqual(self.spoken()[-1], "AI review done: two bugs, plus a slow test.")
 
 
 if __name__ == "__main__":
