@@ -115,6 +115,18 @@ class WordsLeftForASessionsNextStep(unittest.TestCase):
         self.assertFalse(os.path.exists(words))
 
 
+class HooksThatWaitForHours(unittest.TestCase):
+    def test_each_is_one_function_called_on_its_last_line(self):
+        # bash reads a script from its file as it goes: a listener that had waited for hours
+        # read on in the middle of an edited file and woke its session with a syntax error.
+        # A function is read whole before it runs (CLAUDE.md, "Rules for working here").
+        for script in ("listen.sh", "permission.sh"):
+            with open(os.path.join(ROOT, "hooks", script)) as f:
+                code = [line for line in f.read().splitlines() if line.strip() and not line.startswith("#")]
+            self.assertEqual((code[0], code[-2], code[-1]), ("main() {", "}", "main; exit 0"), script)
+            self.assertEqual(code.count("}"), 1, script)  # and it is not closed before its end
+
+
 class WithoutAHub(unittest.TestCase):
     """display.sh and speak.sh doing the hub's work themselves. No hub can be reached or started
     (the run folder cannot exist), and `say`, the first voice they look for, is a stand-in that
