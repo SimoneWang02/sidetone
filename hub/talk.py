@@ -145,7 +145,8 @@ class Talk:
         except Exception as e:  # a broken model must not take the hub down
             log(self.cfg, "hub.log", f"transcription failed: {e}")
             text = ""
-        heard = getattr(self.transcriber, "heard", "") if text else ""
+        # Read now: the transcriber is shared, and the next recording's words replace these.
+        heard, marked = (getattr(self.transcriber, "heard", ""), getattr(self.transcriber, "marked", "")) if text else ("", "")
         running = getattr(self.transcriber, "running", "")
         if running and running != getattr(self, "_running_said", ""):  # once each time it changes
             self._running_said = running
@@ -178,7 +179,7 @@ class Talk:
                 self._signal("failed")
                 log(self.cfg, "hub.log", f"follow-up [{session[:8]}] not sent: the session is gone")
             else:
-                self.follow_up(text, session, lang=heard, marked=getattr(self.transcriber, "marked", ""))
+                self.follow_up(text, session, lang=heard, marked=marked)
         finally:
             if job is None or self._heard is job:
                 self._transcribing, self._heard = False, None
