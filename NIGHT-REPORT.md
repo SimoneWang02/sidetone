@@ -6,9 +6,18 @@ Owner of: `hooks/`, `bin/sidetone`, `install.sh`, `uninstall.sh`, `hub/server.py
 **In one breath.** The hooks are fast and never hang a session, and hostile text in a payload
 gets nowhere. The serious finds are at the edges a first public user would meet, not on the
 author's machine: a shared computer without `XDG_RUNTIME_DIR`, a checkout in a folder with a
-space, a private or linked `settings.json`. Eight bugs proven with a failing test and fixed, `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
+space, a private or linked `settings.json`. Ten bugs proven with a failing test and fixed,
+`display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
 
-Status of this file: complete as of 01:55. Stopped there: the shared usage was at 79%, and the rule is to start nothing new at 80%.
+**The second half of the night (from 05:19), in one breath.** I reviewed the hub session's
+six fixes with both branches merged. They hold, but **the two branches must be merged
+together**: either one alone leaves spoken words undelivered or with the wrong reader
+(section 7). In the lab I found that **the cancel key said "Stopped" while the session went
+on and ran its next command**, whenever an agent was at work: fixed (F9). And a line spoken
+without a hub could kill an unrelated program: fixed (F10).
+
+Status of this file: first part complete at 01:55 (the shared usage was at 79%). Second part
+from 05:19, after the reset; current as of 06:00.
 
 ## 1. Found
 
@@ -23,8 +32,10 @@ Ranked by how much it would hurt a user. "Fixed" names the entry in section 2.
 | 5 | With no hub, a session id with `../` in it made `display.sh` write a file outside the state folder and `speak.sh` delete any file named `*.spoken` it pointed at. Claude Code's ids are UUIDs, so nobody can reach this today; `stop.sh` already had the guard. | `hooks/display.sh:44-46`, `hooks/speak.sh:22,44-48` | F5 |
 | 6 | `sidetone overlay monitor two` (not a number) changed the overlay's view and said nothing: `jq` failed, and the empty request that went out instead is what plain `sidetone overlay` sends. | `bin/sidetone:249` | F6 |
 | 7 | A `config.json` that cannot be read (empty, cut short by a crash) made the reminder tell Claude to answer in any language, while the hub, on its defaults, speaks English only. | `hooks/voice-reminder.sh:16-19` | F7 |
+| 11 | **The cancel key said "Stopped" and the session went on.** An agent's hooks carry the session's id; the agent's next step took the stop file, so only the agent was stopped. The session's own turn ran on and made its next call, and the hub, seeing the file gone, showed and said "Stopped". With only the agent at work, the session woke on the agent's end and carried on with its plan. Measured in a lab session (section 3). In that lab Claude Code 2.1.337 ran each of the five agents in the background, also the one asked for in the foreground, so an agent at work beside its session may be the usual case. | `hooks/stop.sh:16` | F9 |
 | 10 | **Words spoken to a working session went to one of its agents instead.** An agent's hooks carry the session's id; its next step took the words left for the session's own next step, and the session never got them. Found and measured by the hub session (`inbox/hooks.md`, 00:50). | `hooks/stop.sh:27` | F8 |
-| 11 | The same for the stop file: after the cancel key, an agent's next step removes it and is told to stop, while the session's own turn runs on and the hub shows "Stopped". Read from the script by the hub session, not measured. | `hooks/stop.sh:16` | no: section 4 |
+| 12 | **A line spoken without a hub could kill another program.** The fallback voice keeps its speaker's process number in a file and stops that process when the next line comes. The file stayed after the speaker was done, and over a restart of the machine. By the next line spoken without a hub, hours or days later, the number could belong to another program: it was killed, with its whole process group. Needs the hub to be down twice and the number to come round, or a restart in between. | `hooks/tts-lib.sh:9-13` | F10 |
+| 13 | After Esc in a session's own turn, with a background agent still running, words spoken to it wait until the agent has ended (47 s in the lab; as long as the agent runs). Nothing tells the hub of the Esc. Not my file. | `hub/hub.py:336,593`, `hub/talk.py:932` | no: in `inbox/hub.md` |
 | 8 | The hub itself starts in a run folder owned by someone else (same case as 1). Not my file. | `hub/hub.py:1289` | no: in `inbox/hub.md` |
 | 9 | An event whose `transcript_path` holds a NUL character raises in the hub (`ValueError` is not caught) and the hook gets no answer. Claude Code never sends one. Not my file. | `hub/hub.py:211` | no: in `inbox/hub.md` |
 
@@ -43,6 +54,8 @@ Each has a test that failed before the change and passes after it. Commits are o
 | F6 | "sidetone overlay monitor with no number changed the overlay's view" | `tests/test_hooks.py` `TheCommand` |
 | F7 | "A config file that cannot be read made the reminder ask for any language" | `tests/test_hooks.py` `TheReminder` |
 | F8 | "Words spoken to a working session were handed to one of its agents" | `tests/test_hooks.py` `WordsLeftForASessionsNextStep` |
+| F9 | "The cancel key stopped an agent's step and not the session that was asked to stop" (9c0c8eb) | `tests/test_hooks.py` `ASessionAskedToStop` |
+| F10 | "A line spoken without a hub could kill another program" (0c1d87a) | `tests/test_hooks.py` `WithoutAHub`: `test_a_program_that_was_given_the_old_speakers_number_is_left_alone`, and `test_a_line_still_being_said_is_stopped_for_the_next_one` to hold what the file is for |
 
 Also changed, a speed change with numbers (section 3): commit "display.sh: 3.4 ms to 2.0 ms a
 batch, by reading its input without cat".
@@ -74,6 +87,20 @@ How each fix works, in a line:
   that nothing checked).
 - **F8** `stop.sh` reads `agent_id` with the two fields it already read; a step that has one
   leaves the words for the session's own next step.
+- **F9** one line in `stop.sh`: an agent's step that finds the stop file is stopped as before,
+  but leaves the file, and the session's own next step takes it. So the agent still stops
+  (nothing taken away from today), and the session now stops too. **What you will notice:**
+  "Stopped" comes when the session itself has stopped, not when its agent has. Tried in the
+  lab both ways (section 3). What it leaves open is in section 4, item 11.
+- **F10** `tts-lib.sh`: the file now holds the speaker's number and when that process
+  started (from `/proc`, or `ps -o lstart=` where there is no `/proc`, as on macOS). Only a
+  process with that number *and* that start is stopped. A file from before the change has
+  no start in it: nothing is stopped for it, once.
+- A mend of my own tests, not of the product: "Two copies of the hook tests at once made each
+  other fail" (609a73a). The two `SomeoneElsesRunFolder` tests must use the one name the
+  hooks look for (`/dev/shm/hub.sock`); two copies of the suite at once collided (found by
+  the research session). Four copies at once, ten rounds: 13 of 40 runs errored before, none
+  after.
 
 ## 3. Measured
 
@@ -152,6 +179,33 @@ a scratch folder with this worktree's hooks (all the fixes in) and a silent hub 
 
 A batch's payload there: 19 batches, median 591 bytes, largest 1191 bytes.
 
+**The cancel key and agents, in a lab session** (05:29 to 05:38; Claude Code 2.1.337, haiku,
+both branches merged in a scratch clone, a silent hub of its own; the key pressed with
+`sidetone talk cancel`). The agent runs `sleep` six or eight times. "With F9" was run with
+F9's one line put into that scratch clone by hand, before it was committed here.
+
+| What was running | Before F9 | With F9 |
+|---|---|---|
+| The session in a 20 to 25 s step of its own, an agent beside it | The agent's step took the stop after 3.8 s and the agent ended (1 call of 8). The hub: "its turn was ended 3.8 s after the key", the row idle. **The session ran on and ran `date` 20 s later**, then said "finished". | The agent ended at its next step. The session's own step ended 17 s later and was refused: "PostToolUse:Bash hook stopped Claude". `date` was not run. The session: "I did not run date because the cancel stopped this turn." The hub's "ended" came then, 17.6 s after the key. |
+| Only the agent (the session's own turn had ended) | The agent ended after 6.5 s (3 calls of 6); "Stopped". **The session, woken by the agent's end, went on with its plan** and ran `date`. It was not told why the agent ended: its notice says "completed". | The agent ended at its next step. The session woke, tried `date`, and was refused with the reason. The hub's "ended": 4.3 s after the key. |
+
+What that run also showed:
+
+- `continue: false` from an agent's hook ends **that agent**, not its session. The reason is
+  written in the agent's own record only; the session's notice says "completed".
+- An agent asked for in the foreground ran in the background all the same (seen once).
+- A session's own `sleep 25` was refused by Claude Code itself ("blocked"); an agent's was not.
+- **Esc and words** (found 13): Esc at 05:29:50 while the session wrote a story, its agent
+  running. Claude Code's file still said `busy` at 05:29:57. Words sent then: "queued". The
+  session had them at 05:30:44, after the agent had finished. The agent's record did not
+  have them (F8 holds).
+
+**F10, the fallback voice's path** (no hub, a silent stand-in for the voice, before and after
+in turn, 120 runs each, three rounds): `display.sh` with a tag 33.9, 34.0, 34.7 ms before and
+32.4, 32.7, 33.5 ms after; `notify.sh` 24.2 before, 23.1 after. It is 1.3 ms faster because
+the file is now read without starting `cat`. (The 21 ms in the table above was taken on a
+quieter machine at midnight.)
+
 Two things the recipe in CLAUDE.md does not say, both met on the way:
 with `--setting-sources project` the session does not see the user's theme and opens on the
 theme picker (I did not press a key there: it may write to the user's settings); `"theme":
@@ -206,14 +260,23 @@ starts as a new install.
 9. **The research session's note for `bin/sidetone:81`**: `sidetone status` never says when
    there is no overlay. One more line of output, so reported, not built; I would add
    "overlay: not available here" when the hub has none.
-11. **The cancel key while an agent works** (found 11). Today an agent's next step takes the
-    stop file: the agent is told to stop, the session is not. Two ways to mend it, and they
-    differ in what you would see: (a) an agent's step leaves the file alone, so the session
-    stops at its own next step and the agent runs to its end; (b) an agent's step is told to
-    stop but leaves the file, so the agent stops now and the session at its next step. I
-    recommend (b): the key means "stop", and work you cannot see going on after it is the
-    worse surprise. Not built: neither is measured on a real session yet, and it is a
-    behaviour.
+11. **The cancel key while an agent works** (found 11, now F9). I had left this for you,
+    then measured it: the tool said "Stopped" and the session ran its next command. That is
+    a bug, so I fixed my half with the way that takes nothing away: the agent is stopped as
+    it is today, and the session is stopped too. Yours to decide, with the hub:
+    - Should the cancel key stop a session's agents at all? Today and after F9 it does.
+    - "Stopped" now comes when the session's own step is refused. If its own step is long,
+      that is late (17.6 s in the lab). The hub could say "Stopping" until then; it does
+      for 3 s.
+    - With only the agent at work, a session that wakes and makes no call of its own ends
+      its turn quietly: nothing says "Stopped". The hub can say it when the agent ends.
+    - With several agents, one whose next step comes after the session has stopped runs on.
+    All four are in `inbox/hub.md` with the lines they touch.
+12. **Words for a session whose agent runs in front of it now wait for the agent.** Since
+    F8 an agent's step no longer takes them. With an agent the session is waiting for, the
+    session's own next step is the agent's return, so the words reach it then. Right reader,
+    later. I think that is right; the other way hands your words to a reader that does not
+    know you.
 10. **The live hub restarted at 00:27:22** ("hub stopped", then started 2 s later, in the
    author's `hub.log`). I went through my own commands of that minute and found none that
    could reach it (every one ran under my own `CS_RUN`); a prompt was typed to "night-design"
@@ -268,15 +331,44 @@ project's `settings.json` needs `"theme": "dark"`, and while `~/.claude/voice-of
 scratch hooks need a stand-in home (`HOME=/tmp/... ` before each hook command), which must
 not reach `claude` itself.
 
+**docs/dev/facts.md**, "What the hooks say about subagents", measured 2026-12-07 (2.1.337):
+
+> `continue: false` from a hook of an agent's step ends that agent and nothing else. The
+> reason is kept in the agent's record (`hook_stopped_continuation`); the session is told
+> the agent "completed", with its count of tool calls. The session is then woken as after
+> any agent's end, by a `UserPromptSubmit` whose prompt is a `<task-notification>`.
+> An agent asked for with `run_in_background: false` ran in the background all the same (seen once, haiku).
+> A bare `sleep 25` by the session itself is refused by the shell tool; an agent's is not.
+> After Esc in a turn, Claude Code's session file goes on saying `busy` while a background
+> agent of the session runs; no hook reports the Esc.
+
+**docs/dev/features.md**, where stopping a turn is described:
+
+> An agent's step under the session's id is stopped by the stop file too, but leaves the
+> file: the session's own next step takes it (`hooks/stop.sh`, 2026-12-07). Before, the
+> agent's step took it, the hub said "Stopped", and the session ran on (seen in a lab
+> session: it ran its next command 20 s after the key).
+
+**docs/dev/features.md**, the fallback voice:
+
+> `$CS_STATE/.tts.pid` holds the speaker's process number and, on a second line, when that
+> process started. `tts_stop` stops only a process with both: the file outlives the speaker
+> and a restart, and the number alone was once another program's (2026-12-07).
+
+**TODO.md, step 2 (decide)**: the four questions of section 4, item 11, and found 13 (words
+after Esc while an agent runs).
+
 ## 6. Not checked
 
 - **`hub/server.py` against a hostile local client.** A body that is JSON but not an object,
   or a `Content-Length` that is not a number, ends that one request with a traceback in
   `hub.log`; the hub goes on. Only the owner can reach the socket, and the hooks always send
   objects, so I left it.
-- **A stale `.tts.pid`** (`hooks/tts-lib.sh:9-13`): with no hub, `tts_stop` kills the process
-  group whose number is in the file. If the machine reused that number for something else,
-  that something is killed. Read, not reproduced (it needs a process id to come round again).
+- **F10 on macOS**: the `ps -o lstart=` way was tried by hand on Linux only (same answer
+  twice for a live process, nothing for a dead one). The tests take the `/proc` way.
+- **F9 with several agents at once**, and with an agent the session waits for in the
+  foreground: Claude Code 2.1.337 put every agent in the background, so I could not make the
+  second; the first is reasoned, not run (section 4, item 11).
 - **macOS and bash 3.2**: nothing was run there. `readlink -f` in `settings-lib.sh` is the
   same call `install.sh` already made.
 - **The real hub under load**: every timing is against a silent hub of my own, never the
@@ -299,3 +391,39 @@ not reach `claude` itself.
   by the five sessions (7 minutes or more each). The fixes were written and tested within the
   first 40 minutes and then committed one by one from a queue, the last at 01:53. Every commit
   named in section 2 is on the branch and pushed.
+
+## 7. Cross-review of hub
+
+Asked by the orchestrator at 05:25: try to break the six fixes on `night/hub`, above all
+where they meet `stop.sh` and `listen.sh`. I read each one, merged both branches in a
+scratch clone (only the two reports collide), and ran the real hooks against the merged hub.
+
+**Merge both, or neither.** All 620 tests pass on the merged tree. The fix for spoken words
+is in two halves, and each alone leaves a hole:
+
+| Words for a session ... | hub branch alone | hooks branch alone | both |
+|---|---|---|---|
+| in its own turn, an agent beside it | the agent takes them | right | right |
+| after its turn, the agent working on | right | wait until the agent has ended | right |
+| left in its turn; the turn ends; the agent steps first | the agent takes them | wait | right |
+| after its turn, no listener for a moment | the agent takes them | wait | right |
+
+The probes are in `night-notes/cross-review-probes.md`, ready to become tests after the merge.
+
+What I found, all written to `inbox/hub.md` with lines and how to reproduce:
+
+1. **Words after Esc while an agent runs wait for the agent's end** (found 13). Neither half
+   mends it. Measured in the lab; a test that fails on `night/hub` is in the inbox.
+2. **The cancel key and agents** (F9, section 3): my half is fixed; four small things are
+   left on the hub's side (section 4, item 11).
+3. **The "open prompt" fix changes the cancel key a little.** A session making steps of its
+   own while a request of its agent is held now stays "needs you", and the cancel key stops
+   only a "working" session (`hub/talk.py:1296`). For those seconds the key no longer stops
+   it. Small; perhaps meant.
+4. **The recording fix narrows its gap, it does not close it**: each recording has a thread
+   of its own and the words are still read from the shared transcriber, now microseconds
+   after it returns. Closing it is in the voice session's file.
+
+Read and found sound: the six-hours fix (a killed session's file does not count; a cleared
+session's stand-in is still dropped), and the overlay lock (nothing it calls can call back
+into it; the speech queue calls the hub outside its own lock).
