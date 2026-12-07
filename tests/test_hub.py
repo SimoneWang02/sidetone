@@ -561,6 +561,33 @@ class OverlayFeed(HubCase):
         hub.on_event(ev("Stop", transcript_path=os.path.join(self.tmp, "gone.jsonl"), last_assistant_message=tag("Done.")))
         self.assertEqual(row()["context"], 62.0, "a record that cannot be read leaves the last figure")
 
+    def test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one(self):
+        """Whatever changes something sends the overlay the sessions as they are, each from a
+        thread of its own. Two at once worked the rows out one after the other and sent them
+        in either order; when the older ones went last they stayed, since the next look found
+        nothing new to send: a light left on "working" for a session that was done."""
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit"))
+        held, go, send = threading.Event(), threading.Event(), hub.overlay.send
+
+        def slow(msg):  # the first rows on their way are held up while a newer event comes
+            if msg.get("type") == "state" and not held.is_set():
+                held.set()
+                go.wait(5)
+            send(msg)
+        hub.overlay.send = slow
+        first = threading.Thread(target=hub.on_event, args=(ev("PreToolUse", tool_name="Read", tool_input={"file_path": "/work/alpha/a.py"}),))
+        second = threading.Thread(target=hub.on_event, args=(ev("Stop", last_assistant_message="no tag here"),))
+        first.start()
+        self.assertTrue(held.wait(5))
+        second.start()
+        second.join(0.3)
+        go.set()
+        first.join(5)
+        second.join(5)
+        hub.publish()  # the look that comes each second
+        self.assertEqual(self.overlay.of("state")[-1]["sessions"][0]["state"], "done")
+
     def test_other_programs_are_lowered_while_a_line_is_spoken_and_given_back_after_it(self):
         hub = self.make()
         hub.on_display(ev("MessageDisplay", delta=tag("All done.") + "\n"))

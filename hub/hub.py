@@ -55,6 +55,7 @@ class Hub(Permissions, Talk):
     def __init__(self, cfg: Config, engine):
         self.cfg = cfg
         self.lock = threading.Lock()
+        self._feeding = threading.Lock()  # held while the overlay is sent the sessions (see publish); taken before `lock`, never inside it
         self.sessions = Sessions(cfg.voice_pool, cfg.voices, os.path.join(cfg.state, "voices.json"), colors=cfg.colors)
         self.last_event = time.monotonic()
         self.overlay = None  # anything with send(dict); set by main() or the tests
@@ -1014,6 +1015,13 @@ class Hub(Permissions, Talk):
         self.terminals.show(marks)
         if not self.overlay:
             return
+        # One thread at a time, from working the rows out to sending them: two at once sent them
+        # in either order, and older rows sent last stayed, the next look finding nothing new.
+        with self._feeding:
+            self._feed_overlay()
+
+    def _feed_overlay(self) -> None:
+        """The second half of `publish`: the rows, the history and the live keys, sent if they changed."""
         current = self.speech.current
         speaking = current.session if current else None
         to_say = {id(u.entry) for u in self.speech.waiting() if u.entry is not None}  # asked for before our own lock is taken
