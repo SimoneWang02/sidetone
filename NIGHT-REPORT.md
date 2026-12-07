@@ -1,6 +1,6 @@
 # Night report: hub (branch `night/hub`), 2026-12-07
 
-**Read this first.** Eight bugs are fixed, each with a test that fails without the fix. The
+**Read this first.** Ten bugs are fixed, each with a test that fails without the fix. The
 worst one: words you spoke to a session could go to its background agent instead of the
 session. **Merge `night/hub` and `night/hooks` together, never one alone**: that fix is in two
 halves, and the hooks session showed that each half alone still loses or delays words.
@@ -10,9 +10,14 @@ and the orchestrator's try at 05:28 was refused too. The commits are on the loca
 them. One bug is proven and left for you (finding 2): a background agent's permission prompt
 can sit open for minutes while its session's light says "done".
 
-Since the usage window reset at 05:10: findings 11 to 13 below (11 would rank second), six
-commits, the cross-review of the hooks session's fixes (section 7), and the lab run that was
-left over (a background agent can ask no question and show no plan, section 3).
+Since the usage window reset at 05:10: findings 11 to 14 below (11 would rank second), the
+cross-review of the hooks session's fixes (section 7), and the lab run that was left over (a
+background agent can ask no question and show no plan, section 3).
+
+**One of the ten changes what a key does, on the orchestrator's word (07:08): try it.** With
+"Clear X?" or "End X?" on screen, the cancel key now takes the question back and does
+nothing else (finding 8). Before, it stopped X's work and left the question armed. It is
+one commit (b82ac3f) if you want it otherwise.
 
 ## 1. Found
 
@@ -99,9 +104,16 @@ Ranked by how much it would hurt a user.
    `_editor_wanted`); the end key's `/exit` has no such place. The window is milliseconds, once
    every 25 seconds, so I did not build it.
 
-8. **Not fixed, to decide: the cancel key during "Clear X?" or "End X?"** does not take the
-   question away. If the session in focus is working it stops that session's turn instead
-   (`Talk.cancel` never looks at `_clear_armed` or `_end_armed`). See section 4, question 3.
+8. **The cancel key during "Clear X?" or "End X?" stopped X's work.** Fixed at 07:15, on the
+   orchestrator's word (the voice session had proven it with a test). `hub/talk.py`
+   (`cancel`, `_asked`), `hub/hub.py` (the keys the overlay claims). The cancel key knew
+   nothing of the question. With nothing else to cancel it did its last job, ending the turn
+   of the session in focus, and the question stayed armed: the clear key once more within
+   the three seconds still cleared. Now it takes the question back and does nothing else,
+   and it is the hub's key while the question is up, also when there is nothing else to
+   cancel. Left as it was: Claude Code's own question before it exits ("X has background
+   work"), which stays open in its terminal whatever the hub takes back.
+   Reproduce: `test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing`.
 
 9. **Not fixed, small: a question the number keys cannot answer loses its words.**
    `hub/hub.py` (`_apply`, `s.asking = ""`): any `PostToolUse`, also of another tool or of an
@@ -146,12 +158,26 @@ Ranked by how much it would hurt a user.
    Reproduce: run the test 300 times on one processor core shared with three busy loops:
    39 failed before, 0 of 1000 now.
 
+14. **A prompt you answered by voice began to be read out, then was cut.** Fixed (found by
+   the voice session). `hub/talk.py` (`talk_end`, `_resume_once_answered`). Claude Code's
+   notice of a prompt comes six seconds after the prompt. If you hold the talk key over that
+   moment to answer it, "Permission needed: ..." waits in the queue. The voice came back the
+   moment the key was up, before your words were understood, so the line began and was cut
+   0.14 to 0.8 s later by your own yes, no or details. Now the voice is held until the words
+   are dealt with, only when such a line waits for the session you spoke to: the words drop
+   it if they answer it, and it is said if they do not (nothing heard, cancelled). Three
+   seconds at most (`base.ANSWER_WAIT`), so a speech model that loads first keeps nobody
+   silent. Other sessions' lines wait that moment too.
+   Reproduce: `test_a_prompts_line_that_waited_while_you_answered_it_is_not_said`.
+
 ## 2. Fixed
 
-Each test was run without its fix and failed, then with it and passed. All 612 tests of the
-repository pass on this branch with every fix in (113 s on tonight's crowded machine, at
-06:05); the commit hook ran the quick tests on each commit. The push hook has not run:
-nothing could be pushed.
+Each test was run without its fix and failed, then with it and passed. All 617 tests of the
+repository pass on this branch with every fix in (114 s on tonight's crowded machine, at
+07:15); the commit hook ran the quick tests on each commit. The push hook has not run:
+nothing could be pushed. The voice session's three tests for findings 8 and 14
+(`night-voice/night-notes/where-features-meet.py`) pass against this branch too; four of its
+other tests need its own fixes, which are not on this branch.
 
 | Commit | Finding | The test that proves it |
 |---|---|---|
@@ -165,6 +191,8 @@ nothing could be pushed.
 | f5bf0c3, bf5f4d3 "A session id with a path in it named the hub's files outside their folder" | 12 | `test_hub.py`: `test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder` |
 | 1e1e7c1 "A test looked for a command's line before Linux showed it" | 13 | the two tests themselves, 1000 runs each under load |
 | d5a32eb "A test that an agent's notice does not call off a stop" | none: it holds what `night/hooks` 9c0c8eb relies on | `test_hub.py`: `test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off` |
+| 46f7d36 "A prompt's line that came while you answered it by voice was begun, then cut" | 14 | `test_hub.py`: `test_a_prompts_line_that_waited_while_you_answered_it_is_not_said`, `test_a_prompts_line_is_said_when_your_words_were_no_answer_or_take_too_long` |
+| b82ac3f "The cancel key with "Clear X?" or "End X?" on screen stopped X's work" | 8 | `test_session_keys.py`: `test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing` |
 
 bf5f4d3 replaces the way f5bf0c3 did it with the check the hub already had; read them as one.
 None of these has been tried by you by hand.
@@ -274,9 +302,12 @@ Re-checked afterwards, as someone trying to break them:
    wakes it. One thing is left: when the woken session makes no step and only answers,
    nothing says "Stopped". Recommendation: say it when the agent ends (`SubagentStop` of a
    session that was asked to stop and is not in a turn of its own). Not built: a spoken line.
-3. **The cancel key while "Clear X?" or "End X?" is up.** Recommendation: it takes the question
-   away and does nothing else. A key called cancel that stops a turn while a question is on
-   screen is a surprise, and this is the same pair of questions you once found a bug between.
+3. **The cancel key while "Clear X?" or "End X?" is up.** Built at 07:15 as recommended
+   (finding 8): it takes the question away and does nothing else. Yours to try and to say no
+   to. Two things I did not add, each a choice of yours: a word or sound for it (the other
+   things the key cancels say "Cancelled"; here the question just goes), and the same for
+   "X has background work", where a no would also have to answer Claude Code's dialog in the
+   terminal.
 4. **A hub that starts in a run folder it does not own** (from the hooks session:
    `hub/hub.py` `main`, `os.makedirs(cfg.run, exist_ok=True)`). Only without
    `XDG_RUNTIME_DIR` (always on a Mac), where the folder is `/tmp/sidetone-UID` and another
@@ -300,6 +331,14 @@ Re-checked afterwards, as someone trying to break them:
    Recommendation: leave it, unless you want the cancel key to also end a turn that is
    asking; then say so and it is one condition in `_stoppable`.
 
+8. **Words for a session you stopped with the cancel key while its agent runs** (from the
+   overlay session's review of 9df8eb1). After a plain Escape the words now go at once
+   (finding 11). After the cancel key they wait for the agent's next step, because the stop
+   file is kept for that step to stop the agent; with an agent in a long command that is
+   minutes. Sending them at once would start a turn that the same stop file then ends.
+   Recommendation: leave it; the way out, if it bothers you, is to stop the agent some other
+   way than by its next step.
+
 ## 5. Proposed text for TODO.md / features.md
 
 - TODO.md, step 1, "Ending shows its progress": take out "Found on the way, not looked at:
@@ -309,7 +348,7 @@ Re-checked afterwards, as someone trying to break them:
   review): they go to the session at once (`Session.resting`, `Talk._in_turn`), also when the
   agent asks for a permission. **Not tried by the author.** Its other half is on
   `night/hooks` (`hooks/stop.sh` leaves the words on an agent's step)."
-- TODO.md, step 2 (decide): the seven questions of section 4.
+- TODO.md, step 2 (decide): the eight questions of section 4.
 - facts.md, "What the hooks say about subagents" and "Subagents' permission prompts": the
   first four measurements of section 3 (the fourth agrees with what was measured on
   2026-11-22 and adds the file's `busy` then `waiting`, and that words are taken meanwhile).
@@ -327,6 +366,14 @@ Re-checked afterwards, as someone trying to break them:
   ends, so the hub reads the end of the session's record instead (`usage.interrupted`,
   `Hub._interrupted_beside_an_agent`, 2026-12-07). Before, words for the session waited
   until the agent was done."
+- features.md, the cancel key: "With "Clear X?" or "End X?" on screen the cancel key takes
+  the question back and does nothing else (`Talk._asked`, 2026-12-07); it is claimed while
+  the question is up. Before, it stopped X's turn and the question stayed armed. **Not tried
+  by the author.**"
+- features.md, push-to-talk and prompts: "A "needs you" line of the session you spoke to
+  that came while the key was held is not started until the words are dealt with
+  (`Talk._resume_once_answered`, at most `base.ANSWER_WAIT`): it began and was cut by the
+  answer."
 - facts.md, "What the hooks say about subagents": the two new measurements of section 3 (no
   question and no plan from a background agent; what the record says after Esc).
 - TODO.md, step 1, the item on words for a session with a background agent: add "also after
