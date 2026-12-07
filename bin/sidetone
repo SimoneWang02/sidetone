@@ -335,12 +335,12 @@ EOF
           port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
           token=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
         fi
-        jq --argjson port "$port" --arg token "$token" '.mode_events_port = $port | .mode_events_token = $token' "$config" | settings_write "$config"
+        jq --argjson port "$port" --arg token "$token" '.mode_events_port = $port | .mode_events_token = $token' "$config" | settings_write "$config" || exit 1
         backup=$(settings_backup "$settings")
         jq --arg url "http://127.0.0.1:$port/v1/logs" --arg header "x-sidetone-token=$token" '.env = (.env // {}) + {
           CLAUDE_CODE_ENABLE_TELEMETRY: "1", OTEL_LOGS_EXPORTER: "otlp", OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: "http/json",
           OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: $url, OTEL_EXPORTER_OTLP_LOGS_HEADERS: $header,
-          OTEL_LOGS_EXPORT_INTERVAL: "500", OTEL_EXPORTER_OTLP_TIMEOUT: "1000"}' "$backup" | settings_write "$settings"
+          OTEL_LOGS_EXPORT_INTERVAL: "500", OTEL_EXPORTER_OTLP_TIMEOUT: "1000"}' "$backup" | settings_write "$settings" || exit 1
         echo "On: 127.0.0.1:$port (backup of $settings: $backup)."
         echo "Applies to the hub after 'sidetone hub restart', and to sessions started after that."
         ;;
@@ -349,10 +349,10 @@ EOF
           backup=$(settings_backup "$settings")
           jq '.env |= del(.CLAUDE_CODE_ENABLE_TELEMETRY, .OTEL_LOGS_EXPORTER, .OTEL_EXPORTER_OTLP_LOGS_PROTOCOL,
                           .OTEL_EXPORTER_OTLP_LOGS_ENDPOINT, .OTEL_EXPORTER_OTLP_LOGS_HEADERS, .OTEL_LOGS_EXPORT_INTERVAL,
-                          .OTEL_EXPORTER_OTLP_TIMEOUT) | if .env == {} then del(.env) else . end' "$backup" | settings_write "$settings"
+                          .OTEL_EXPORTER_OTLP_TIMEOUT) | if .env == {} then del(.env) else . end' "$backup" | settings_write "$settings" || exit 1
         fi
         if [ -s "$config" ]; then
-          jq 'del(.mode_events_port, .mode_events_token)' "$config" | settings_write "$config"
+          jq 'del(.mode_events_port, .mode_events_token)' "$config" | settings_write "$config" || exit 1
         fi
         echo "Off. Sessions started before this keep sending until they end; the hub refuses it after 'sidetone hub restart'."
         ;;

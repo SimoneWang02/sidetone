@@ -247,6 +247,42 @@ class Installing(unittest.TestCase):
             self.assertEqual(f.read(), '{"model": "opus"}')
         self.assertEqual([name for name in os.listdir(os.path.dirname(self.settings)) if name.endswith(".tmp")], [])
 
+    def read_only(self, path, text="{}"):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+        os.chmod(path, 0o444)
+        if os.access(path, os.W_OK):
+            self.skipTest("this user may write anything")
+
+    def test_mode_events_does_not_say_on_when_the_secret_could_not_be_kept(self):
+        # The failed write of config.json was not looked at: settings.json got a secret the
+        # hub does not have, which refuses every post, and the command said "On".
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            f.write('{"model": "opus"}')
+        self.read_only(os.path.join(self.tmp, "cfg", "sidetone", "config.json"))
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("On", done.stdout)
+        with open(self.settings) as f:
+            self.assertEqual(f.read(), '{"model": "opus"}')
+        self.assertEqual(os.listdir(os.path.dirname(self.settings)), ["settings.json"])
+
+    def test_nor_on_or_off_when_settings_json_could_not_be_written(self):
+        self.read_only(self.settings, '{"model": "opus"}')
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("On", done.stdout)
+        os.chmod(self.settings, 0o644)
+        self.assertEqual(self.run_it("bin/sidetone", "mode-events", "on").returncode, 0)
+        os.chmod(self.settings, 0o444)
+        done = self.run_it("bin/sidetone", "mode-events", "off")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Off", done.stdout)
+        with open(os.path.join(self.tmp, "cfg", "sidetone", "config.json")) as f:
+            self.assertIn("mode_events_token", json.load(f), "still on: the hub must go on taking it")
+
     def test_two_backups_in_the_same_second_are_both_kept(self):
         # install.sh --mode-events makes two within a moment. Named by the second alone, the
         # later one took the place of the earlier, and the settings as they were were gone.
