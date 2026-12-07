@@ -517,15 +517,15 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 
 ## 10. Test-suite health
 
-**The point**: the suite is sound and steady (601 tests, no failure and no flaky test in the
-runs so far), but it has doubled in time, and half of that is the pixel-art characters, which
+**The point**: the suite is sound and steady (601 tests, five runs, no failure, no flaky
+test; 89% of the hub's lines run inside the tests), but it has doubled in time, and half of that is the pixel-art characters, which
 are off by default. The largest file of all, the overlay, is never even compiled by it.
 
 - **Runs** (`~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests`, each
-  under the hooks' own lock, logs in `night-notes/tests/`): 1, 2 and 3 passed, 114.6 s,
-  115.2 s, 113.8 s, load 1.1 to 1.7 on 24 threads. Runs 4 and 5, a run under coverage and a
-  crowded run (four copies at once) wait behind the other sessions' pushes; results below
-  when they land.
+  under the hooks' own lock, logs in `night-notes/tests/`): all five passed, 114.6, 115.2,
+  113.8, 113.3 and 111.6 s, load 0.5 to 1.7 on 24 threads. A run under coverage also
+  passed (177.6 s). A crowded run (four copies at once, in a 4 GB memory scope) is still
+  running; result below when it lands.
 - **Flaky**: none seen. The same test never took more than 0.65 s longer in one run than in
   another (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
 - **Slowest**: by file, `test_characters` 50.6 s (59 tests), `test_hub` 47.4 s (278), all
@@ -551,4 +551,17 @@ are off by default. The largest file of all, the overlay, is never even compiled
   - The VS Code extension is run under Node with a stand-in for VS Code in 7 tests (skipped
     where there is no `node`), so its key table and requests are covered; how real VS Code
     reacts (`sendText` timing, hidden windows) is not.
-  - Coverage of the hub's own modules: below when the coverage run lands.
+- **Coverage** (coverage 7.18 installed outside the shared venv, `--source=hub`; table in
+  `night-notes/tests/coverage.txt`): 89% of the hub's 8075 statements run inside the test
+  process. The lowest numbers mislead: `server.py` (60%), `hub.py`'s `main` and `overlay.py`
+  (53%) run in the real hub processes `test_hub.HubProcess` starts, which coverage does not
+  follow. Left once those are set aside:
+  - **`sidetone voice add` and `voice mix`** (`Hub.add_voice`, `hub/hub.py:864`): no test
+    at all, in the test process or through a hub; 28 of its 29 lines never ran. It reads a
+    file the user names (`np.load` with `allow_pickle=False`, so not unsafe) and has six
+    error answers, none tried. The one real gap I would close: a test per answer, no model
+    needed (the `NullEngine` lacks `save_custom`, so it needs a stand-in engine).
+  - Expected, as they need hardware or the network: the real recorder (`stt.Recorder.stop`,
+    `tts` `_listen`, the tests use `FakeRecorder`), the graphics card (`gpu.py`, 63%),
+    loading the real voice model (`tts` `load`, `reload_piper`), and the downloads
+    (`packs.install_piper`, the settings window's Pocket TTS install and Hugging Face login).
