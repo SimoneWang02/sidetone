@@ -6,7 +6,7 @@ Owner of: `hooks/`, `bin/sidetone`, `install.sh`, `uninstall.sh`, `hub/server.py
 **In one breath.** The hooks are fast and never hang a session, and hostile text in a payload
 gets nowhere. The serious finds are at the edges a first public user would meet, not on the
 author's machine: a shared computer without `XDG_RUNTIME_DIR`, a checkout in a folder with a
-space, a private or linked `settings.json`. Fifteen bugs proven with a failing test and fixed,
+space, a private or linked `settings.json`. Eighteen bugs proven with a failing test and fixed,
 `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
 
 **The second half of the night (from 05:19), in one breath.** I reviewed the hub session's
@@ -16,9 +16,12 @@ together**: either one alone leaves spoken words undelivered or with the wrong r
 on and ran its next command**, whenever an agent was at work: fixed (F9). And a line spoken
 without a hub could kill an unrelated program: fixed (F10). The hub session reviewed my
 branch in turn and found five cases next to my fixes; all five are fixed (F11 to F15).
+After 07:00 the voice session read those fixes fresh and found three more next to them, also
+fixed (F16 to F18), and one that is yours to decide: **the mode-events secret sits in files
+any user of the machine can read, on every normal install** (section 4, item 2).
 
 Status of this file: first part complete at 01:55 (the shared usage was at 79%). Second part
-from 05:19, after the reset; current as of 06:20.
+from 05:19, after the reset; current as of 07:14.
 
 ## 1. Found
 
@@ -41,6 +44,9 @@ Ranked by how much it would hurt a user. "Fixed" names the entry in section 2.
 | 16 | Since F3 a read-only `settings.json` stops `install.sh`, and left a `settings.json.tmp` behind. Found by the hub session. | `hooks/settings-lib.sh:15` | F13 |
 | 17 | `sidetone overlay monitor 1.5`, `-1`, `nan` still went to the hub (next to F6); `nan` ended in `config.json` as `null`. Found by the hub session. | `bin/sidetone:250` | F14 |
 | 18 | An empty value written by hand into `config.json` (`"titles": ""`) moved the reminder's three settings along: `"reply_language": "it"` was read as the titles, and Claude was asked for English. Found by the hub session. | `hooks/voice-reminder.sh:16` | F15 |
+| 19 | `sidetone mode-events on` said "On" after a write that failed. With a `config.json` that may not be written the secret was kept nowhere, but `settings.json` still got the header with it: the hub then refuses every post, and nothing says so. The same for "Off". Found by the voice session. | `bin/sidetone:338` | F16 |
+| 20 | A value of only spaces (`"titles": " "`), or one with a space in it, still moved the reminder's three settings along (next to F15). Found by the voice session. | `hooks/voice-reminder.sh:18` | F17 |
+| 21 | `sidetone overlay monitor 99999999999999999999` still went to the hub and into `config.json` (next to F14). Harmless: the overlay stays on the main monitor. Found by the voice session. | `bin/sidetone:250` | F18 |
 | 13 | After Esc in a session's own turn, with a background agent still running, words spoken to it wait until the agent has ended (47 s in the lab; as long as the agent runs). Nothing tells the hub of the Esc. Not my file. | `hub/hub.py:336,593`, `hub/talk.py:932` | no: in `inbox/hub.md` |
 | 8 | The hub itself starts in a run folder owned by someone else (same case as 1). Not my file. | `hub/hub.py:1289` | no: in `inbox/hub.md` |
 | 9 | An event whose `transcript_path` holds a NUL character raises in the hub (`ValueError` is not caught) and the hook gets no answer. Claude Code never sends one. Not my file. | `hub/hub.py:211` | no: in `inbox/hub.md` |
@@ -66,6 +72,9 @@ Each has a test that failed before the change and passes after it. Commits are o
 | F13 | "A settings.json that may not be written left a .tmp file beside it" (34d6d38) | `test_a_settings_file_that_may_not_be_written_is_left_as_it_is_with_nothing_beside_it` |
 | F14 | "sidetone overlay monitor took 1.5, -1 and nan for a monitor" (378e38d) | `tests/test_hooks.py` `TheCommand` (five kinds of not-a-monitor) |
 | F15 | "An empty value in config.json moved the reminder's settings along" (0fa7d80) | `tests/test_hooks.py` `TheReminder`: `test_an_empty_value_is_the_default_as_it_is_for_the_hub` |
+| F16 | "sidetone mode-events said "On" after a write that failed" (a39b2be) | `tests/test_install.py` `test_mode_events_does_not_say_on_when_the_secret_could_not_be_kept`, `test_nor_on_or_off_when_settings_json_could_not_be_written` |
+| F17 | "A value of only spaces still moved the reminder's settings along" (0e6242d) | `tests/test_hooks.py` `TheReminder`: `test_nor_does_a_value_with_a_space_in_it` |
+| F18 | "sidetone overlay monitor took a number of twenty digits" (c276828) | `tests/test_hooks.py` `TheCommand` (a sixth kind of not-a-monitor) |
 | F10 | "A line spoken without a hub could kill another program" (0c1d87a) | `tests/test_hooks.py` `WithoutAHub`: `test_a_program_that_was_given_the_old_speakers_number_is_left_alone`; and two that hold what the file is for, a line still being said is stopped for the next one, by `say` and through a pipe (Kokoro, Piper) |
 
 Also changed, a speed change with numbers (section 3): commit "display.sh: 3.4 ms to 2.0 ms a
@@ -116,6 +125,22 @@ How each fix works, in a line:
 - **F14** only a whole number from 0 is sent as a monitor.
 - **F15** an empty value is the default, as the hub takes it, and none of the three words the
   reminder reads can be empty (5.6 ms before and after).
+- **F16** `bin/sidetone`: `mode-events` stops at the write that failed, before the next file
+  is touched. No new sentence: the shell has already said which file and "Permission
+  denied". `install.sh --mode-events` stops there too. Left as it is: when it is
+  `settings.json` that may not be written, the port and the secret stay in `config.json`
+  (nothing sends to them; the next `mode-events on` uses them).
+- **F17** the reminder's three settings are read apart at tabs (as `stop.sh` reads its
+  three), so a space in one no longer matters; 5.5 ms before and after. The voice session
+  also asked for `"whisper_model": ""` to mean `small.en`. Not changed: the running hub
+  reads it as a model with no name and goes by `whisper_language` (`base.languages_on` gives
+  `['it']`), exactly as the reminder does. Only `sidetone languages` takes it for `small.en`.
+- **F18** a monitor's number has at most three digits.
+- **Not mine, from the same review:** `vscode/extension.js:43-50` finds the run folder with
+  no check of who owns it or whether it is a link (the hole F1 and F11 closed in the hooks).
+  On a Mac another user's link there could answer the extension as the hub, and the hub's
+  answers have it type Enter, Escape or `/clear` into your terminals. Not on this Linux. It
+  is the overlay session's file and the voice session has told it.
 - A mend of my own tests, not of the product: "Two copies of the hook tests at once made each
   other fail" (609a73a). The two `SomeoneElsesRunFolder` tests must use the one name the
   hooks look for (`/dev/shm/hub.sock`); two copies of the suite at once collided (found by
@@ -254,11 +279,22 @@ starts as a new install.
    The cleaner end of it, for the author: with no `XDG_RUNTIME_DIR`, keep the run folder under
    the user's own state folder instead of `/tmp`. The hooks, `hub/base.py` and the VS Code
    extension must change together for that, so it is not tonight's.
-2. **The mode-events secret is readable by other users of the machine.** `config.json` and
-   `settings.json` are 0644 here, in folders that are 0755. With the secret another user can
-   only set the mode shown for a session whose id they know, so it is small. Recommendation:
-   `sidetone mode-events on` makes `config.json` 0600 (one `chmod`); leave `settings.json`
-   to the user. Not done: it changes a file's permissions the author may have chosen.
+2. **The mode-events secret is readable by other users of the machine, on every normal
+   install.** F12 only covers a file the command makes itself. Normally both files are
+   already there: `settings.json` 0644 in `~/.claude` 0755 (Claude Code makes them so),
+   `config.json` 0644 in `~/.config/sidetone` 0755 (the hub does). The secret is written
+   into both and they stay 0644; each `mode-events on` or `off` also leaves a
+   `settings.json.bak-sidetone-*` copy with it, 0644 too (the voice session, 06:50).
+   What the secret is worth: another user who has it and knows a session's id can set the
+   mode the hub believes for it. That is the mode shown, and with `followup_confirm` set
+   to `auto` (in `config.json` only; the window has it as a switch) it decides whether your
+   spoken words wait for a second tap (`hub/talk.py:1500`): telling the hub a session is in
+   a mode that asks sends them without one. It cannot speak, approve or type. Small, but
+   not nothing.
+   Recommendation: `mode-events on` makes the files that get the secret 0600, whatever they
+   were, and the backups it makes of them (three `chmod`s). Not done: `settings.json` is
+   Claude Code's file and its permissions may be your choice, and on your own machine
+   nobody else gets into your home folder (0750). Yours to say before it is public.
    The same holds for the logs: `voice.log` (every spoken line) and `hub.log` are 0644 in a
    state folder that is 0755. Here the home folder is 0750, so nobody else gets that far; on
    a system whose homes are 0755 they would. Recommendation: the state folder 0700, where
@@ -320,8 +356,11 @@ starts as a new install.
 - The hub refuses a run folder it does not own (the hooks already do, `hooks/lib.sh`); needed
   before the Mac branch is merged, where the run folder is always `/tmp/sidetone-UID`.
 - `install.sh` checks for `column` (used by `sidetone status`), or status prints without it.
-- `sidetone mode-events on` keeps its secret to the owner also in a `config.json` that was
-  already there (one it makes itself is 0600 since 2026-12-07).
+- `sidetone mode-events on` keeps its secret to the owner also in a `settings.json` and a
+  `config.json` that were already there, and in the backups it makes (a file it makes
+  itself is 0600 since 2026-12-07). The normal case: both are there, readable by all.
+- The VS Code extension checks the run folder as the hooks do (not another user's, not a
+  link) before it takes what is in it for the hub (`vscode/extension.js`, `socket()`).
 - `sidetone status` says when there is no overlay (from the research session).
 
 **TODO.md, done**: install from a folder with a space in its path; a private or linked
