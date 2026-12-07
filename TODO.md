@@ -33,10 +33,6 @@ these come before anything new.
       key's second press a turning ring and "Ending sidetone 2…", then a check and "Ended
       sidetone 2" ("Show Ending Progress" under Terminal). Tests and pictures only, **not
       tried by the author yet**; needs `sidetone hub restart`.
-      Found on the way, not looked at: Claude Code's session file now says `shell`, not
-      `idle`, for a session at its prompt with a command left running, and the hub takes only
-      `idle` for "at its prompt": the clear key there may wait as for a busy session, and a
-      turn interrupted with Escape may go on showing as working (`docs/dev/facts.md`).
 
 - [ ] One session muted by itself (2026-11-26, the author by voice: "I have 5 sessions right
       now and I mute 3 of them because I want to focus on 2"; see `docs/dev/features.md`).
@@ -113,6 +109,34 @@ these come before anything new.
       `sidetone hub restart`. To judge: whether Claude now guesses "vibe coding" and
       "Sidetone", and whether 0.4 marks too many fillers.
 
+- [ ] The night review's 44 fixes (2026-12-07, merged at f0d10ea; the list is under "Rough
+      edges mended"). Each has a test that fails without it; **none tried by the author
+      yet**. What the tests cannot prove, most important first:
+      1. Speak to a session whose background agent works on after the session's turn has
+         ended: the session should answer, not the agent.
+      2. Press the cancel key while a session's agent works: the session should stop too,
+         and "Stopped" come when it has.
+      3. Press the clear key on a session, then the cancel key while "Clear X?" is up: the
+         question goes and the session's work goes on (a key that changed that night,
+         b82ac3f; one commit to take back if it should stay as before).
+      4. Let one agent ask a permission while another agent of the same session works: the
+         session stays at "needs you" until you answer.
+      5. Answer a permission prompt by voice just as it appears: its line should not start
+         and then be cut by your yes or no.
+      6. Speak to a session while it runs an agent in front of it: the words reach the
+         session when the agent returns, not the agent.
+      7. With the display on, the overlay's fps script: about 200 steps a second (a 3 ms
+         floor between steps), the motion unchanged.
+      8. In the settings window, Reset twice within 4 seconds, then Remove: each acts on the
+         second press, as before.
+      9. Open two terminals quickly in VS Code: the overlay knows both at once.
+      10. Talk twice quickly, once in each language: each is written in its own language.
+      11. A short English line quoting a Chinese word, and a Chinese line full of code
+          words: each keeps its own voice.
+      12. Esc in a turn while a background agent works, then speak to the session: the words
+          go at once.
+      13. Tap the talk key right after a line ends: is the line said again?
+
 ## 2. To decide
 
 Questions for the author; nothing to build until they answer.
@@ -130,6 +154,98 @@ Questions for the author; nothing to build until they answer.
       key, then `hub.log` for the time from "new session asked" to the session's start.
       2026-12-03 00:36, off, VS Code behind for under five minutes: started in 1 s. A longer
       hide still to try; the author's config has it off meanwhile.
+
+From the night review of 2026-12-07, most important for a user first; after the dash, the
+recommendation of the session that found it. Each branch's `NIGHT-REPORT.md` has the details
+(`git show night/hub:NIGHT-REPORT.md`); design's pictures are in
+`~/personal/sidetone-night/design-pictures/`. Order that matters: a Claude Code version
+check before any new hook event such as `Interrupt`; "never end in silence" and "waiting on
+background work" are one change; a prompt spoken at once needs a new extension; the plugin
+moves the hooks out of the checkout.
+
+- [ ] A turn that ends without its spoken line is silent: one in 130 turns, mostly replies
+      that wait on background work. — Say "<name> is done" in the session's voice; a
+      setting, on.
+- [ ] A background agent's permission prompt can sit open for minutes while the light says
+      "done" (a proven bug, left as a decision). — Read Claude Code's session file, which
+      says `waiting`, and show "needs you".
+- [ ] Permission prompts wait 6 seconds before they are spoken. — Speak one at once when
+      its terminal is not in front (needs a new extension). With it, from design: start
+      only the lines that need an answer with the session's name ("api server needs
+      you"), "Say the Name When Asking", on.
+- [ ] Words on the glass over a white window: a violet name is invisible on a white page. —
+      A soft dark halo behind every word, "Shadow Under Words", on.
+- [ ] The cancel key and agents: since the night it stops the agent and the session. Open:
+      should it stop the agents at all; "Stopped" comes late when the session's own step is
+      long (17.6 s in the lab), so say "Stopping" meanwhile; when the woken session only
+      answers, nothing says "Stopped"; with several agents one may run on.
+- [ ] The cancel key while a session asks: it does not stop the turn. — Leave it so; the
+      deny key is there.
+- [ ] The end key's question is only a sound ("queued", which elsewhere means your words
+      wait). — Say it, short, with the session's name. The same for the usage limit: say
+      when work can go on ("Back at 4:20 AM").
+- [ ] Done you have not seen: a finished session keeps its full check until selected, then a
+      thin outline. — "Settle Done Once Seen", on.
+- [ ] The overlay costs 14.5% of a core while a session works. — Draw the steady motion at
+      about 30 frames a second, the rest at full rate; look at it side by side first.
+- [ ] The context arc counts against 1M tokens; sessions compact near 400K. — 400K as the
+      default, so "full" means "about to compact".
+- [ ] The Mac and Linux branch is 312 commits behind main (2026-12-07). — Decide whether
+      the first version waits for it; if yes, merge main into it before more features land.
+- [ ] A run folder made by another user (only without `XDG_RUNTIME_DIR`, so on every Mac).
+      The hooks and the extension refuse one that is not yours or is a link; the hub does
+      not yet. — Make the hub refuse it too, before the first public version (the Mac
+      branch's `runDir()` too); cleaner: keep the run folder in your own state folder.
+- [ ] Private files readable by other users: the mode-events secret sits in
+      `settings.json`, `config.json` and their backups, readable by anyone; with it another
+      user can set the mode the hub believes. A file `mode-events on` makes itself is 0600
+      since the night; files already there keep their permissions. — Make every file that
+      gets the secret 0600, and the state folder 0700 (`voice.log` has every spoken line);
+      before the first public version.
+- [ ] Reduce Motion still spins the working arc. — A still arc and a steady needs-you light.
+- [ ] The bubble and the request shrink with twenty sessions. — Keep them full size; only
+      the bar and rows shrink (a mend, no setting).
+- [ ] Copied voices wait a second before any sound. — Stream them: the first piece after 79
+      ms; the joins checked by ear.
+- [ ] A cut "Sent.", "Allowed." or "Denied." is said again (talk to two sessions quickly:
+      "Sent." three times). — Don't bring those back once cut; a side question's answer
+      still comes back.
+- [ ] A line is said again when you tap on right after it ends. — Count a line as heard once
+      its last part has had time to play; try by ear.
+- [ ] What a session shows while only its background agent works. — Keep "working" for now;
+      later a look of its own, and the clear key following the same rule as the words.
+- [ ] The 100 ms of silence before each line. — Try 50 ms by ear first.
+- [ ] The next line is made only after this one ends. — Make it meanwhile: closes a gap of
+      up to 640 ms on the processor.
+- [ ] "Stop hook feedback" above your spoken words. — `rewakeSummary` in the settings
+      snippet labels them "Your words, by voice" (a field internal to Claude Code).
+- [ ] Selected Session: the name sits by another session's light. — Draw the row level with
+      its own light, "Selected Session Row".
+- [ ] The waiting-words number in alarm red. — Beside the light, in the blue that means you;
+      a color line "Your Waiting Words".
+- [ ] Settings that do nothing are drawn like the rest (five Character settings while
+      Character is None). — Draw them faint, "With Character on".
+- [ ] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
+      "Speech" renamed "Hearing".
+- [ ] Mode tags in alarm colors. — "Permission Mode Colors", Calm or Bright.
+- [ ] Keys drawn three ways. — One way to draw a key.
+- [ ] The listening light looks like the speaking one. — "Listening Light", Bars or Meter.
+- [ ] The mixed-language check is slow on the processor for long takes. — Skip it on the
+      processor for takes over a minute, as a setting's default.
+- [ ] `sidetone status` and `hub.log` say nothing when there is no overlay. — One line each.
+- [ ] `install.sh` downloads before it asks. — Ask first.
+- [ ] `sidetone status` needs `column`. — Check for it in `install.sh`, or print without it.
+- [ ] Plain sentences for two errors: a run folder that is not yours, a `settings.json` that
+      cannot be written.
+- [ ] Wording: a few labels, a message, the README's old lines (design's report).
+- [ ] Four font sizes. — Only with a picture of every view before and after.
+- [ ] Count a turn's tokens from the running tally. — When the hub is next worked on.
+- [ ] A hotkey another Sidetone key already has. — Refuse it in the settings window.
+- [ ] The screen's usable area changes (a taskbar moved or shown). — Place the bar again.
+
+Left as they are, by their owners' advice: `display.sh` speaking with the system voice when
+the hub is slow but not dead; `uninstall.sh` rewriting the file's spacing; words for an agent
+in front of the session wait for the agent.
 
 ## 3. Speech in the author's languages
 
@@ -227,6 +343,11 @@ voice, and the wait for the transcript.
 ## 4. Small extras
 
 Roughly easiest first, the larger ones after.
+
+- [ ] Claude Code's `Interrupt` event (since 2.1.335, found by the night review of
+      2026-12-07) reports Esc, a rewind and a denied prompt. The hub reads Esc from the
+      session's record today; the event could take its place. Needs a check of Claude Code's
+      version first (step 5).
 
 - [ ] A plan read out and answered by voice (asked 2026-12-03, from session sidetone 2): the
       plan dialog said only "I need your input". Now it says "My plan is ready: <its title>.
@@ -489,12 +610,18 @@ the ones after it are done together with them, not by a session alone.
 
 The author, by voice, 2026-11-25: "first version I would say compatibility across all platforms,
 all the features that we've done". Told in reply: the Mac, native Windows and Linux desktop are on
-`mac-overlay`, which has gone apart from main (19 and 21 commits), and nobody has used them on a
+`mac-overlay`, which has gone apart from main (19 and 21 commits then; 312 and 21 on
+2026-12-07), and nobody has used them on a
 real machine; proposed: all platforms in it, Windows with WSL as the finished one and the others
 called previews until a person has followed `docs/testing/` (on that branch) on each. The author, of trying
 them: "before releasing, I'll try them"; whether any is called a preview is open.
 
 - [ ] Packaging as a Claude Code plugin, so it installs in one step.
+- [ ] `install.sh` checks Claude Code's version and says what is needed (the night review of
+      2026-12-07). Nothing checks it today, and Claude Code shipped ten versions in 17 days;
+      the hooks use `MessageDisplay` and `asyncRewake`, and a Claude Code that does not know
+      an event named in `settings.json` shows a dialog at start. Comes before the `Interrupt`
+      event (step 4).
 - [ ] Hotkeys on other keyboard layouts (found 2026-11-30, when Ctrl+Alt+Plus and Minus did
       nothing). Two problems, the first much wider:
       - **AltGr is Ctrl+Alt to Windows**, so a claimed Ctrl+Alt key eats the character AltGr
@@ -667,7 +794,8 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       is downloaded (and Chinese's voices listed before Install), the summary language
       offering only languages installed, Remove for a language that is installed but off)
       (agreed with the author 2026-11-23, from a second machine without Chinese: "for chinese
-      i want to install it from settings no?"). Today `install.sh` fetches only English;
+      i want to install it from settings no?"). `install.sh` fetches the languages you
+      choose through `sidetone languages` (checked 2026-12-07);
       Paola and Kokoro's Chinese model v1.1-zh with `misaki-fork[zh]` were put on the author's
       main machine by hand on 2026-11-19, and nothing fetches them.
       - One switch per language in the settings window's Voices page, the same as now
@@ -1923,6 +2051,41 @@ Kept for the history: what was asked, what was found, and the author's words on 
 
 ### Rough edges mended
 
+- [x] The night review of 2026-12-07: 44 bugs fixed on four branches while the author
+      slept, merged at f0d10ea. Each fix has a test that fails without it, checked again by
+      a second session; the full suite passed on the merged code. **None tried by the
+      author yet** (the checks are in step 1). Each branch's `NIGHT-REPORT.md` has the
+      details.
+      - Words and stopping (hub and hooks, each half of the same bug): words for a session
+        whose agent works on, or asks, after its turn go to the session at once, not to
+        the agent; the cancel key stopped an agent's step and not the session; Esc beside
+        a working agent is read from the session's record; with "Clear X?" or "End X?" up,
+        the cancel key only takes the question back (b82ac3f, a changed key); a prompt's
+        line begun while you answered it by voice was cut.
+      - Sessions (hub): an open prompt keeps the session at "needs you"; a session left
+        quiet for hours keeps its place; two updates at once cannot leave the overlay on
+        the older one; a recording written down meanwhile does not lend its words to the
+        one before; a session id with a path in it named files outside their folder.
+      - Hooks and install: a checkout in a folder with a space; writing `settings.json` made
+        a private file public and a link a plain file; two backups in one second; a run
+        folder not ours, or a link, or taken in the moment after the check; a line spoken
+        without a hub could kill another program; files with the mode-events secret
+        readable by all; a `.tmp` left beside a `settings.json` that may not be written;
+        `sidetone overlay monitor` taking `two`, 1.5, -1, nan or twenty digits; an empty or
+        blank value in `config.json` moving the reminder's settings along; an unreadable
+        config asking for any language; `mode-events` saying "On" after a failed write; an
+        install stopping half way when mode-events could not be turned on. `display.sh`
+        2.0 ms a batch instead of 3.4.
+      - Voice: the language guess on English with per, non-, CI, AI, plus or a quoted
+        Chinese word, and on Chinese full of code words; a second recording giving the
+        first its language; a long unsure recording put through the model all at once; the
+        model let go in the middle of a recording; a stereo upload to Clone a Voice, and a
+        long one needing more memory than all the rest; a queue time below zero.
+      - Overlay and VS Code: with the display asleep a working session used a whole core;
+        the settings window kept its drop-down lists for good; an earlier 4 s wait ended a
+        later Reset or Remove; an infinite number from the command line got no answer; the
+        extension could leave the hub without the newest terminal, and took a run folder
+        that is a link or not ours. A test compiles `Overlay.cs` with Windows' own compiler.
 - [x] Space still paused YouTube while talking (the author, 2026-11-22: "whenever I watch
       YouTube it pauses the video when I talk ... make it a setting"). The cause: the hook that
       hides the talk key went in only once Ctrl and Alt were both down, so a Space within
