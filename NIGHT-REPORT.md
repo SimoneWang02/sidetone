@@ -6,7 +6,7 @@ Owner of: `hooks/`, `bin/sidetone`, `install.sh`, `uninstall.sh`, `hub/server.py
 **In one breath.** The hooks are fast and never hang a session, and hostile text in a payload
 gets nowhere. The serious finds are at the edges a first public user would meet, not on the
 author's machine: a shared computer without `XDG_RUNTIME_DIR`, a checkout in a folder with a
-space, a private or linked `settings.json`. Seven bugs proven with a failing test and fixed, `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
+space, a private or linked `settings.json`. Eight bugs proven with a failing test and fixed, `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
 
 Status of this file: filled in as the night goes; the newest state is always pushed.
 
@@ -23,6 +23,8 @@ Ranked by how much it would hurt a user. "Fixed" names the entry in section 2.
 | 5 | With no hub, a session id with `../` in it made `display.sh` write a file outside the state folder and `speak.sh` delete any file named `*.spoken` it pointed at. Claude Code's ids are UUIDs, so nobody can reach this today; `stop.sh` already had the guard. | `hooks/display.sh:44-46`, `hooks/speak.sh:22,44-48` | F5 |
 | 6 | `sidetone overlay monitor two` (not a number) changed the overlay's view and said nothing: `jq` failed, and the empty request that went out instead is what plain `sidetone overlay` sends. | `bin/sidetone:249` | F6 |
 | 7 | A `config.json` that cannot be read (empty, cut short by a crash) made the reminder tell Claude to answer in any language, while the hub, on its defaults, speaks English only. | `hooks/voice-reminder.sh:16-19` | F7 |
+| 10 | **Words spoken to a working session went to one of its agents instead.** An agent's hooks carry the session's id; its next step took the words left for the session's own next step, and the session never got them. Found and measured by the hub session (`inbox/hooks.md`, 00:50). | `hooks/stop.sh:27` | F8 |
+| 11 | The same for the stop file: after the cancel key, an agent's next step removes it and is told to stop, while the session's own turn runs on and the hub shows "Stopped". Read from the script by the hub session, not measured. | `hooks/stop.sh:16` | no: section 4 |
 | 8 | The hub itself starts in a run folder owned by someone else (same case as 1). Not my file. | `hub/hub.py:1289` | no: in `inbox/hub.md` |
 | 9 | An event whose `transcript_path` holds a NUL character raises in the hub (`ValueError` is not caught) and the hook gets no answer. Claude Code never sends one. Not my file. | `hub/hub.py:211` | no: in `inbox/hub.md` |
 
@@ -33,23 +35,29 @@ Each has a test that failed before the change and passes after it. Commits are o
 
 | | Commit message starts with | Test |
 |---|---|---|
-| F1 | "The hooks believed a run folder that was not theirs" | `tests/test_hooks.py` `SomeoneElsesRunFolder` (2 tests) |
+| F1 | "The hooks believed a run folder that was not theirs", then "The run folder check left a moment in which the name could still be taken" | `tests/test_hooks.py` `SomeoneElsesRunFolder` (2 tests), `ARunFolderNotYetThere` |
 | F2 | "A checkout in a folder with a space got hooks no shell could run" | `tests/test_install.py` `test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run` |
 | F3 | "Writing settings.json made a private file public and a link a plain file" | `test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked` |
 | F4 | "Two backups in one second: the later took the earlier's place" | `test_two_backups_in_the_same_second_are_both_kept` |
 | F5 | "With no hub, a session id with a path in it named files outside the state folder" | `tests/test_hooks.py` `WithoutAHub` |
 | F6 | "sidetone overlay monitor with no number changed the overlay's view" | `tests/test_hooks.py` `TheCommand` |
 | F7 | "A config file that cannot be read made the reminder ask for any language" | `tests/test_hooks.py` `TheReminder` |
+| F8 | "Words spoken to a working session were handed to one of its agents" | `tests/test_hooks.py` `WordsLeftForASessionsNextStep` |
 
 Also changed, a speed change with numbers (section 3): commit "display.sh: 3.4 ms to 2.0 ms a
 batch, by reading its input without cat".
 
 How each fix works, in a line:
 
-- **F1** `hooks/lib.sh`: a run folder that exists and is not owned by us is replaced by a path
-  that cannot exist, so every hook goes on as with no hub and none is started there. One line;
-  every hook and `bin/sidetone` read it. The test uses a root-owned shared folder (`/dev/shm`)
-  as the stand-in for "a folder another user made".
+- **F1** `hooks/lib.sh`: a run folder that is not owned by us is replaced by a path that cannot
+  exist, so every hook goes on as with no hub and none is started there. One line; every hook
+  and `bin/sidetone` read it. The test uses a root-owned shared folder (`/dev/shm`) as the
+  stand-in for "a folder another user made".
+  Re-checking it as an adversary found a gap: looked at once and used a moment later, the name
+  could be taken in between by someone making and removing the folder over and over (perhaps
+  one hook run in a hundred). Second commit, "The run folder check left a moment in which the
+  name could still be taken": a folder not there yet is made by the hook itself, and in `/tmp`
+  only its owner can remove it. Test: `ARunFolderNotYetThere`. `stop.sh` is still 2.5 ms.
 - **F2** `install.sh`: a path with anything but letters, digits and `_@%+:,./-` is written
   quoted (`'/home/me/My Projects/sidetone'/hooks/report.sh --start`); a plain path is written
   exactly as before, so the author's `settings.json` does not change. `install.sh` and
@@ -61,6 +69,11 @@ How each fix works, in a line:
 - **F5** the guard `stop.sh` has, in `display.sh` and `speak.sh`: such an id is `unknown`.
 - **F6** the number is checked before anything is sent; not a number: the usage text, exit 2.
 - **F7** the three settings are only read from `jq`'s answer when there is one.
+- A guard, not a fix: `HooksThatWaitForHours` in `tests/test_hooks.py` checks that `listen.sh`
+  and `permission.sh` are still one function called on the last line (the rule in CLAUDE.md
+  that nothing checked).
+- **F8** `stop.sh` reads `agent_id` with the two fields it already read; a step that has one
+  leaves the words for the session's own next step.
 
 ## 3. Measured
 
@@ -69,7 +82,7 @@ Wall time of the whole hook process, median of 100 to 300 runs, against a silent
 
 | Hook | Hub up | No hub |
 |---|---|---|
-| `display.sh`, batch without a tag | 3.7 ms | 3.6 ms |
+| `display.sh`, batch without a tag | 3.7 ms as it was; 2.0 ms after the speed change below | 3.6 ms; 2.0 ms after |
 | `display.sh`, batch with a tag | 9.5 ms | 21 ms (it speaks by itself) |
 | `stop.sh` (before and after each tool) | 2.7 ms | 2.1 ms |
 | `report.sh` | 8.6 ms (async) | 4.1 ms |
@@ -78,7 +91,7 @@ Wall time of the whole hook process, median of 100 to 300 runs, against a silent
 | `notify.sh` | 9.0 ms | 9.9 ms |
 | `permission.sh` | holds, by design | 3.8 ms |
 
-Both `display.sh` numbers are inside the budget (5 ms and 10 ms). For scale: `bash -c :` alone
+Both `display.sh` numbers were inside the budget (5 ms and 10 ms) before the change too. For scale: `bash -c :` alone
 is 0.7 ms, one `jq` 1.2 ms, one `curl` to the hub 3.5 ms. F1 added two tests of a file to
 `lib.sh`; `stop.sh` measured 2.5 ms and `display.sh` with a tag 9.3 ms after it (no change).
 
@@ -108,8 +121,8 @@ cannot send the header; 2 MB: 403 unread; not JSON, or a JSON list: 200 and noth
 the right secret changes the mode. The secret itself is in two files anyone on the machine can
 read (see section 4).
 
-`listen.sh` and `permission.sh`: both are one function called on the last line (read, not
-tested by a machine).
+`listen.sh` and `permission.sh`: both are one function called on the last line (read; and
+now checked by a test).
 
 **The speed change in `display.sh`.** Starting `cat` to read the batch was 1.4 ms of its
 3.4 ms. bash 5 can read a pipe in blocks itself (`read -N`); an older bash keeps `cat`.
@@ -154,12 +167,21 @@ starts as a new install.
    run folder that is not theirs; the hub does not check yet (`inbox/hub.md`, item 1). I
    recommend the hub's check before the first public version, and before the Mac branch is
    merged (macOS has no `XDG_RUNTIME_DIR`, so every Mac user is on the `/tmp` name). Left
-   open on purpose: a run folder that is a *link* to a folder of ours is still accepted.
+   open on purpose: a run folder that is a *link* to a folder of ours is still accepted (a
+   stranger could so choose which of our own folders the run files land in, nothing more).
+   The cleaner end of it, for the author: with no `XDG_RUNTIME_DIR`, keep the run folder under
+   the user's own state folder instead of `/tmp`. The hooks, `hub/base.py` and the VS Code
+   extension must change together for that, so it is not tonight's.
 2. **The mode-events secret is readable by other users of the machine.** `config.json` and
    `settings.json` are 0644 here, in folders that are 0755. With the secret another user can
    only set the mode shown for a session whose id they know, so it is small. Recommendation:
    `sidetone mode-events on` makes `config.json` 0600 (one `chmod`); leave `settings.json`
    to the user. Not done: it changes a file's permissions the author may have chosen.
+   The same holds for the logs: `voice.log` (every spoken line) and `hub.log` are 0644 in a
+   state folder that is 0755. Here the home folder is 0750, so nobody else gets that far; on
+   a system whose homes are 0755 they would. Recommendation: the state folder 0700, where
+   the hub and `hub_start` make it (`hooks/lib.sh:29`, `hub/hub.py:1290`). Not done: half of
+   it is the hub's file.
 3. **`display.sh` when the hub is slow, not dead.** After one second without an answer it
    speaks the line itself with the system voice. If the hub was only slow it may say the line
    too: twice, in two voices. I could not make the real hub that slow, so it is not proven.
@@ -172,14 +194,27 @@ starts as a new install.
    (the F1 case). A plain sentence would be kinder. A new message, so not built.
 6. **The speed change keeps `cat` on bash 4 and 3.2.** If the Mac branch means the hooks to
    run on macOS's own bash 3.2, they stay at 3.4 ms there; nothing breaks.
-7. **`uninstall.sh` is not byte-for-byte.** It leaves the user's own hooks and every other
+7. **A `settings.json` that cannot be written where it really is** (read-only, or a link into
+   a read-only store such as home-manager's): install now stops with `cp`'s own error and
+   changes nothing. Before F3 it "worked" by replacing the link with a file of its own, which
+   the tool that owns the link then trips over. I think stopping is right; a sentence saying
+   why would be kinder (a new message, so not built).
+8. **`uninstall.sh` is not byte-for-byte.** It leaves the user's own hooks and every other
    key as they were, but `jq` rewrites the file (2-space indent), and an event the user had
    with an empty list (`"PreToolUse": []`) is dropped. The backup has the exact old file. I
    recommend leaving it.
-8. **The research session's note for `bin/sidetone:81`**: `sidetone status` never says when
+9. **The research session's note for `bin/sidetone:81`**: `sidetone status` never says when
    there is no overlay. One more line of output, so reported, not built; I would add
    "overlay: not available here" when the hub has none.
-9. **The live hub restarted at 00:27:22** ("hub stopped", then started 2 s later, in the
+11. **The cancel key while an agent works** (found 11). Today an agent's next step takes the
+    stop file: the agent is told to stop, the session is not. Two ways to mend it, and they
+    differ in what you would see: (a) an agent's step leaves the file alone, so the session
+    stops at its own next step and the agent runs to its end; (b) an agent's step is told to
+    stop but leaves the file, so the agent stops now and the session at its next step. I
+    recommend (b): the key means "stop", and work you cannot see going on after it is the
+    worse surprise. Not built: neither is measured on a real session yet, and it is a
+    behaviour.
+10. **The live hub restarted at 00:27:22** ("hub stopped", then started 2 s later, in the
    author's `hub.log`). I went through my own commands of that minute and found none that
    could reach it (every one ran under my own `CS_RUN`); a prompt was typed to "night-design"
    a minute earlier. Told here in case it was not meant.
@@ -251,3 +286,9 @@ not reach `claude` itself.
 - **`install.sh` beyond `--hooks-only`** (the downloads, `uv`, the GPU part): only what the
   existing tests cover with stand-ins.
 - **The VS Code extension** and anything it types.
+- **A session idle for more than a day**: `listen.sh` and its hook both end at 86400 seconds,
+  so such a session has no listener until its next prompt. Read, not waited for.
+- **How long the night's commits took**: every commit and push waits on one test lock shared
+  by the five sessions (7 minutes or more each). The fixes were written and tested within the
+  first 40 minutes and then committed one by one from a queue; if a commit named in section 2
+  is missing from the branch, the queue was cut off and the work is in this worktree.
