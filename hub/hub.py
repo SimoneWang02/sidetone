@@ -590,8 +590,8 @@ class Hub(Permissions, Talk):
                         s.named = info["name"]
                         if not s.given:  # its own words for what it is doing say more than that name
                             s.title = short_title(info["name"])
-                    if (info["status"] in claude_sessions.AT_PROMPT and s.state in ("working", "needs_you") and quiet > 3
-                            and time.time() - info["status_at"] > 2
+                    at_prompt = info["status"] in claude_sessions.AT_PROMPT and quiet > 3 and time.time() - info["status_at"] > 2
+                    if (s.state in ("working", "needs_you") and (at_prompt or self._interrupted_beside_an_agent(s, info))
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks
                         self._settle(s.id, "interrupted")
                         s.state, s.activity, s.note, s.turn_started = "idle", "", "interrupted", None
@@ -662,6 +662,15 @@ class Hub(Permissions, Talk):
                 changed = self._clear_when_done() or changed
         if changed:
             self.publish()
+
+    def _interrupted_beside_an_agent(self, s, info: dict) -> bool:
+        """Esc in a session's own turn while an agent of it works in the background: Claude
+        Code's file goes on saying "busy" until the agent has ended, so only the session's
+        record tells. Read only for a session in a turn that has such an agent."""
+        if info["status"] != "busy" or s.resting or not s.turn_started or all(a.done for a in s.agents.values()):
+            return False
+        began = time.time() - (time.monotonic() - s.turn_started)
+        return usage.interrupted(usage.transcript(self.cfg.projects_dir, s.id)) > began
 
     def on_display(self, ev: dict) -> dict | None:
         """MessageDisplay: speak a speak-tag line as soon as it streams in; return the rewrite.

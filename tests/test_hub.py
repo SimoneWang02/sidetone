@@ -3,6 +3,7 @@
 Run: ~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests   (any Python 3.10+ works)
 """
 import array
+import datetime
 import json
 import os
 import subprocess
@@ -2991,6 +2992,53 @@ class ClaudeCodesOwnRecords(HubCase):
         self.quiet_for(10)
         hub.reconcile()
         self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
+
+    def test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record(self):
+        """Claude Code's file says "busy" for as long as an agent of the session runs, also
+        after Esc in the session's own turn, and no hook reports the key. Words for it then
+        waited for a step it would not make, until the agent had ended (54 s in a lab session,
+        2026-12-07). Its record ends with the interrupt."""
+        hub = self.make(talk_feedback="none")
+        hub.cfg.projects_dir = os.path.join(self.tmp, "projects")
+        os.makedirs(os.path.join(hub.cfg.projects_dir, "-work-alpha"))
+
+        def writes(kind, text):
+            with open(os.path.join(hub.cfg.projects_dir, "-work-alpha", "s1.jsonl"), "a") as f:
+                at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+                f.write(json.dumps({"type": kind, "timestamp": at, "message": {"content": [{"type": "text", "text": text}]}}) + "\n")
+
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        step = ev("PreToolUse", tool_name="Bash", tool_input={"command": "sleep 20", "description": "Sleep"}, **agent)
+        hub.on_event(ev("UserPromptSubmit", prompt="start an agent, then write a story"))
+        hub.on_event(ev("SubagentStart", **agent))
+        listener = hub.listen("s1", "/work/alpha")
+        hub.on_event(step)
+        self.record("s1", "busy")
+        writes("assistant", "The lighthouse keeper's story:")
+        hub.follow_up("three", "s1", delay=0)
+        self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))  # it writes on: for its next step
+        hub.reconcile()
+        self.assertEqual(self.session()["state"], "working")
+        self.assertFalse(listener.wake.is_set())
+        writes("user", "[Request interrupted by user]")
+        hub.reconcile()
+        self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
+        self.assertTrue(listener.wake.is_set())
+        self.assertEqual(hub.collect(listener), "three")
+        hub.on_event(step)  # the agent works on: shown as before, and the session is at its prompt
+        self.assertEqual(self.session()["state"], "working")
+        listener = hub.listen("s1", "/work/alpha")
+        hub.follow_up("four", "s1", delay=0)
+        self.assertTrue(wait_for(listener.wake.is_set))
+        time.sleep(0.01)
+        hub.on_event(ev("UserPromptSubmit", prompt="go on"))  # a new turn: the interrupt before it is not its own
+        hub.reconcile()
+        self.assertEqual(self.session()["state"], "working")
+        req = hub.request_permission(ask(**agent))  # the agent asks, then Esc in the turn: its prompt is still open
+        writes("user", "[Request interrupted by user for tool use]")
+        hub.reconcile()
+        self.assertEqual(self.session()["state"], "needs_you")
+        self.assertFalse(req.done.is_set())
 
     def test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once(self):
         """What an agent in the background does is reported under its session's id, and the

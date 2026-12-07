@@ -457,6 +457,30 @@ def transcript(projects_dir: str, sid: str) -> str:
     return found[0] if found else ""
 
 
+def interrupted(path: str, tail: int = 65_536) -> float:
+    """When the turn a session's record ends with was interrupted with Esc, in seconds since
+    1970; 0 if it was not. Claude Code then writes "[Request interrupted by user]" (or "... for
+    tool use]") as a line of the user's, 60 ms after the key (measured 2026-12-07, 2.1.337),
+    and nothing after it until the next prompt."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, os.path.getsize(path) - tail))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return 0.0
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+            if entry["type"] not in ("user", "assistant"):
+                continue  # Claude Code's own notes between the lines of the conversation
+            if entry["type"] == "user" and entry["message"]["content"][0]["text"].startswith("[Request interrupted by user"):
+                return datetime.datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            pass  # a line of another shape, or the first of the part that was read, cut
+        return 0.0
+    return 0.0
+
+
 def context(path: str, window: int = WINDOW, tail: int = 1_000_000) -> Context | None:
     """How full a session's context is, from the end of its record; None with nothing to go on.
 
