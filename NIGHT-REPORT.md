@@ -1,11 +1,12 @@
 # Night report: hub (branch `night/hub`), 2026-12-07
 
-**Read this first.** Five bugs are fixed, each with a test that fails without the fix. The worst
+**Read this first.** Six bugs are fixed, each with a test that fails without the fix. The worst
 one: words you spoke to a session could go to its background agent instead of the session.
 **Nothing is pushed**: auto mode refused `git push` ("Sensitive Information Leakage") at 00:49,
 and by the night's rules I did not look for a way around it. The commits are on the local
 branch `night/hub` of the shared repository. `git push -u origin night/hub` from that worktree
-sends them.
+sends them. One bug is proven and left for you (finding 2): a background agent's permission
+prompt can sit open for minutes while its session's light says "done".
 
 ## 1. Found
 
@@ -23,17 +24,33 @@ Ranked by how much it would hurt a user.
    `sidetone follow-up -s NAME "pineapple seven"`. Old code: "queued", then the agent's record
    has the words and the session writes "You haven't sent me anything". New code: the session
    is woken 0.15 s after the words. The row looks as before ("working", the agent's step).
-   Still open, in `inbox/hooks.md`: `hooks/stop.sh:27` takes the words on any step under the
-   session's id, so a session in a turn of its own with an agent beside it can still lose them
-   to the agent; `hooks/stop.sh:16` does the same with the cancel key's stop file.
-   Still open in the hub, not built for want of usage: the same when the agent's first sign is
-   a permission request or a "needs your input" notice instead of a step, or when its request
-   was open as the session's turn ended. Then `Session.resting` is not set and words wait as
-   before. Three places would set it: `Permissions.request_permission` (an agent's request for
-   a session that is not in a turn), the `Notification` branch of `Hub._apply` (same), and the
-   `asking` lines of its `Stop` branch.
+   The same was true, and is fixed in a second commit, when the agent's first sign after the
+   turn was its request for a permission, when that request was already open as the turn
+   ended, or when only Claude Code's notice of it came after the turn. Checked in the lab with
+   the prompt of the agent open on screen: the session took the words 0.03 s after they were
+   sent and answered them; the prompt stayed up.
+   The other half was the hooks session's: `hooks/stop.sh` took the words on any step under
+   the session's id. Fixed on `night/hooks` ("Words spoken to a working session were handed
+   to one of its agents"), so a session in a turn of its own with an agent beside it keeps
+   its words too. The cancel key's stop file is taken the same way (`hooks/stop.sh:16`): not
+   changed, it is in the hooks report for you to decide.
 
-2. **The overlay could be left showing an older state for good.** Fixed. `hub/hub.py`
+2. **Not fixed, proven: a background agent's permission prompt is open, and the light says
+   "done" or "working".** `hub/server.py:201` (not mine), `hub/hub.py` (`_apply`). For an agent
+   in the background Claude Code shows its prompt only once the hub's hook has returned
+   (`docs/dev/facts.md`, measured 2026-11-22), so the hub holds the request for 9 s and lets
+   go. From then on the hub has nothing that says a prompt is open, except Claude Code's one
+   notice 15 s after the request ("I need your input"). Any later event of the session wipes
+   that: a step of its own turn sets "working", the end of its turn sets "done".
+   Seen in the lab (2.1.337): the agent asked at 01:18:18. Light "needs you" with the keys for
+   9 s, then "working" for 6 s, then "needs you" from the notice. I spoke to the session at
+   01:18:58; it answered, its turn ended at 01:19:00, and the light said "done" until I
+   answered the prompt at 01:23:48. All that time Claude Code's own file for the session said
+   `waiting`, `permission prompt`.
+   Not built: the fix needs a new source for "needs you", and that is a behaviour for you to
+   agree (section 4, question 1).
+
+3. **The overlay could be left showing an older state for good.** Fixed. `hub/hub.py`
    (`publish`, `_feed_overlay`). Every event, every line that starts or ends, and the
    once-a-second look each send the overlay the sessions "if they changed", each from its own
    thread. Two at once worked the rows out one after the other, then sent them in either
@@ -44,7 +61,7 @@ Ranked by how much it would hurt a user.
    the first send back while a `Stop` comes in). In real use it needs two threads to cross
    within microseconds, so it is rare, and it looks like "the light got stuck once".
 
-3. **A session left open and quiet for six hours lost its place.** Fixed. `hub/state.py`
+4. **A session left open and quiet for six hours lost its place.** Fixed. `hub/state.py`
    (`Sessions.touch`). Such a session was dropped at any other session's next event, as one
    killed without a word. Still open, it came back at its next prompt as a new session: last
    in the bar, with another name and color (in the test, the name and color of the other
@@ -53,20 +70,20 @@ Ranked by how much it would hurt a user.
    (`reconcile`), as before.
    Reproduce: `tests/test_long_day.py`.
 
-4. **A prompt that was still open showed as "working".** Fixed. `hub/hub.py` (`_apply`). Tools
+5. **A prompt that was still open showed as "working".** Fixed. `hub/hub.py` (`_apply`). Tools
    called together report each on its own, and so do a session's agents. A step of another
    tool or of an agent, or the asking call's own `PreToolUse` arriving after its prompt, set
    the session to "working" while its request was still on screen and unanswered.
    Reproduce: `test_another_step_does_not_hide_a_prompt_that_is_still_open`.
 
-5. **A second recording could lend its words to the first one's session.** Fixed (found by the
+6. **A second recording could lend its words to the first one's session.** Fixed (found by the
    voice session). `hub/talk.py` (`_transcribe`). A session gets the words as the transcriber
    marked them (unsure ones with "(?)"), and those were read from the shared transcriber only
    after the recording had been logged and kept on disk. A second recording written down in
    that moment replaced them, and the first session got the second one's words. Very rare.
    Reproduce: `tests/test_talk_order.py` (it changes the words while the recording is kept).
 
-6. **Not fixed, small: the end key's second press can be lost.** `hub/talk.py:354`
+7. **Not fixed, small: the end key's second press can be lost.** `hub/talk.py:354`
    (`end_session_key`): `next(e for e in self.editors if ... and not e.wake.is_set())` finds no
    editor when the only one has just been woken for something else (the wheel bringing its
    terminal up, the mode key), or is between two requests. Then the press does nothing: in the
@@ -76,38 +93,38 @@ Ranked by how much it would hurt a user.
    `_editor_wanted`); the end key's `/exit` has no such place. The window is milliseconds, once
    every 25 seconds, so I did not build it.
 
-7. **Not fixed, to decide: the cancel key during "Clear X?" or "End X?"** does not take the
+8. **Not fixed, to decide: the cancel key during "Clear X?" or "End X?"** does not take the
    question away. If the session in focus is working it stops that session's turn instead
-   (`Talk.cancel` never looks at `_clear_armed` or `_end_armed`). See section 4.
+   (`Talk.cancel` never looks at `_clear_armed` or `_end_armed`). See section 4, question 3.
 
-8. **Not fixed, small: a question the number keys cannot answer loses its words.**
+9. **Not fixed, small: a question the number keys cannot answer loses its words.**
    `hub/hub.py` (`_apply`, `s.asking = ""`): any `PostToolUse`, also of another tool or of an
    agent, clears what the hub would say for the session's own open dialog, so "I need your
    input" is said in place of the question. Only for an `AskUserQuestion` that is not two to
    four options per question, which today's Claude Code does not send.
 
-9. **Brief item 6, the `shell` lead: already fixed** on 2026-11-30 (commit 400ebf4,
+10. **Brief item 6, the `shell` lead: already fixed** on 2026-11-30 (commit 400ebf4,
    `claude_sessions.AT_PROMPT`), for the clear key and for the interrupted turn. I checked the
    second with a probe (a turn, the file says `shell`, `reconcile`: "idle", "interrupted").
    The note in TODO.md is out of date (section 5).
 
 ## 2. Fixed
 
-Each test was run without its fix and failed, then with it and passed. All 513 tests of
+Each test was run without its fix and failed, then with it and passed. The 515 tests of
 `test_hub.py`, `test_long_day.py`, `test_characters.py` and `test_session_keys.py` pass with
-the first four fixes together (105 s on tonight's crowded machine); the fifth has its own
-file and touches two lines.
+all of them together (105 s on tonight's crowded machine); the commit hook ran the quick
+tests on each commit.
 
 | Commit | Finding | The test that proves it |
 |---|---|---|
 | 3bd95d3 "Words for a session whose agent works on after its turn go to it at once" | 1 | `test_hub.py`: `test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once` |
-| 79b65ad "A prompt that is still open keeps the session at "needs you"" | 4 | `test_hub.py`: `test_another_step_does_not_hide_a_prompt_that_is_still_open` |
-| "A session left open and quiet for hours keeps its place" | 3 | `test_long_day.py` (new file, two tests) |
-| "Two updates at once cannot leave the overlay on the older one" | 2 | `test_hub.py`: `test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one` |
-| "A recording written down meanwhile does not lend its words to the one before" | 5 | `test_talk_order.py` (new file) |
+| f3ecc5f "Words go at once to a session whose agent asks after its turn" | 1 | `test_hub.py`: `test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn` (three orders) |
+| e6b0da0 "Two updates at once cannot leave the overlay on the older one" | 3 | `test_hub.py`: `test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one` |
+| 0e03b2d "A session left open and quiet for hours keeps its place" | 4 | `test_long_day.py` (new file, two tests) |
+| 79b65ad "A prompt that is still open keeps the session at "needs you"" | 5 | `test_hub.py`: `test_another_step_does_not_hide_a_prompt_that_is_still_open` |
+| 7289918 "A recording written down meanwhile does not lend its words to the one before" | 6 | `test_talk_order.py` (new file) |
 
-If a commit named here is missing from `git log night/hub`, it was still waiting in the commit
-hook's queue when the usage ran out: the change is then in the worktree, uncommitted.
+None of these has been tried by you by hand.
 
 ## 3. Measured
 
@@ -123,6 +140,13 @@ hook's queue when the usage ran out: the change is then in the worktree, uncommi
   and `SubagentStart` within 60 ms (those two in either order), `Stop` a second later with the
   agent in `background_tasks`, the agent's first `PreToolUse` 0.15 to 0.6 s after that `Stop`.
   About 1 s after every `Stop`, a `SubagentStop` of Claude Code's own helper agent.
+- **A background agent's permission prompt, second by second** (2.1.337, the lab): request at
+  0 s, the hub holds it and Claude Code's file still says `busy`; the hub lets go at 9 s and
+  the file says `waiting`, `permission prompt` within the same second, the prompt on screen;
+  the notice (`permission_prompt`, no `agent_id`) at 15 s. Words sent to the session with the
+  prompt open: `UserPromptSubmit` ("Stop hook feedback") 0.03 s later, the reply 2 s later,
+  the prompt still up. After "Yes": the agent's `PostToolUse`, `SubagentStop` 0.9 s later, and
+  0.02 s after that a `UserPromptSubmit` whose prompt is a `<task-notification>`.
 - **The hub's once-a-second upkeep** (`reconcile` and `publish`, a stand-in overlay, the real
   18 session files of tonight): 0.15 ms of processor with no session, 0.17 ms with 5, 0.22 ms
   with 20. That is 0.02 % of one core. Half of it is reading Claude Code's session files.
@@ -150,27 +174,34 @@ hook's queue when the usage ran out: the change is then in the worktree, uncommi
 
 ## 4. For the author to decide
 
-1. **What a session shows while only its background agent works.** Today: "working" with the
+1. **A background agent's prompt that stays open (finding 2).** Recommendation: take it from
+   Claude Code's own file. Each second the hub reads it already; when it says `waiting`,
+   `permission prompt` and the hub shows the session as anything but "needs you", show "needs
+   you" with "needs your input", and say nothing again (the notice has said it). It also
+   closes the 6 s of "working" between the hub letting go and the notice. To check first:
+   that the file leaves `waiting` the moment the prompt is answered (it did here, within a
+   second), and what it says for a question or a plan (`dialog open`).
+2. **What a session shows while only its background agent works.** Today: "working" with the
    agent's step. I kept that. But the session is at its prompt then, and several things still
    treat it as busy: the clear key says "Clears when it is done", the cancel key asks it to
    stop (and the stop file is then taken by the agent's next step), a side question counts as
    "mid-turn". Recommendation: keep "working" on the light for now; later give "agents at
    work, you can talk to it" a look of its own, and let the clear and cancel keys follow
    `Talk._in_turn` as the words now do.
-2. **The cancel key while "Clear X?" or "End X?" is up.** Recommendation: it takes the question
+3. **The cancel key while "Clear X?" or "End X?" is up.** Recommendation: it takes the question
    away and does nothing else. A key called cancel that stops a turn while a question is on
    screen is a surprise, and this is the same pair of questions you once found a bug between.
-3. **A hub that starts in a run folder it does not own** (from the hooks session:
+4. **A hub that starts in a run folder it does not own** (from the hooks session:
    `hub/hub.py` `main`, `os.makedirs(cfg.run, exist_ok=True)`). Only without
    `XDG_RUNTIME_DIR` (always on a Mac), where the folder is `/tmp/sidetone-UID` and another
    user of the machine can make it first, then put a socket of their own there. The hooks now
    refuse such a folder. Recommendation: the hub refuses too (log and exit when
    `os.stat(cfg.run).st_uid != os.getuid()`), before the first public version. Not built: it
    is a new refusal, and yours to agree.
-4. **A line in `hub.log` when the overlay is not available** (from the research session:
+5. **A line in `hub.log` when the overlay is not available** (from the research session:
    `hub/hub.py` `main`, `Overlay.available()` false leaves no trace). Recommendation: yes, one
    line, and `sidetone status` naming it. Not built: not a bug, a new line.
-5. **Count a turn's tokens from the running tally** (section 3). Recommendation: do it when
+6. **Count a turn's tokens from the running tally** (section 3). Recommendation: do it when
    the hub is next worked on; it also removes a second way of reading the same record.
 
 ## 5. Proposed text for TODO.md / features.md
@@ -179,11 +210,13 @@ hook's queue when the usage ran out: the change is then in the worktree, uncommi
   Claude Code's session file now says `shell` ...". Fixed on 2026-11-30 (400ebf4), and
   `docs/dev/facts.md` already says so.
 - TODO.md, step 1, new item: "Words for a session with a background agent (2026-12-07, night
-  review): they go to the session at once (`Session.resting`, `Talk._in_turn`). **Not tried
-  by the author.** Open beside it: `hooks/stop.sh` still hands words to an agent's step when
-  the session is in a turn of its own; an agent that first shows by asking is not covered."
-- TODO.md, step 2 (decide): the five questions of section 4.
-- facts.md, "What the hooks say about subagents": the first three measurements of section 3.
+  review): they go to the session at once (`Session.resting`, `Talk._in_turn`), also when the
+  agent asks for a permission. **Not tried by the author.** Its other half is on
+  `night/hooks` (`hooks/stop.sh` leaves the words on an agent's step)."
+- TODO.md, step 2 (decide): the six questions of section 4.
+- facts.md, "What the hooks say about subagents" and "Subagents' permission prompts": the
+  first four measurements of section 3 (the fourth agrees with what was measured on
+  2026-11-22 and adds the file's `busy` then `waiting`, and that words are taken meanwhile).
 - features.md, where spoken follow-ups are described: "Words for a session that only shows
   an agent's step after its own turn has ended go to it at once (`Session.resting`,
   `Talk._in_turn`, 2026-12-07). Before, they were left for the next step and the agent got
@@ -202,11 +235,12 @@ hook's queue when the usage ran out: the change is then in the worktree, uncommi
   after `permission_grace` as "answered in the terminal" although it is only waiting its
   turn there. It would need a lab session with two calls that both ask.
 - **Brief item 5, the keys together**: read through (clear, end, cancel, mute, new session,
-  on a busy session, with the focus moving between two presses). Findings 6 and 7 came from
+  on a busy session, with the focus moving between two presses). Findings 7 and 8 came from
   it. Not driven through a real editor.
 - **From the hooks session**: an event whose `transcript_path` holds a NUL raises `ValueError`
   in `Hub._count_turn` (`os.path.getsize`). Claude Code never sends one. Not done.
 - `hub/usage.py` beyond its cost, `hub/demo.py`, `hub/stale.py`: read, nothing found.
   `tests/test_usage.py`, `test_stale.py`, `test_timing.py`: not touched.
 - A hub restart in the middle of everything (dev only, by the rules).
-- Everything after about 01:00: the shared usage window was at 62 % at 00:53.
+- Everything after about 01:30: the shared usage window was at 72 % at 01:23, and nothing new
+  is started from 80 %.
