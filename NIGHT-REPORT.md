@@ -245,6 +245,26 @@ In the step for trying by hand:
 - The 3 ms floor with the display on: `night-notes/overlay-measure/fps.py` should still show
   about 200 steps a second; and the motion should look the same.
 
+## Cross-review of voice
+
+Asked by the orchestrator at 05:25; read only, notes sent to `inbox/voice.md`.
+
+- **The language guess (`ed52ad3`, `f0bf178`) still sends a short English line with a quoted
+  Chinese word to Chinese**: "Renamed the label to 设置." and "The button now says 发送." are
+  guessed `zh`. For someone who speaks only English the whole line becomes "Answered in
+  Chinese, which is not installed". Better than before tonight (then any two characters did
+  it), but the test's line passes only because it is long. A rule that also counts English
+  small words ("the", "to", "now") parts them: tried on 17 lines and on the 10 lines of
+  voice.log guessed as a script, none wrong. Sent as a suggestion.
+- **Push-to-talk taking turns (`9fd0efa`)** holds by timing, not by the lock: the language
+  heard is read after the lock is let go. In practice safe (the next pass writes only after
+  its model has run). Nearby and older: the model's unload timer can take the model away in
+  the middle of a pass; one line fixes it now that the lock exists.
+- **Stereo uploads (`698f4aa`)**: right, but a long file is read whole; a one-hour stereo
+  file would take about 2 GB in the hub (arithmetic).
+- **`359ed30` (one stretch at a time) and `fb20734` (the negative wait)** hold: each test
+  fails on the old code, order of waiting lines is kept.
+
 ## 6. Not checked
 
 - **The 3 ms floor with the display on.** The display was asleep from about 00:40 on; I did
