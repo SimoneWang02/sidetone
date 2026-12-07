@@ -6,7 +6,7 @@ Owner of: `hooks/`, `bin/sidetone`, `install.sh`, `uninstall.sh`, `hub/server.py
 **In one breath.** The hooks are fast and never hang a session, and hostile text in a payload
 gets nowhere. The serious finds are at the edges a first public user would meet, not on the
 author's machine: a shared computer without `XDG_RUNTIME_DIR`, a checkout in a folder with a
-space, a private or linked `settings.json`. Ten bugs proven with a failing test and fixed,
+space, a private or linked `settings.json`. Fifteen bugs proven with a failing test and fixed,
 `display.sh` made 40% faster, and all five end-to-end steps passed on a real session.
 
 **The second half of the night (from 05:19), in one breath.** I reviewed the hub session's
@@ -14,10 +14,11 @@ six fixes with both branches merged. They hold, but **the two branches must be m
 together**: either one alone leaves spoken words undelivered or with the wrong reader
 (section 7). In the lab I found that **the cancel key said "Stopped" while the session went
 on and ran its next command**, whenever an agent was at work: fixed (F9). And a line spoken
-without a hub could kill an unrelated program: fixed (F10).
+without a hub could kill an unrelated program: fixed (F10). The hub session reviewed my
+branch in turn and found five cases next to my fixes; all five are fixed (F11 to F15).
 
 Status of this file: first part complete at 01:55 (the shared usage was at 79%). Second part
-from 05:19, after the reset; current as of 06:00.
+from 05:19, after the reset; current as of 06:16.
 
 ## 1. Found
 
@@ -35,6 +36,11 @@ Ranked by how much it would hurt a user. "Fixed" names the entry in section 2.
 | 11 | **The cancel key said "Stopped" and the session went on.** An agent's hooks carry the session's id; the agent's next step took the stop file, so only the agent was stopped. The session's own turn ran on and made its next call, and the hub, seeing the file gone, showed and said "Stopped". With only the agent at work, the session woke on the agent's end and carried on with its plan. Measured in a lab session (section 3). In that lab Claude Code 2.1.337 ran each of the five agents in the background, also the one asked for in the foreground, so an agent at work beside its session may be the usual case. | `hooks/stop.sh:16` | F9 |
 | 10 | **Words spoken to a working session went to one of its agents instead.** An agent's hooks carry the session's id; its next step took the words left for the session's own next step, and the session never got them. Found and measured by the hub session (`inbox/hooks.md`, 00:50). | `hooks/stop.sh:27` | F8 |
 | 12 | **A line spoken without a hub could kill another program.** The fallback voice keeps its speaker's process number in a file and stops that process when the next line comes. The file stayed after the speaker was done, and over a restart of the machine. By the next line spoken without a hub, hours or days later, the number could belong to another program: it was killed, with its whole process group. Needs the hub to be down twice and the number to come round, or a restart in between. | `hooks/tts-lib.sh:9-13` | F10 |
+| 14 | A run folder reached through a link passed for ours (next to F1). The check asks who owns the folder, and that follows a link. Someone else's link at `/tmp/sidetone-UID` to a folder of ours that others may write in passed; every Mac home has one (`~/Public/Drop Box`). Linux does not follow another user's link in `/tmp`, macOS does. Found by the hub session. | `hooks/lib.sh:10` | F11 |
+| 15 | `sidetone mode-events on` with no `settings.json` or `config.json` yet made both readable by everyone (0644), then wrote the secret into them. Found by the hub session. | `bin/sidetone:327` | F12 |
+| 16 | Since F3 a read-only `settings.json` stops `install.sh`, and left a `settings.json.tmp` behind. Found by the hub session. | `hooks/settings-lib.sh:15` | F13 |
+| 17 | `sidetone overlay monitor 1.5`, `-1`, `nan` still went to the hub (next to F6); `nan` ended in `config.json` as `null`. Found by the hub session. | `bin/sidetone:250` | F14 |
+| 18 | An empty value written by hand into `config.json` (`"titles": ""`) moved the reminder's three settings along: `"reply_language": "it"` was read as the titles, and Claude was asked for English. Found by the hub session. | `hooks/voice-reminder.sh:16` | F15 |
 | 13 | After Esc in a session's own turn, with a background agent still running, words spoken to it wait until the agent has ended (47 s in the lab; as long as the agent runs). Nothing tells the hub of the Esc. Not my file. | `hub/hub.py:336,593`, `hub/talk.py:932` | no: in `inbox/hub.md` |
 | 8 | The hub itself starts in a run folder owned by someone else (same case as 1). Not my file. | `hub/hub.py:1289` | no: in `inbox/hub.md` |
 | 9 | An event whose `transcript_path` holds a NUL character raises in the hub (`ValueError` is not caught) and the hook gets no answer. Claude Code never sends one. Not my file. | `hub/hub.py:211` | no: in `inbox/hub.md` |
@@ -55,6 +61,11 @@ Each has a test that failed before the change and passes after it. Commits are o
 | F7 | "A config file that cannot be read made the reminder ask for any language" | `tests/test_hooks.py` `TheReminder` |
 | F8 | "Words spoken to a working session were handed to one of its agents" | `tests/test_hooks.py` `WordsLeftForASessionsNextStep` |
 | F9 | "The cancel key stopped an agent's step and not the session that was asked to stop" (9c0c8eb) | `tests/test_hooks.py` `ASessionAskedToStop` |
+| F11 | "A run folder reached through a link passed for ours" (f104e27) | `tests/test_hooks.py` `ARunFolderThroughALink` |
+| F12 | "Files made to hold the mode-events secret were readable by everyone" (b9f1c8c) | `tests/test_install.py` `test_files_made_to_hold_the_secret_are_the_owners_alone` |
+| F13 | "A settings.json that may not be written left a .tmp file beside it" (34d6d38) | `test_a_settings_file_that_may_not_be_written_is_left_as_it_is_with_nothing_beside_it` |
+| F14 | "sidetone overlay monitor took 1.5, -1 and nan for a monitor" (378e38d) | `tests/test_hooks.py` `TheCommand` (five kinds of not-a-monitor) |
+| F15 | "An empty value in config.json moved the reminder's settings along" (0fa7d80) | `tests/test_hooks.py` `TheReminder`: `test_an_empty_value_is_the_default_as_it_is_for_the_hub` |
 | F10 | "A line spoken without a hub could kill another program" (0c1d87a) | `tests/test_hooks.py` `WithoutAHub`: `test_a_program_that_was_given_the_old_speakers_number_is_left_alone`; and two that hold what the file is for, a line still being said is stopped for the next one, by `say` and through a pipe (Kokoro, Piper) |
 
 Also changed, a speed change with numbers (section 3): commit "display.sh: 3.4 ms to 2.0 ms a
@@ -96,6 +107,15 @@ How each fix works, in a line:
   started (from `/proc`, or `ps -o lstart=` where there is no `/proc`, as on macOS). Only a
   process with that number *and* that start is stopped. A file from before the change has
   no start in it: nothing is stopped for it, once.
+- **F11** `lib.sh`: a run folder that is a link is refused like one that is not ours (one more
+  test of the name, no cost: `stop.sh` 2.4 ms before and after). A run folder below a link,
+  such as `/tmp` on a Mac, is not touched by this.
+- **F12** `bin/sidetone`: a `settings.json` or `config.json` it has to make is made for the
+  owner alone. One that was there keeps what it had (section 4, item 2 stays yours).
+- **F13** `settings-lib.sh`: a write that fails takes its unfinished copy away again.
+- **F14** only a whole number from 0 is sent as a monitor.
+- **F15** an empty value is the default, as the hub takes it, and none of the three words the
+  reminder reads can be empty (5.6 ms before and after).
 - A mend of my own tests, not of the product: "Two copies of the hook tests at once made each
   other fail" (609a73a). The two `SomeoneElsesRunFolder` tests must use the one name the
   hooks look for (`/dev/shm/hub.sock`); two copies of the suite at once collided (found by
@@ -220,9 +240,10 @@ starts as a new install.
 1. **F1 changes nothing on this machine, but look at the hub's half.** The hooks now refuse a
    run folder that is not theirs; the hub does not check yet (`inbox/hub.md`, item 1). I
    recommend the hub's check before the first public version, and before the Mac branch is
-   merged (macOS has no `XDG_RUNTIME_DIR`, so every Mac user is on the `/tmp` name). Left
-   open on purpose: a run folder that is a *link* to a folder of ours is still accepted (a
-   stranger could so choose which of our own folders the run files land in, nothing more).
+   merged (macOS has no `XDG_RUNTIME_DIR`, so every Mac user is on the `/tmp` name). I had
+   left a run folder that is a *link* to a folder of ours accepted, thinking a stranger could
+   only choose which of our folders the run files land in. The hub session showed more (a
+   folder of ours that others may write in), so a link is now refused too (F11).
    The cleaner end of it, for the author: with no `XDG_RUNTIME_DIR`, keep the run folder under
    the user's own state folder instead of `/tmp`. The hooks, `hub/base.py` and the VS Code
    extension must change together for that, so it is not tonight's.
@@ -249,10 +270,13 @@ starts as a new install.
 6. **The speed change keeps `cat` on bash 4 and 3.2.** If the Mac branch means the hooks to
    run on macOS's own bash 3.2, they stay at 3.4 ms there; nothing breaks.
 7. **A `settings.json` that cannot be written where it really is** (read-only, or a link into
-   a read-only store such as home-manager's): install now stops with `cp`'s own error and
-   changes nothing. Before F3 it "worked" by replacing the link with a file of its own, which
-   the tool that owns the link then trips over. I think stopping is right; a sentence saying
-   why would be kinder (a new message, so not built).
+   a read-only store such as home-manager's): install now stops with the shell's own
+   "Permission denied" and changes nothing (since F13 it also leaves nothing behind). Before
+   F3 it "worked": a read-only file was replaced and came out writable, a link was replaced
+   by a file of its own, which the tool that owns the link then trips over. So F3 turned
+   "install changes a file you had locked" into "install stops". I think stopping is right;
+   a sentence saying why would be kinder (a new message, so not built). If you would rather
+   have it go through as before, say so: it is a few lines in `settings_write`.
 8. **`uninstall.sh` is not byte-for-byte.** It leaves the user's own hooks and every other
    key as they were, but `jq` rewrites the file (2-space indent), and an event the user had
    with an empty list (`"PreToolUse": []`) is dropped. The backup has the exact old file. I
