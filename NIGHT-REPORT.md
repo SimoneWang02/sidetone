@@ -8,7 +8,7 @@ from in the morning. Pictures are in `~/personal/sidetone-night/design-pictures/
 scripts (PIL); contrast is the WCAG ratio: 4.5 to 1 is the floor for text this small, 3 to 1
 for shapes.
 
-Status: in progress (last update 00:37).
+Status: list done 00:44; rechecked and extended while usage allows.
 
 ## The point, in four lines
 
@@ -19,6 +19,10 @@ Status: in progress (last update 00:37).
 3. In Selected Session the name sits beside another session's light, 108 px from its own (F2).
 4. The settings window has grown to 86 entries: the Overlay page is 20 in one card, and five
    Character settings do nothing while Character is None, the default (F7).
+
+The first eight proposals drawn today beside proposed, at the overlay's sizes and colors:
+https://claude.ai/artifact/Dqgw16rtA9ZNv6Dbq7e9xv (private to the author; source
+`night-notes/proposals.html`, picture `design-pictures/proposals.png`).
 
 ## 1. Found
 
@@ -75,7 +79,11 @@ Ranked by how much it would hurt a user. None is fixed: this session changes no 
   badge, a mute mark and the context arc, and the state shape is what is left between them.
 - Color: the badge is red, near Failed's `#EF5350`: on a working light (`talk-queued.png`) it
   reads as "something broke", where it means "your words wait here". The white digit on
-  `#FF3B30` is 3.6 to 1.
+  `#FF3B30` is 3.6 to 1. By `state.color_distance` the badge's red is 21 from Failed's, where the
+  project keeps 40 between two sessions' colors.
+- The context arc turns orange at its limit (`Ui.ContextFull` `#FF8A3D`, 33 from Needs You's amber):
+  in `metrics-model.png` three of five lights wear an orange ring, one of them the amber "!" light,
+  where the ring melts into the disc. The plan usage bar at its limit is Failed's red.
 
 ### F5. Permission-mode tags borrow the two alarm colors
 
@@ -113,6 +121,8 @@ Ranked by how much it would hurt a user. None is fixed: this session changes no 
   (the author, 2026-11-21: "isn't it better to have only always and never ... on and off?").
 - Title case: only "Ending With Background Work" writes a short preposition with a capital
   (checked by script over every name and choice in `settings.SECTIONS`).
+- Voices: every Kokoro voice carries the same "0.5 s" tag (`settings-voices-open.png`); a tag
+  that never differs tells nothing. Shown only where a voice is quicker (Piper) it would.
 - Clone a Voice says "Keep" for two things on one page: Keep My Recordings (save them on disk)
   and Name and Keep (save the voice).
 
@@ -136,6 +146,67 @@ Ranked by how much it would hurt a user. None is fixed: this session changes no 
   between 11 and 13. Half-pixel steps cannot be told apart by eye; they read as unevenness, not
   as levels. Four would do: 10.5 labels, 12 text, 13.5 names and titles, 19 figures. Low harm.
 
+### Words outside the overlay (part 5 of the brief)
+
+Read by a helper and the top ones checked by me in the code; all of them, ranked with
+`file:line` and a proposed wording for each, are in `night-notes/wording.md`.
+
+### F11. A session that needs you is not named aloud
+
+- `hub/hub.py:380` and `hooks/notify.sh:9` say "I need your input"; `hub/hub.py:377`
+  "Permission needed: …". With `label` at `never` (the default, `hub/base.py:280`;
+  `Hub._label_for`, `hub/hub.py:1252`, names a session only with `always`) nothing says which
+  session asks. With the overlay the request card names it; by ear, only the voice does, and a
+  newcomer has not learned thirteen similar voices yet.
+- The author dropped the automatic name on 2026-11-20 ("make it two choices"), for every line.
+  Asking is rare and needs an answer in the right place, which summaries do not.
+- Out of date because of that change: `README.md:27-28` ("without an overlay the project's name
+  is spoken first when more than one session is active") and `docs/dev/features.md:677` say
+  the name is still spoken that way; the code never does.
+
+### F12. The usage-limit line does not say when work can go on
+
+- `hub/hub.py:406`: "I hit an error: rate limit" (and "I hit an error: unknown" when Claude Code
+  gives no reason). `docs/dev/facts.md` has the reset time in the same event's last message, and
+  `usage.clock` already turns such text into "4:20 AM". Proposed: "Usage limit reached. Back at
+  4:20 AM." and "My turn failed. The terminal says why." (TODO.md already lists the first as an
+  idea beside "The usage limit is said once").
+
+### F13. The end key's question is a sound that means something else
+
+- `hub/talk.py:412` and `:419`: "It has background work. Press the end key again to end it." and
+  "It asks in its terminal before it ends." go through `Hub._signal` (`hub/hub.py:1208`), which
+  with the default `talk_feedback: sound` plays the "queued" sound and says nothing. Pressing
+  the end key twice then ends nothing, and what you hear is the sound that elsewhere means "your
+  words wait for a busy session". The banner explains it, for those looking.
+- These are questions put to you, not an echo of what you did, which is what `talk_feedback` is
+  for (the author kept it to sounds for echoes: "the sound is kind of necessary ... only to
+  sound"). Proposed: say them always, short, with the session: "sidetone 6 has background work.
+  Press again to end it."
+
+### F14. The first thing a newcomer types answers "hub is not running"
+
+- `bin/sidetone:82` (and 14 more places): a word they were never told, no next step. The hub
+  starts by itself with the first Claude Code session, which they cannot guess. Proposed:
+  "Sidetone is not running. It starts with your next Claude Code session, or now with:
+  sidetone hub start" (or let `status` start it, as `say` and `demo` do).
+
+### F15. `install.sh` asks its questions between long downloads
+
+- `install.sh:44-52` starts a voice download (about 350 MB) without saying what the script will
+  do, then stops for the languages (`:68`), downloads again, asks about the graphics card
+  (`:101`), then about VS Code (`:177`). Someone who walks away comes back to a question.
+  Proposed: one opening screen (what it downloads and changes, a backup is kept), the three
+  questions, then the downloads. The last line could add the talk key, `sidetone off`, and
+  that sessions already open need a restart.
+
+Smaller, in `night-notes/wording.md`: `bin/sidetone`'s help is 50 commands in one flat list
+with `st` never mentioned and `stop` meaning "stop speaking" where elsewhere it stops Claude;
+`status` prints `needs_you` and voice ids under no header; the README's key table lacks the mute,
+clear, new-session, end and mode keys and says keys change "in the settings file" where there is
+a window; the VS Code extension's description is one 90-word sentence, and `CLAUDE.md` says it is
+0.8.0 where `vscode/package.json` says 0.9.0.
+
 ## 2. Fixed
 
 Nothing: this session changes no code (brief).
@@ -149,6 +220,9 @@ Nothing: this session changes no code (brief).
 - Twenty sessions in a laptop's room (`many-20.png`, `many-20-open.png`, `many-20-speaking.png`):
   lights 17 px, one every 27.7 px; names, sentences and the bubble 8 px from the top of the
   tallest letter to the baseline (13 px at five sessions). Rows level with lights within 3 px.
+- Size 75 % (`size-75-open.png`): names and sentences 9 px tall, the figures' labels 6 px from
+  top to baseline (an 8 px font). Size 150 %: 18 px. At its low end the Size slider gives text
+  under 9 px.
 - Contrast in the opaque pictures (panel `#2E3239`): white 12.9, Dim 8.6, Faint 5.1; session
   names 4.4 (web-app's violet `#B07CFF`) to 7.9; the failed red as a shape 3.7; the microphone
   blue `#006896` 2.1 as a shape (it is a fill, and white bars on it are 6.1).
@@ -206,7 +280,9 @@ rule asks, unless it only mends a fault. Sizes: small is under a day, medium one
    waiting". Setting "Settle Done Once Seen", on; possibly "or After" (Never, 10 Minutes).
    Small in the hub (a flag per session, cleared on focus) and small in the overlay (one more
    look of the done light). Recommended: this answers the review's "who" without a second
-   color, which is why the tick failed.
+   color, which is why the tick failed. Against it: "Mark Lines Not Heard" left the window on
+   2026-11-22 as "a white dot nobody would know the meaning of". This adds no mark; it quiets
+   the checks already seen, so the new one stands out by being the brightest.
 3. **Keep the bubble and the request at full size when crowded** (F3). Only the bar and the
    rows shrink with the count. No setting: it mends the fault, the bubble was never the part
    that needed room. Small.
@@ -237,9 +313,16 @@ rule asks, unless it only mends a fault. Sizes: small is under a day, medium one
 10. **A listening light of its own shape** (F6). The light you talk to keeps its blue and its
     bars but draws them from the bottom, as a level meter, or carries a small microphone above
     them. Setting "Listening Light", Bars (today) or Meter. Small to medium.
-11. **Words**: F9's line; "Say the Session Name" as a switch; "Ending with Background Work".
-    Tiny.
-12. **Four font sizes** (F10). Invisible one by one, felt as evenness. Small; only with a
+11. **Name the session when it asks** (F11). Only lines that need an answer start with the
+    name: "api server needs you", "api server asks to run the tests". Setting "Say the Name
+    When Asking", on; "Say the Session Name" (every line) stays as it is. Small.
+12. **Questions are said, not signalled** (F13), and **the limit says when** (F12). No new
+    setting. Tiny each.
+13. **Words**: F9's line; F14's message; "Ending with Background Work"; "Say the Session Name"
+    as a switch (the author chose two choices for it on 2026-11-20, and switches for two-way
+    settings the day after); the README's out-of-date lines. Tiny.
+14. **install.sh asks first, then downloads** (F15). Small.
+15. **Four font sizes** (F10). Invisible one by one, felt as evenness. Small; only with a
     picture of every view before and after.
 
 ## 5. Proposed text for TODO.md / features.md
@@ -248,7 +331,7 @@ For `TODO.md`, step 2 (To decide), one item:
 
 ```
 - [ ] The design review of 2026-12-07 (`NIGHT-REPORT.md` of `night/design`, pictures in
-      `~/personal/sidetone-night/design-pictures/`): twelve proposals, each a setting or a
+      `~/personal/sidetone-night/design-pictures/`): fifteen proposals, each a setting or a
       mending, for the author to choose from. Most important: words on the glass over a
       white window (one session's name measured invisible), a done you have not seen, the
       bubble kept at full size with twenty sessions, and Selected Session's row level with
@@ -264,6 +347,17 @@ For `docs/dev/features.md`, under the glass slider (`overlay.glass_clear`):
   a dark editor all text passes.
 ```
 
+For `docs/dev/features.md:677` (out of date since `auto` was dropped on 2026-11-20), in place of
+"spoken only when more than one session was active in the last 15 min and no overlay is on screen":
+
+```
+  Label = folder name, spoken before each line only with `label: always` (`never` by default
+  since 2026-11-20; the automatic choice, said only with several sessions and no overlay, was
+  dropped then).
+```
+
+The same change is owed in `README.md:27-28` (not mine to edit).
+
 ## 6. Not checked
 
 - Motion: the pictures are stills; nothing was watched moving.
@@ -275,5 +369,5 @@ For `docs/dev/features.md`, under the glass slider (`overlay.glass_clear`):
 - The two click checks of the settings window failed in the picture run because the test tool
   left the window maximized on this 2560-wide screen (the overlay is not at fault). Sent to the
   overlay session's inbox.
-- Spoken lines, `sidetone` messages, the README, `install.sh` and the VS Code extension's
-  words: being read (part 5 of the brief), to be added.
+- Part 5 (the words outside the overlay) was read by a helper; I checked F11 to F14 in the code
+  myself. The smaller items in `night-notes/wording.md` are its reading, not re-checked.

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay Night Proposals</title>
+<style>
+/* VOICE: a preview sheet for one person who judges by eye; calm, exact, no decoration.
+   IDEA: a proof sheet from the overlay's own world: dark glass on a dark desk, today beside proposed.
+   PICTURE: each proposal drawn at the overlay's real pixel sizes and colors, two panes side by side.
+   COLOUR and TYPE: the overlay's slate glass, its state colors, Sidetone blue #006896 (#2E9CC9 for words); Segoe UI as the overlay uses.
+   LAYOUT: one column of proposals ranked by help; per proposal a sentence, the setting, then Today | Proposed. */
+:root{color-scheme:dark;--bg:#0d1014;--band:#13171d;--ink:#e8eaee;--soft:#a9b0bb;--line:#262c35;--accent:#2E9CC9}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 14px;text-wrap:balance;font-weight:700}
+.lede{color:var(--soft);max-width:68ch;margin:0}
+.p{border-top:1px solid var(--line);padding:34px 0}
+.p h2{font-size:22px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.p h2 b{color:var(--accent);font-weight:700;margin-right:10px}
+.p .why{color:var(--soft);max-width:70ch;margin:0 0 6px}
+.set{font-size:14px;color:var(--soft);margin:0 0 18px}.set code{color:var(--ink);background:#1b2028;padding:1px 6px;border-radius:5px;font:13px Consolas,monospace}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pane{background:var(--band);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+.pane h3{font-size:13px;color:var(--soft);font-weight:600;margin:0 0 10px}
+.pane.new h3{color:var(--accent)}
+.stage{position:relative;margin:0 auto}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.rest{margin:0;padding-left:1.2em;color:var(--soft)}.rest li{margin:6px 0}.rest b{color:var(--ink)}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}
+/* overlay pieces, at the overlay's own sizes */
+.glass{position:absolute;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(#2B303A,#14171D)}
+.glass.see{background:linear-gradient(rgba(58,65,80,.55),rgba(18,21,27,.65));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.lt{position:absolute;display:block}
+.plate{position:absolute;width:40px;height:40px;border-radius:9px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28)}
+.row{position:absolute;left:14px;right:12px;font-size:13px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .n{font-weight:600;margin-right:7px}.row .t{color:#fff}.row .s{display:block;font-size:12px;color:rgba(255,255,255,.78)}
+.halo .row,.halo .row *{text-shadow:0 0 1px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.45)}
+.page{position:absolute;inset:0;background:#fff;color:#3a3a3a;font:13px/2 Georgia,serif;padding:10px 18px;overflow:hidden;border-radius:8px}
+.bub{position:absolute;background:linear-gradient(#1B1F26,#121519);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:9px 13px;width:380px;font-size:13px;line-height:18px;color:#fff;transform-origin:right top}
+.bub .n{color:#FFA24D;font-weight:600;margin-right:7px}
+.card{position:absolute;left:12px;right:12px;background:#383D45;border-radius:9px;padding:9px 11px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.card i{font-style:normal;font-size:10.5px;color:rgba(255,255,255,.55);display:block}.card b{font-size:15px}
+.tag{display:inline-block;font-size:10.5px;line-height:15px;padding:0 6px;border-radius:5px;margin-right:7px;vertical-align:1px}
+.cap{display:inline-block;font:600 11px/17px "Segoe UI",sans-serif;padding:0 5px;border-radius:4px;background:#3a3222;border:1px solid #FFB300;color:#FFD36B;margin:0 1px}
+.keys{font-size:12.5px;color:#FFB300;line-height:24px}
+.brk{display:inline-block;border:1px solid rgba(255,179,0,.55);border-top:0;border-radius:0 0 6px 6px;padding:0 6px 2px}
+.srow{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid #2c323b;font-size:13px}
+.srow small{display:block;color:rgba(255,255,255,.55);font-size:11.5px}
+.srow.off{opacity:.42}.srow .v{color:#fff;background:#2b3038;border-radius:6px;padding:2px 9px;font-size:12px;align-self:center;white-space:nowrap}
+.shead{font-size:12px;font-weight:700;color:#fff;padding:12px 14px 4px}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:pl 1.39s ease-in-out infinite}@keyframes pl{50%{opacity:.55}}}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Five changes would make the overlay readable anywhere and say whose result is new</h1>
+<p class="lede">From the design review of the night of 7 December. Each proposal is drawn today beside proposed, at the overlay's own pixel sizes and colors, and each is a setting with a default, so nothing is taken away. Measurements and the full list are in <code>NIGHT-REPORT.md</code> on the branch <code>night/design</code>. Session names are the made-up ones of the picture tool.</p>
+
+<section class="p" id="p1">
+<h2><b>1</b>Words stay readable over a white window</h2>
+<p class="why">At the default Glass Effect of 50 %, over a white page the glass turns grey: measured on the test card, web-app's violet name is 2.2 to 1; over a plain white page it works out at 1.0 to 1, invisible. A soft dark halo behind each word fixes it and keeps the glass as clear as today.</p>
+<p class="set">Setting <code>Shadow Under Words</code>, on. Small; its cost in frames to be measured.</p>
+<div class="pair"><div class="pane"><h3>Today</h3><div class="stage" data-mock="glass" style="width:440px;height:216px"></div></div>
+<div class="pane new"><h3>Proposed</h3><div class="stage halo" data-mock="glass" style="width:440px;height:216px"></div></div></div>
+<p class="note">Drawn with the browser's own blur, so it is close to Windows' and not the same. Over a dark editor both look alike.</p>
+</section>
+
+<section class="p" id="p2">
+<h2><b>2</b>A result you have not seen keeps its full check</h2>
+<p class="why">Today a check looks the same the moment a session finishes and an hour later, so with five or more sessions the bar cannot say whose result is new. Once you select a session, its check settles to a thin outline. "Who needs me" then includes "whose answer is waiting", with no second color, which is why the color tick was not liked.</p>
+<p class="set">Setting <code>Settle Done Once Seen</code>, on. Small in the hub (one flag per session) and in the overlay (one more look of the done light).</p>
+<div class="pair"><div class="pane"><h3>Today: four checks, which one is new?</h3><div class="stage" data-mock="done-today" style="width:52px;height:272px"></div></div>
+<div class="pane new"><h3>Proposed: the fourth just finished</h3><div class="stage" data-mock="done-new" style="width:52px;height:272px"></div></div></div>
+</section>
+
+<section class="p" id="p3">
+<h2><b>3</b>With twenty sessions the bubble keeps its size</h2>
+<p class="why">The bar and the rows must shrink to fit; the bubble and the request are one at a time and need no room. Today they shrink with everything: 13 px words become 8 px exactly when most is going on.</p>
+<p class="set">No setting: it mends a fault. Small.</p>
+<div class="pair"><div class="pane"><h3>Today, twenty sessions (the top eight)</h3><div class="stage" data-mock="crowd" data-scale=".62" style="width:420px;height:230px"></div></div>
+<div class="pane new"><h3>Proposed</h3><div class="stage" data-mock="crowd" data-scale="1" style="width:420px;height:230px"></div></div></div>
+</section>
+
+<section class="p" id="p4">
+<h2><b>4</b>Selected Session puts the name beside its own light</h2>
+<p class="why">Today api-server's row sits at the foot of the panel, 108 px below its own light and level with the failed one: at a glance api-server reads as failed. Proposed: the row level with its light, the card where there is room.</p>
+<p class="set">Setting <code>Selected Session Row</code>: Level With Its Light (new default) or At the Foot (today). Small to medium.</p>
+<div class="pair"><div class="pane"><h3>Today</h3><div class="stage" data-mock="focus-today" style="width:438px;height:228px"></div></div>
+<div class="pane new"><h3>Proposed</h3><div class="stage" data-mock="focus-new" style="width:438px;height:228px"></div></div></div>
+</section>
+
+<section class="p" id="p5">
+<h2><b>5</b>Your waiting words: beside the light, in your blue</h2>
+<p class="why">The number of messages waiting is an 18 px red disc on a 26 px light: it covers the state and borrows the color of Failed. Proposed: off the disc, in the microphone's blue, the color that already means "you" (white on it 6.1 to 1, against 3.6 today).</p>
+<p class="set">Under Colors, <code>Your Waiting Words</code>, default <code>#006896</code> (today <code>#FF3B30</code>, only in config.json); the place is no setting. Small.</p>
+<div class="pair"><div class="pane"><h3>Today</h3><div class="stage" data-mock="badge-today" style="width:52px;height:140px"></div></div>
+<div class="pane new"><h3>Proposed</h3><div class="stage" data-mock="badge-new" style="width:52px;height:140px"></div></div></div>
+</section>
+
+<section class="p" id="p6">
+<h2><b>6</b>Mode tags without the two alarm colors</h2>
+<p class="why">Auto is amber like Needs You, Bypass red like Failed. Only two colors on the overlay mean "look here"; a mode that lasts all afternoon should not wear them.</p>
+<p class="set">Setting <code>Permission Mode Colors</code>: Calm (new) or Bright (today). Tiny.</p>
+<div class="pair"><div class="pane"><h3>Today</h3><div class="stage" data-mock="tags" data-calm="0" style="width:380px;height:92px"></div></div>
+<div class="pane new"><h3>Proposed</h3><div class="stage" data-mock="tags" data-calm="1" style="width:380px;height:92px"></div></div></div>
+</section>
+
+<section class="p" id="p7">
+<h2><b>7</b>The deny key shows its Ctrl and Alt</h2>
+<p class="why">Today the deny key is a lone N after "Ctrl Alt + Y allow", which reads as "press N". A thin bracket says both answers share Ctrl and Alt. The end and clear lines get caps too, where today they are grey text.</p>
+<p class="set">No setting. Small.</p>
+<div class="pair"><div class="pane"><h3>Today</h3><div class="keys"><span class="cap">Ctrl</span><span class="cap">Alt</span> + <span class="cap">Y</span> allow &nbsp; <span class="cap">N</span> deny</div></div>
+<div class="pane new"><h3>Proposed</h3><div class="keys"><span class="cap">Ctrl</span><span class="cap">Alt</span> + <span class="brk"><span class="cap">Y</span> allow &nbsp; <span class="cap">N</span> deny</span></div></div></div>
+</section>
+
+<section class="p" id="p8">
+<h2><b>8</b>Settings that do nothing now are drawn faint</h2>
+<p class="why">Character is None for a new install, and five Character settings below it look like any other. Overlay is twenty settings in one card; headings would split it into Look, Motion, Characters, Marks, History and Usage.</p>
+<p class="set">No setting. Small.</p>
+<div class="pair"><div class="pane"><h3>Today</h3><div data-mock="set" data-new="0"></div></div>
+<div class="pane new"><h3>Proposed</h3><div data-mock="set" data-new="1"></div></div></div>
+</section>
+
+<section class="p">
+<h2><b>9–15</b>Smaller, described in the report</h2>
+<ul class="rest">
+<li><b>Say the name when asking.</b> "api server needs you": only lines that need an answer carry the name. Setting <code>Say the Name When Asking</code>, on.</li>
+<li><b>Questions are said, not signalled.</b> The end key's "has background work" is today only the sound that means "your words wait".</li>
+<li><b>The limit says when.</b> "Usage limit reached. Back at 4:20 AM." in place of "I hit an error: rate limit".</li>
+<li><b>A listening light of its own shape.</b> Today a speaking light and the one you talk to are both a blue disc with white bars. Setting <code>Listening Light</code>: Bars or Meter.</li>
+<li><b>Words.</b> "It reads this when its reply ends" in place of "It gets this right after its current reply"; "Sidetone is not running" with what to do, in place of "hub is not running".</li>
+<li><b>Order in the settings.</b> Volume and Speed first in Speech; Speech renamed Hearing beside Talking; Switch Permission Mode out of the Speaking keys.</li>
+<li><b>install.sh asks first, then downloads.</b> Four font sizes in place of eleven.</li>
+</ul>
+</section>
+</main>
+<script>
+{
+const C={done:"#66BB6A",work:"#4FC3F7",needs:"#FFB300",fail:"#EF5350",idle:"#B0B6C0"};
+const L=(s,d=26)=>{
+  const o=`<svg class="lt" width="${d}" height="${d}" viewBox="0 0 26 26">`;
+  const ring=(fill,stroke,w=1.6,op=1)=>`<circle cx="13" cy="13" r="12" fill="${fill}" stroke="${stroke}" stroke-width="${w}" opacity="${op}"/>`;
+  if(s==="done")return o+ring("#2F4A33",C.done)+`<path d="M7.8 13.4l3.4 3.3 7-7.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if(s==="seen")return o+ring("none",C.done,1.2,.5)+`<path d="M8.6 13.4l3 2.9 6-6.2" fill="none" stroke="${C.done}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/></svg>`;
+  if(s==="work")return o+ring("#1B2A33","rgba(79,195,247,.25)")+`<path d="M13 2A11 11 0 1 1 2.66 16.76" fill="none" stroke="${C.work}" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="13" r="2.6" fill="${C.work}"/></svg>`;
+  if(s==="needs")return o+ring("#E0A000",C.needs)+`<rect x="11.9" y="6.3" width="2.2" height="8.6" rx="1.1" fill="#3A2A00"/><circle cx="13" cy="18.7" r="1.4" fill="#3A2A00"/></svg>`;
+  if(s==="fail")return o+ring("#4A2426",C.fail)+`<path d="M9.2 9.2l7.6 7.6M16.8 9.2l-7.6 7.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  if(s==="speak")return o+ring("#2B5D78",C.work)+[5,9,13,9,5].map((h,i)=>`<rect x="${7.6+i*2.6}" y="${13-h/2}" width="1.6" height="${h}" rx=".8" fill="#fff"/>`).join("")+`</svg>`;
+  return o+ring("#1D2026",C.idle,1.4,.7)+`<circle cx="13" cy="13" r="2" fill="${C.idle}"/></svg>`;
+};
+const bar=(states,{x=0,y=0,d=26,pitch=44,focus=-1,see=false,pad=4}={})=>{
+  const w=52*d/26,h=pitch*states.length+pad*2;
+  let s=`<div class="glass${see?" see":""}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`;
+  states.forEach((st,i)=>{const cy=y+pad+pitch*i+pitch/2,cx=x+w/2;
+    if(i===focus)s+=`<div class="plate" style="left:${cx-20*d/26}px;top:${cy-20*d/26}px;width:${40*d/26}px;height:${40*d/26}px"></div>`;
+    s+=`<span style="position:absolute;left:${cx-d/2}px;top:${cy-d/2}px">${L(st,d)}</span>`;});
+  return s;
+};
+const ROWS=[["sidetone","#8AB4FF","Glass overlay redesign","Pushed, all up to date."],["api-server","#FFA24D","Fix the flaky login test","Running the tests"],
+  ["web-app","#B07CFF","Dark mode for settings","asks: Which drink would you like?"],["data-pipeline","#7FDBCA","Nightly export","error: rate limit"],["notes","#FF8FA3","",""]];
+const row=(r,top,tag="")=>`<div class="row" style="top:${top}px"><span class="n" style="color:${r[1]}">${r[0]}</span>${tag}<span class="t">${r[2]}</span><span class="s">${r[3]}</span></div>`;
+const STATES=["done","work","needs","fail","idle"];
+const M={
+  glass:()=>{
+    const words="Release notes. The new build changes how sessions are listed, and the settings page now opens with the most used options first. Read the migration guide before you update the hooks. ".repeat(4);
+    let s=`<div class="page">${words}</div>`;
+    s+=`<div class="glass see" style="left:0;top:4px;width:380px;height:208px"></div>`;
+    ROWS.slice(0,4).forEach((r,i)=>s+=`<div style="position:absolute;left:0;top:0;width:380px">${row(r,22+i*44)}</div>`);
+    s+=`<div class="row" style="top:198px;left:14px"></div>`+bar(STATES.slice(0,4),{x:386,y:4,see:true,focus:1});
+    return s;},
+  "done-today":()=>bar(["done","done","work","done","needs","done"],{}),
+  "done-new":()=>bar(["seen","seen","work","done","needs","seen"],{}),
+  crowd:(el)=>{
+    const k=+el.dataset.scale,d=17,pitch=27.7,sts=["done","speak","needs","fail","idle","fail","work","done"];
+    let s=bar(sts,{x:420-34,y:0,d,pitch,focus:1,pad:3});
+    s+=`<div class="bub" style="right:40px;top:${3+pitch*1.5-26*k}px;transform:scale(${k})"><span class="n">api-server</span>Fix the flaky login test<br>All forty two tests pass. The flaky one was a race in the login mock, which I fixed.</div>`;
+    return s;},
+  "focus-today":()=>{
+    const card=`<div class="card" style="top:10px"><span><i>Context</i><b>56%</b></span><span><i>Total Tokens</i><b>310k</b></span><span><i>Total Time</i><b>48m</b></span><span><i>Tasks</i><b>3/5</b></span></div>`;
+    let s=`<div class="glass" style="left:0;top:48px;width:380px;height:180px"></div><div style="position:absolute;left:0;top:48px;width:380px;height:180px">`+card;
+    s+=`<div class="row" style="top:68px;color:#fff;font-size:12px">✓ All forty two tests pass.</div>`+row(ROWS[1],120)+`</div>`;
+    return s+bar(["done","speak","needs","fail","idle"],{x:386,y:0,focus:1});},
+  "focus-new":()=>{
+    const card=`<div class="card" style="top:46px"><span><i>Context</i><b>56%</b></span><span><i>Total Tokens</i><b>310k</b></span><span><i>Total Time</i><b>48m</b></span><span><i>Tasks</i><b>3/5</b></span></div>`;
+    let s=`<div class="glass" style="left:0;top:44px;width:380px;height:146px"></div><div style="position:absolute;left:0;top:44px;width:380px;height:146px">`;
+    s+=row(ROWS[1],9)+card+`<div class="row" style="top:104px;color:#fff;font-size:12px">✓ All forty two tests pass.</div></div>`;
+    return s+bar(["done","speak","needs","fail","idle"],{x:386,y:0,focus:1});},
+  "badge-today":()=>bar(["done","work","fail"],{})+`<svg style="position:absolute;left:28px;top:44px" width="20" height="20"><circle cx="10" cy="10" r="9.2" fill="#FF3B30"/><text x="10" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Segoe UI">1</text></svg>`,
+  "badge-new":()=>bar(["done","work","fail"],{})+`<svg style="position:absolute;left:1px;top:63px" width="14" height="14"><circle cx="7" cy="7" r="6.5" fill="#006896" stroke="#0d1014" stroke-width="1"/><text x="7" y="10.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff" font-family="Segoe UI">1</text></svg>`,
+  tags:(el)=>{
+    const calm=el.dataset.calm==="1";
+    const T={Auto:calm?["#3A4150","#C9CED6","transparent"]:["#4A3A10","#FFB300","transparent"],Bypass:calm?["transparent","#F08A88","#EF5350"]:["#5A2324","#FF8A80","transparent"]};
+    const tag=n=>`<span class="tag" style="background:${T[n][0]};color:${T[n][1]};border:1px solid ${T[n][2]}">${n}</span>`;
+    return `<div class="glass" style="left:0;top:0;width:380px;height:92px"></div>`+row(ROWS[0],8,tag("Auto"))+row(ROWS[3],52,tag("Bypass"));},
+  set:(el)=>{
+    const nw=el.dataset.new==="1",off=nw?" off":"";
+    const r=(n,h,v,c="")=>`<div class="srow${c}"><span>${n}<small>${h}</small></span><span class="v">${v}</span></div>`;
+    return `<div style="background:#353942;border-radius:10px;overflow:hidden">`+(nw?`<div class="shead">Characters</div>`:"")+
+      r("Character","A small figure beside the bubble that acts what its session is doing.","None")+
+      r("Character Place",nw?"With Character on.":"On the bubble's edge, or inside it beside the words.","On the Edge",off)+
+      r("Character Pick",nw?"With Character on.":"By its color, or at random.","By Session Color",off)+
+      r("Companions for Subagents",nw?"With Character on.":"Half-size copies of its character, one for each subagent.","Off",off)+`</div>`;}
+};
+for(const el of document.querySelectorAll("[data-mock]"))el.innerHTML=M[el.dataset.mock](el);
+document.querySelectorAll('[data-mock="done-new"] span')[4]?.firstElementChild?.classList.add("pulse");
+document.querySelectorAll('[data-mock="done-today"] span')[4]?.firstElementChild?.classList.add("pulse");
+}
+</script>
+</body>
+</html>
