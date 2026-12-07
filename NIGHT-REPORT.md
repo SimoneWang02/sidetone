@@ -310,8 +310,8 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
    about 180 fewer tokens per prompt), or an output style. Output styles are exclusive, and
    the author already runs one (Holdup), so a Sidetone style would push out the user's own:
    the `SessionStart` way is the one that fits.
-2. **It leans on Claude Code's insides, which change every day.** 2.1.325 to 2.1.337 in about
-   three weeks. The hub reads the undocumented `~/.claude/sessions/*.json` (its `status`
+2. **It leans on Claude Code's insides, which change every few days.** 2.1.327 was measured
+   on 2026-11-17 and 2.1.337 arrived on 2026-12-04: ten versions in 17 days. The hub reads the undocumented `~/.claude/sessions/*.json` (its `status`
    values already changed once: `shell`), counts context from transcripts, parses the text
    `/usage` prints, and uses `MessageDisplay` and `asyncRewake`. Nothing checks the version:
    not `install.sh`, not the hub. An update that renames a field shows up as a wrong light,
