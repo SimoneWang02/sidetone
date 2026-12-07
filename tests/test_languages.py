@@ -234,6 +234,8 @@ class GuessingALineWithNoMark(HubCase):
     def test_a_chinese_line_with_english_words_is_chinese(self):
         self.assertEqual(language.guess("好的，我把 Control Alt M 改成了说话键。", ["en", "zh"]), "zh")
         self.assertEqual(language.guess("已发送", ["en", "zh"]), "zh")
+        for line in ("修好 overlay settings bug。", "用 git push origin night/voice 推送了。", "已修复 overlay 的 settings bug"):
+            self.assertEqual(language.guess(line, ["en", "it", "zh"]), "zh", line)
 
     def test_an_english_only_user_hears_the_line_and_not_a_notice(self):
         hub = self.make()  # whisper_language "en": languages_on is ["en"]

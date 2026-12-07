@@ -10,8 +10,9 @@ Kokoro voice (Italian, Spanish, French, Portuguese) are told apart from English 
 everyday words and accents: a two-sentence line has a dozen of them. Words two languages share
 with English ("come", "no", "a", "in", "per", "plus") or with its shorthand ("CI", "AI", "OS")
 are left out, so an English line that names an Italian word or two stays English. A script
-counts only when it has as many characters as the line has words in Latin letters: an English
-line that quotes 已发送 stays English.
+counts only when it has at least half as many characters as the line has words in Latin letters
+(a character is about a syllable): an English line that quotes 已发送 stays English, a Chinese
+line full of code words ("修好 overlay settings bug。") stays Chinese.
 """
 from __future__ import annotations
 
@@ -54,7 +55,7 @@ def guess(text: str, spoken: list | tuple = ()) -> str:
     latin = len(_LATIN.findall(text))
     for script, code in ((_KANA, "ja"), (_HAN, "zh"), (_DEVANAGARI, "hi")):
         found = len(script.findall(text))
-        if found >= 2 and found >= latin:
+        if found >= 2 and 2 * found >= latin:
             return code
     words = [w.lower() for w in _WORD.findall(text)]
     if not words:
