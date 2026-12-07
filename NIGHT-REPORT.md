@@ -309,7 +309,8 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
    same text from a `SessionStart` hook (once per session and after each compaction, so also
    about 180 fewer tokens per prompt), or an output style. Output styles are exclusive, and
    the author already runs one (Holdup), so a Sidetone style would push out the user's own:
-   the `SessionStart` way is the one that fits.
+   the `SessionStart` way is the one that fits, and `TODO.md:441` already plans it for
+   background sessions (`claude --bg`), which never get the reminder at all.
 2. **It leans on Claude Code's insides, which change every few days.** 2.1.327 was measured
    on 2026-11-17 and 2.1.337 arrived on 2026-12-04: ten versions in 17 days. The hub reads the undocumented `~/.claude/sessions/*.json` (its `status`
    values already changed once: `shell`), counts context from transcripts, parses the text
@@ -467,19 +468,23 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
    press Esc or deny a prompt, instead of about 3 s later, and the hub knows who stopped it.
    Small, but needs a version check first (see section 7, point 2), which is worth having
    anyway.
-5. **A phone notification when you are away** (`TODO.md` "Later"): the voice cannot reach an
+5. **Roll call** (`TODO.md:446`, from Happy): one key says one line for every session ("hub
+   needs you, docs is working, tests finished four minutes ago"). Today the eyes-free way to
+   learn where everything stands is to look at the overlay. Small: the hub has every state
+   and note already.
+6. **A phone notification when you are away** (`TODO.md` "Later"): the voice cannot reach an
    empty room. Medium to large; after the release.
 
 **From you to the session**
 
-6. **One path for spoken words into a session** (research first): today each session keeps a
+7. **One path for spoken words into a session** (research first): today each session keeps a
    bash listener on the hub and is woken by `asyncRewake`, the words show in the terminal as
    "Stop hook feedback", and words for a busy session wait for its next tool step (a test
    run of minutes holds them that long; `stop.sh` is not on `PostToolUseFailure`, so a step
    that fails passes them on to the one after, not checked whether a non-zero Bash exit
    counts as a failure). `ccsend` claims a direct way through Claude Code's own socket;
    not tried. `rewakeSummary` labels the words today (section 8, item 4, seen live).
-7. Not worth doing now, measured: the wrong session getting your words (7 taken back of
+8. Not worth doing now, measured: the wrong session getting your words (7 taken back of
    1541), push-to-talk speed (0.25 s), the voice's start (0.37 s), the reload of the speech
    model after 10 idle minutes (about 0.5 s more on the first press).
 
