@@ -1256,7 +1256,7 @@ class Hub(Permissions, Talk):
 
     def _spoken_without_hub(self, sid: str, speech: str) -> bool:
         """True if display.sh spoke this line itself while the hub was down (it leaves a marker)."""
-        marker = os.path.join(self.cfg.state, ".state", f"{sid}.spoken")
+        marker = os.path.join(self.cfg.state, ".state", f"{base.file_name(sid)}.spoken")
         try:
             with open(marker) as f:
                 said = f.read()

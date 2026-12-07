@@ -3672,6 +3672,22 @@ class ThroughTheHooks(HubCase):
         self.assertEqual(hub.collect(listener), "use tabs and four of them")
         self.assertEqual(self.hook("stop.sh", ev("PostToolUse")).stdout, "")  # taken back for the listener
 
+    def test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder(self):
+        hub, sid = self.hub, "../outside"
+        hub.on_event(ev("UserPromptSubmit", sid=sid, prompt="go"))
+        with hub.lock:
+            hub._deliver(hub.sessions.by_id[sid], "use tabs")  # left for its next step
+        self.assertEqual(len(os.listdir(os.path.join(self.tmp, "steer"))), 1)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside")))
+        for named in (hub._stop_file, hub._said_file):
+            self.assertEqual(os.path.dirname(os.path.normpath(named(sid))), os.path.dirname(named("s1")))
+        os.makedirs(os.path.join(self.tmp, ".state"))
+        marker = os.path.join(self.tmp, "outside.spoken")  # beside .state, not in it: not display.sh's
+        with open(marker, "w") as f:
+            f.write("Done.")
+        self.assertFalse(hub._spoken_without_hub(sid, "Done."))
+        self.assertTrue(os.path.exists(marker))
+
     def test_stop_hook_ends_the_turn_of_the_session_that_was_asked_to_stop(self):
         hub = self.hub
         hub.on_event(ev("UserPromptSubmit", prompt="go"))
