@@ -224,6 +224,9 @@ class Session:
     # The turn began with words of yours, typed or spoken: how it ends is an answer to you. Not
     # one that a background agent's end woke.
     yours: bool = False
+    # It shows as working for a step of one of its agents, after its own turn has ended: it is
+    # at its prompt, and words for it need not wait (see `Talk._in_turn`).
+    resting: bool = False
     # It has hit the usage limit and that was said or shown: not news until a turn of its own
     # has ended well (see `Hub._limit_known`).
     limited: bool = False

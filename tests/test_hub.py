@@ -2939,6 +2939,40 @@ class ClaudeCodesOwnRecords(HubCase):
         self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
         self.assertTrue(req.done.is_set())
 
+    def test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once(self):
+        """What an agent in the background does is reported under its session's id, and the
+        session's row shows it, also after its own turn has ended. Words said to it then
+        waited for a turn that was not running, left where the agent's next step took them:
+        the agent got them, not the session (a lab session, 2026-12-07)."""
+        hub = self.make(talk_feedback="none")
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        step = ev("PreToolUse", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"}, **agent)
+        hub.on_event(ev("UserPromptSubmit", prompt="look into it"))
+        hub.on_event(ev("SubagentStart", **agent))
+        hub.on_event(step)
+        hub.follow_up("in its own turn", "s1", delay=0)
+        self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))  # as before: for its next step
+        hub.on_event(ev("Stop", last_assistant_message=tag("An agent is looking."),
+                        background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
+        listener = hub.listen("s1", "/work/alpha")
+        self.assertEqual(hub.collect(listener), "in its own turn")
+        listener = hub.listen("s1", "/work/alpha")
+        hub.on_event(step)
+        self.record("s1", "busy")  # what Claude Code's own file says while an agent of the session runs
+        self.quiet_for(10)
+        hub.reconcile()
+        self.assertEqual((self.session()["state"], self.session()["activity"]), ("working", "Run tests"))  # shown as before
+        hub.follow_up("and check the tests", "s1", delay=0)
+        self.assertTrue(wait_for(listener.wake.is_set))  # at its prompt: it has them at once
+        self.assertFalse(os.path.exists(hub._steer_file("s1")))
+        self.assertEqual(hub.collect(listener), "and check the tests")
+        hub.on_event(ev("UserPromptSubmit", prompt="<task-notification>the agent is done</task-notification>"))
+        listener = hub.listen("s1", "/work/alpha")
+        hub.on_event(step)  # another agent's, in a turn of its own: words wait again
+        hub.follow_up("and this", "s1", delay=0)
+        self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))
+        self.assertFalse(listener.wake.is_set())
+
     def a_session_that_runs(self, *commands):
         """A stand-in for a session's process: for each line it is sent, it starts the next of
         `commands` the way Claude Code starts a Bash tool's command, in a shell of its own."""

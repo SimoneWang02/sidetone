@@ -330,12 +330,15 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "turn moved on")
             if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
                 s.asking = ""  # its dialog was answered, or the turn ended without it
+            # An agent in the background reports its steps under the session's id, also after the
+            # session's own turn has ended: its row shows them, and the session is at its prompt.
+            resting = bool(ev.get("agent_id")) and (s.state not in BUSY or s.resting)
 
             if event == "UserPromptSubmit":
                 self._not_ending(sid)  # it goes on: the end key's /exit did not end it
                 prompt = str(ev.get("prompt") or "")
                 self._title_from(s, prompt=prompt)
-                s.state, s.activity, s.note = "working", "Thinking", ""
+                s.state, s.activity, s.note, s.resting = "working", "Thinking", "", False
                 s.turn_started, s.spoken = time.monotonic(), None
                 if s.tasks and all(s.tasks.values()):
                     s.tasks.clear()
@@ -354,12 +357,12 @@ class Hub(Permissions, Talk):
                         self._focus_on(s)
                         log(self.cfg, "hub.log", f"focus on {s.name}: a prompt was typed to it")
             elif event == "PreToolUse":
-                s.state, s.activity = "working", describe(ev.get("tool_name", ""), ev.get("tool_input") or {})
+                s.state, s.activity, s.resting = "working", describe(ev.get("tool_name", ""), ev.get("tool_input") or {}), resting
             elif event in ("PostToolUse", "PostToolUseFailure"):
                 if ev.get("is_interrupt"):  # you pressed Esc; no Stop event will follow
                     s.state, s.activity, s.note, s.turn_started, s.yours = "idle", "", "interrupted", None, False
                 else:
-                    s.state, s.activity = "working", "Thinking"
+                    s.state, s.activity, s.resting = "working", "Thinking", resting
             elif event == "TaskCreated":
                 s.tasks.setdefault(ev.get("task_id", ""), False)
             elif event == "TaskCompleted":
@@ -646,7 +649,7 @@ class Hub(Permissions, Talk):
             # no hook runs, so the listener it has had since its last prompt is woken here.
             for sid, waiting in self.followups.items():
                 s, listener = self.sessions.by_id.get(sid), self.listeners.get(sid)
-                if waiting and s and listener and not listener.wake.is_set() and s.state not in BUSY:
+                if waiting and s and listener and not listener.wake.is_set() and not self._in_turn(s):
                     listener.wake.set()
                     log(self.cfg, "hub.log", f"follow-up [{sid[:8]}] sent, now that the session has stopped")
             if self._clear_after:

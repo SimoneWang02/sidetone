@@ -923,6 +923,13 @@ class Talk:
             _end(aside.proc)
         return True
 
+    def _in_turn(self, s) -> bool:
+        """Whether a turn of the session's own runs, so that words for it wait. Not while it
+        only shows a step of an agent in the background (`Session.resting`): it takes words at
+        its prompt then (measured: woken 0.15 s after them), and left for its next step they
+        went to the agent, whose step it was."""
+        return s.state in BUSY and not s.resting
+
     def _deliver(self, s, text: str) -> bool:
         """Hand words to a session. True: its listener has them now. False: they wait in the
         hub. Call with the lock held."""
@@ -930,7 +937,7 @@ class Talk:
         self._keep_followups()
         # A session has a listener all the time (see listen.sh), also in the middle of
         # a reply; then the words wait and it gets them right after (see reconcile).
-        listener = self.listeners.get(s.id) if s.state not in BUSY else None
+        listener = self.listeners.get(s.id) if not self._in_turn(s) else None
         if listener:
             listener.wake.set()
         else:
@@ -1354,7 +1361,7 @@ class Talk:
             self._release(sid)
             listener = self.listeners[sid] = Listener(sid)
             s = self.sessions.by_id.get(sid)
-            if self.followups.get(sid) and not (s and s.state in BUSY):
+            if self.followups.get(sid) and not (s and self._in_turn(s)):
                 listener.wake.set()
             return listener
 
