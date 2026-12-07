@@ -214,6 +214,28 @@ program, not seen in a payload"):
   measured tonight; skipped elsewhere)" and "`test_characters.py` waits for the push as
   `test_hub.py` does: it alone makes every commit take 52 s" (section 10).
 
+**`TODO.md`, items that depend on each other** (to keep in order when the list is cut):
+
+- A version check comes before the `Interrupt` event (or any new hook event): a Claude Code
+  that does not know an event named in settings shows a dialog at start. `install.sh` has
+  no check today.
+- "Never end in silence" and "Waiting on background work" are one change: the same `Stop`
+  branch, and the silent turns are mostly the waiting ones.
+- "A prompt spoken at once" needs the extension to report losing the keyboard, so a new
+  extension version; the hub must keep today's 6 s wait for an older extension or none.
+- Packaging as a plugin (step 5) moves the hooks out of the checkout into the plugin's own
+  folder: `install.sh`, `uninstall.sh`, `settings-snippet.json`, the rule that `listen.sh`
+  and `permission.sh` stay one function, and CLAUDE.md's "the live hooks run from this repo"
+  all change with it. A plugin from an official marketplace could also print
+  `rewakeSummary` itself (section 8, item 4), so spoken words would show as words.
+- Making the repo public (step 6) waits on the full bug hunt, the documentation (step 7),
+  the plugin, and the choice about the Mac and Linux branch; the README's stale lines
+  (section 1) are part of the documentation step, not separate work.
+- The phone items under "Later" all wait on "Decide the safety line first" (`TODO.md:782`).
+- "Any language" (step 5) builds on "Languages as packs" (built, not tried by the author).
+- Hotkeys on AltGr layouts (step 5) before any release outside the US and UK: most of Europe
+  types `@`, `[`, `]` or `#` with Ctrl+Alt.
+
 **`CLAUDE.md`**: Deps, "nothing in the project uses it yet" becomes "push-to-talk and the
 voice run on it when its libraries are installed (`hub/gpu.py`)"; "Where the code is" gains
 `characters.py` and `sketch.py` (figures beside the bubble, off by default), `clone.py`
