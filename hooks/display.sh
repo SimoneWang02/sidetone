@@ -9,7 +9,9 @@
 # With Your Words in the Terminal on (words_in_terminal), the hub also writes what you said to a
 # session above the next lines it shows, tag or no tag. It leaves a file in the run folder's
 # "said" while it has such words for any session; only then is a batch with no tag sent to it.
-input=$(cat)
+# Not $(cat): starting cat is 1.4 ms of the 3.4 ms a batch takes (measured). bash 5 reads a pipe in
+# blocks itself; an older one does it byte by byte or has no -N, and keeps cat.
+if [ "${BASH_VERSINFO[0]}" -ge 5 ]; then IFS= read -r -N 16777216 input; else input=$(cat); fi
 case $input in
   *'<speak'*) ;;
   *) # Fast path: nothing to say, and nearly always nothing to show. The run folder is worked out
@@ -42,6 +44,7 @@ if voice_off; then   # muted: only the rewrite
   exit 0
 fi
 session=$(jq -r '.session // "unknown"' <<<"$out")
+case $session in ''|.*|*/*) session=unknown ;; esac   # it names a file
 mkdir -p "$CS_STATE/.state"
 printf '%s' "$speech" > "$CS_STATE/.state/$session.spoken"   # lets the Stop hook (or the hub) skip a repeat
 . "$CS_ROOT/hooks/tts-lib.sh"

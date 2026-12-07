@@ -246,7 +246,9 @@ case ${1:-} in
       dots|list|toggle) jq -nc --arg m "${2:-toggle}" '{mode: $m}' | hub_post /overlay >/dev/null ;;
       restart) echo '{"restart": true}' | hub_post /overlay >/dev/null ;;
       move) echo '{"move": true}' | hub_post /overlay >/dev/null && echo "drag the overlay now; it stays where you drop it" ;;
-      monitor) jq -nc --arg n "${3:-0}" '{monitor: ($n | tonumber)}' | hub_post /overlay >/dev/null ;;
+      monitor)
+        case ${3:-0} in *[!0-9]*|????*) usage; exit 2 ;; esac   # a monitor's number: 0, 1, 2
+        jq -nc --arg n "${3:-0}" '{monitor: ($n | tonumber)}' | hub_post /overlay >/dev/null ;;
       hover)
         got=$(jq -nc --arg h "${3:-}" '{hover: $h}' | hub_post /overlay | jq -r '.hover // empty')
         [ -n "$got" ] && echo "hover: $got" || { echo "hover: always or keys (needs a hub that knows it: sidetone hub restart)"; exit 2; } ;;
@@ -318,11 +320,13 @@ EOF
     config=${XDG_CONFIG_HOME:-$HOME/.config}/sidetone/config.json
     settings=$HOME/.claude/settings.json
     ours='(.env.OTEL_EXPORTER_OTLP_LOGS_HEADERS // "") | startswith("x-sidetone-token=")'
+    . "$CS_ROOT/hooks/settings-lib.sh"
     case ${2:-} in
       on)
         mkdir -p "$(dirname "$config")" "$(dirname "$settings")"
-        [ -s "$settings" ] || echo '{}' > "$settings"
-        [ -s "$config" ] || echo '{}' > "$config"
+        # One made here is about to hold the secret: the owner's alone.
+        [ -s "$settings" ] || (umask 077; echo '{}' > "$settings")
+        [ -s "$config" ] || (umask 077; echo '{}' > "$config")
         if ! jq -e "$ours" "$settings" >/dev/null && jq -e '(.env // {}) | [.CLAUDE_CODE_ENABLE_TELEMETRY, .OTEL_LOGS_EXPORTER, .OTEL_EXPORTER_OTLP_ENDPOINT, .OTEL_EXPORTER_OTLP_LOGS_ENDPOINT] | any(. != null)' "$settings" >/dev/null; then
           echo "Claude Code's telemetry already goes somewhere else (env in $settings); left as it is." >&2; exit 1
         fi
@@ -331,28 +335,24 @@ EOF
           port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
           token=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
         fi
-        jq --argjson port "$port" --arg token "$token" '.mode_events_port = $port | .mode_events_token = $token' "$config" > "$config.tmp" && mv "$config.tmp" "$config"
-        backup=$settings.bak-sidetone-$(date +%Y%m%d-%H%M%S)
-        cp -p "$settings" "$backup"
+        jq --argjson port "$port" --arg token "$token" '.mode_events_port = $port | .mode_events_token = $token' "$config" | settings_write "$config" || exit 1
+        backup=$(settings_backup "$settings")
         jq --arg url "http://127.0.0.1:$port/v1/logs" --arg header "x-sidetone-token=$token" '.env = (.env // {}) + {
           CLAUDE_CODE_ENABLE_TELEMETRY: "1", OTEL_LOGS_EXPORTER: "otlp", OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: "http/json",
           OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: $url, OTEL_EXPORTER_OTLP_LOGS_HEADERS: $header,
-          OTEL_LOGS_EXPORT_INTERVAL: "500", OTEL_EXPORTER_OTLP_TIMEOUT: "1000"}' "$backup" > "$settings.tmp"
-        jq -e . "$settings.tmp" >/dev/null && mv "$settings.tmp" "$settings"
+          OTEL_LOGS_EXPORT_INTERVAL: "500", OTEL_EXPORTER_OTLP_TIMEOUT: "1000"}' "$backup" | settings_write "$settings" || exit 1
         echo "On: 127.0.0.1:$port (backup of $settings: $backup)."
         echo "Applies to the hub after 'sidetone hub restart', and to sessions started after that."
         ;;
       off)
         if [ -s "$settings" ] && jq -e "$ours" "$settings" >/dev/null; then
-          backup=$settings.bak-sidetone-$(date +%Y%m%d-%H%M%S)
-          cp -p "$settings" "$backup"
+          backup=$(settings_backup "$settings")
           jq '.env |= del(.CLAUDE_CODE_ENABLE_TELEMETRY, .OTEL_LOGS_EXPORTER, .OTEL_EXPORTER_OTLP_LOGS_PROTOCOL,
                           .OTEL_EXPORTER_OTLP_LOGS_ENDPOINT, .OTEL_EXPORTER_OTLP_LOGS_HEADERS, .OTEL_LOGS_EXPORT_INTERVAL,
-                          .OTEL_EXPORTER_OTLP_TIMEOUT) | if .env == {} then del(.env) else . end' "$backup" > "$settings.tmp"
-          jq -e . "$settings.tmp" >/dev/null && mv "$settings.tmp" "$settings"
+                          .OTEL_EXPORTER_OTLP_TIMEOUT) | if .env == {} then del(.env) else . end' "$backup" | settings_write "$settings" || exit 1
         fi
         if [ -s "$config" ]; then
-          jq 'del(.mode_events_port, .mode_events_token)' "$config" > "$config.tmp" && mv "$config.tmp" "$config"
+          jq 'del(.mode_events_port, .mode_events_token)' "$config" | settings_write "$config" || exit 1
         fi
         echo "Off. Sessions started before this keep sending until they end; the hub refuses it after 'sidetone hub restart'."
         ;;

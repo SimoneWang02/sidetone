@@ -6,11 +6,28 @@ PIPER_DIR="${PIPER_DIR:-$HOME/.local/share/piper}"
 PIPER_VOICE="${PIPER_VOICE:-$PIPER_DIR/voices/en_US-lessac-medium.onnx}"
 export KOKORO_DIR KOKORO_VOICE="${KOKORO_VOICE:-af_heart}" KOKORO_SPEED="${KOKORO_SPEED:-1.1}"
 
+# When process $1 started, in TTS_BORN (empty: there is none). The file outlives the speaker,
+# and a restart of the machine, and its number is then given to another program: that one
+# started at another time. /proc costs nothing; ps (2.4 ms) is for macOS, which has no /proc.
+_tts_born() {
+  local stat
+  TTS_BORN=
+  if [ -r /proc/self/stat ]; then
+    { read -r stat < "/proc/$1/stat"; } 2>/dev/null || return 0
+    stat=${stat##*) }   # the name before it may hold spaces
+    set -- $stat; TTS_BORN=${20}
+  else
+    TTS_BORN=$(ps -o lstart= -p "$1" 2>/dev/null)
+  fi
+}
+
 tts_stop() {  # stop whatever the previous turn is still saying
   [ -f "$TTS_PIDFILE" ] || return 0
-  local pid; pid=$(cat "$TTS_PIDFILE")
-  kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null
+  local pid born
+  { read -r pid; read -r born; } < "$TTS_PIDFILE"
   rm -f "$TTS_PIDFILE"
+  _tts_born "$pid"
+  [ -n "$born" ] && [ "$TTS_BORN" = "$born" ] && { kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null; }
   command -v spd-say >/dev/null 2>&1 && spd-say -C >/dev/null 2>&1
   return 0
 }
@@ -39,5 +56,7 @@ tts_say() {  # $1 = text; speaks in the background and returns immediately
   else
     return 0
   fi
-  echo $! > "$TTS_PIDFILE"
+  local pid=$!
+  _tts_born "$pid"
+  printf '%s\n%s\n' "$pid" "$TTS_BORN" > "$TTS_PIDFILE"
 }

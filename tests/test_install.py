@@ -181,6 +181,138 @@ class Installing(unittest.TestCase):
             wanted = [hook["command"].replace("$HOME", self.tmp) for group in snippet["hooks"][event] for hook in group["hooks"]]
             self.assertEqual(commands, wanted, event)
 
+    def test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run(self):
+        # Claude Code hands a hook's command to a shell. Written as it was, a path with a space
+        # was two words to it ("/home/me/My: not found"), and no hook ran.
+        checkout = os.path.join(self.tmp, "My Projects & it's (1)", "sidetone")
+        for part in ("hooks", "bin"):
+            shutil.copytree(os.path.join(ROOT, part), os.path.join(checkout, part))
+        for script in ("install.sh", "uninstall.sh"):
+            shutil.copy(os.path.join(ROOT, script), checkout)
+        run = lambda script, *args: subprocess.run([os.path.join(checkout, script), *args], env=self.env,  # noqa: E731
+                                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        done = run("install.sh", "--hooks-only")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        commands = [hook["command"] for groups in self.hooks().values() for group in groups for hook in group["hooks"]]
+        self.assertGreater(len(commands), 10)
+        for command in commands:  # the first word, as a shell reads the command, is one of the checkout's scripts
+            word = subprocess.run(["sh", "-c", f"set -- {command}\nprintf %s \"$1\""], cwd=self.tmp, capture_output=True, text=True).stdout
+            self.assertEqual(os.path.dirname(word), os.path.join(checkout, "hooks"), command)
+            self.assertTrue(os.access(word, os.X_OK), command)
+        self.assertEqual(run("install.sh", "--hooks-only").returncode, 0)  # known as ours in that form too: not added twice
+        self.assertEqual(len([hook for groups in self.hooks().values() for group in groups for hook in group["hooks"]]), len(commands))
+        self.assertEqual(run("uninstall.sh").returncode, 0)
+        self.assertEqual(self.hooks(), {})
+
+    def test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked(self):
+        # Written anew and moved into place, a settings file kept to its owner (it may hold
+        # keys) became readable by everyone, and a link into a dotfiles folder a plain file.
+        kept = os.path.join(self.tmp, "dotfiles", "claude.json")
+        os.makedirs(os.path.dirname(kept))
+        os.makedirs(os.path.dirname(self.settings))
+        mine = {"env": {"MY_KEY": "secret"}}
+        with open(kept, "w") as f:
+            json.dump(mine, f)
+        os.chmod(kept, 0o600)
+        os.symlink(kept, self.settings)
+        for script, *args in (("install.sh", "--hooks-only"), ("bin/sidetone", "mode-events", "on"),
+                              ("bin/sidetone", "mode-events", "off"), ("uninstall.sh",)):
+            done = self.run_it(script, *args)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertTrue(os.path.islink(self.settings), (script, args))
+            self.assertEqual(os.stat(kept).st_mode & 0o777, 0o600, (script, args))
+            if script == "install.sh":
+                self.assertIn("Stop", self.hooks())
+        with open(kept) as f:
+            self.assertEqual(json.load(f), mine)
+
+    def test_files_made_to_hold_the_secret_are_the_owners_alone(self):
+        # With no settings.json or config.json yet, both were made as any file is, readable
+        # by every user of the machine, and then given the secret the hub asks of telemetry.
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for made in (self.settings, os.path.join(self.tmp, "cfg", "sidetone", "config.json")):
+            self.assertEqual(os.stat(made).st_mode & 0o777, 0o600, made)
+
+    def test_a_settings_file_that_may_not_be_written_is_left_as_it_is_with_nothing_beside_it(self):
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            f.write('{"model": "opus"}')
+        os.chmod(self.settings, 0o444)
+        if os.access(self.settings, os.W_OK):
+            self.skipTest("this user may write anything")
+        done = self.run_it("install.sh", "--hooks-only")
+        self.assertNotEqual(done.returncode, 0)
+        with open(self.settings) as f:
+            self.assertEqual(f.read(), '{"model": "opus"}')
+        self.assertEqual([name for name in os.listdir(os.path.dirname(self.settings)) if name.endswith(".tmp")], [])
+
+    def read_only(self, path, text="{}"):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+        os.chmod(path, 0o444)
+        if os.access(path, os.W_OK):
+            self.skipTest("this user may write anything")
+
+    def test_mode_events_does_not_say_on_when_the_secret_could_not_be_kept(self):
+        # The failed write of config.json was not looked at: settings.json got a secret the
+        # hub does not have, which refuses every post, and the command said "On".
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            f.write('{"model": "opus"}')
+        self.read_only(os.path.join(self.tmp, "cfg", "sidetone", "config.json"))
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("On", done.stdout)
+        with open(self.settings) as f:
+            self.assertEqual(f.read(), '{"model": "opus"}')
+        self.assertEqual(os.listdir(os.path.dirname(self.settings)), ["settings.json"])
+
+    def test_nor_on_or_off_when_settings_json_could_not_be_written(self):
+        self.read_only(self.settings, '{"model": "opus"}')
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("On", done.stdout)
+        os.chmod(self.settings, 0o644)
+        self.assertEqual(self.run_it("bin/sidetone", "mode-events", "on").returncode, 0)
+        os.chmod(self.settings, 0o444)
+        done = self.run_it("bin/sidetone", "mode-events", "off")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Off", done.stdout)
+        with open(os.path.join(self.tmp, "cfg", "sidetone", "config.json")) as f:
+            self.assertIn("mode_events_token", json.load(f), "still on: the hub must go on taking it")
+
+    def test_an_install_that_cannot_turn_mode_events_on_is_whole_all_the_same(self):
+        # It was turned on in the middle: when that was refused, the script ended there, with
+        # the hooks registered and the command not on the PATH.
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            json.dump({"env": {"OTEL_LOGS_EXPORTER": "otlp"}}, f)
+        self.env["PATH"] = os.pathsep.join(d for d in self.env["PATH"].split(os.pathsep)
+                                           if not os.path.exists(os.path.join(d, "sidetone")))
+        done = self.run_it("install.sh", "--hooks-only", "--mode-events")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("goes somewhere else", done.stderr)
+        self.assertNotIn("Done.", done.stdout)
+        self.assertTrue(os.path.islink(os.path.join(self.tmp, ".local", "bin", "sidetone")), done.stdout)
+
+    def test_two_backups_in_the_same_second_are_both_kept(self):
+        # install.sh --mode-events makes two within a moment. Named by the second alone, the
+        # later one took the place of the earlier, and the settings as they were were gone.
+        self.stand_in("date", "#!/bin/sh\necho 20260101-000000\n")
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            json.dump({"model": "opus"}, f)
+        done = self.run_it("install.sh", "--hooks-only", "--mode-events")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        kept = []
+        for name in sorted(os.listdir(os.path.dirname(self.settings))):
+            if ".bak-sidetone-" in name:
+                with open(os.path.join(os.path.dirname(self.settings), name)) as f:
+                    kept.append(sorted(json.load(f)))
+        self.assertEqual(kept, [["model"], ["hooks", "model"]])
+
     def test_with_only_our_hooks_nothing_of_them_is_left(self):
         self.assertEqual(self.run_it("install.sh", "--hooks-only").returncode, 0)
         with open(os.path.join(ROOT, "hooks", "settings-snippet.json")) as f:

@@ -14,6 +14,7 @@ MODELS=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/sidetone/config.json
 models=1 hooks_only=0 languages= vscode=ask gpu=ask mode_events=0
 EXTENSION=sidetone.sidetone
+. "$ROOT/hooks/settings-lib.sh"
 while [ $# -gt 0 ]; do
   case $1 in
     --no-models) models=0 ;;
@@ -129,21 +130,21 @@ fi
 # one written as "$HOME/..." (hooks/settings-snippet.json pasted by hand), as uninstall.sh does.
 mkdir -p "$(dirname "$SETTINGS")"
 [ -s "$SETTINGS" ] || echo '{}' > "$SETTINGS"
-backup=$SETTINGS.bak-sidetone-$(date +%Y%m%d-%H%M%S)
-cp -p "$SETTINGS" "$backup"
-jq --arg root "$ROOT" 'walk(if type == "string" then split("$HOME/personal/sidetone") | join($root) else . end)' \
-  "$ROOT/hooks/settings-snippet.json" |  # not sed: a path with & or | in it stays as it is
+backup=$(settings_backup "$SETTINGS")
+# A shell runs each command: a path with a space or a sign of the shell's in it is written quoted,
+# or it would be read as several words.
+jq --arg root "$ROOT" '($root | if test("^[A-Za-z0-9_@%+:,./-]+$") then . else @sh end) as $path
+    | walk(if type == "string" then split("$HOME/personal/sidetone") | join($path) else . end)' \
+  "$ROOT/hooks/settings-snippet.json" |
   jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" --slurpfile current "$backup" '
     .hooks as $new
     | ($current[0].hooks // {}) as $old
-    | def ours: (.command // "") as $c | ($c | startswith($ours)) or ($c | startswith($home_form));
+    | def ours: (.command // "") as $c
+        | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));
       def without_ours: map(.hooks |= map(select(ours | not)) | select(.hooks | length > 0));
       $current[0] + {hooks: (reduce (($old | keys) + ($new | keys) | unique)[] as $event ({};
-        .[$event] = (($old[$event] // []) | without_ours) + ($new[$event] // [])))}' > "$SETTINGS.tmp"
-jq -e . "$SETTINGS.tmp" >/dev/null
-mv "$SETTINGS.tmp" "$SETTINGS"
+        .[$event] = (($old[$event] // []) | without_ours) + ($new[$event] // [])))}' | settings_write "$SETTINGS"
 echo "Hooks registered in $SETTINGS (backup: $backup)"
-[ "$mode_events" = 0 ] || "$ROOT/bin/sidetone" mode-events on
 
 # Put the command on the PATH as `sidetone` and the short `st`. A name that already
 # belongs to something else is left alone.
@@ -186,4 +187,6 @@ if [ $vscode = yes ]; then
     echo "Note: the VS Code extension could not be installed. Try in a VS Code terminal: sidetone vscode install"
   fi
 fi
+# Last: when it cannot be turned on the script ends here, with all the rest in place.
+[ "$mode_events" = 0 ] || "$ROOT/bin/sidetone" mode-events on
 echo "Done. Start a new Claude Code session and it will speak. Try: $try demo"
