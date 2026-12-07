@@ -1028,6 +1028,24 @@ class Permissions(HubCase):
         self.assertIsNone(req.decision)
         self.assertEqual(self.session()["state"], "working")
 
+    def test_another_step_does_not_hide_a_prompt_that_is_still_open(self):
+        """Tools called together report each on its own, and so do a session's agents: a step of
+        another one came in while the prompt was open, and the session showed as working with
+        its request still on screen."""
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit"))
+        req = hub.request_permission(ask())
+        asking = ("needs_you", "wants to: Run tests")
+        # Its own call, reported after its prompt; a tool called beside it; a step of an agent.
+        for step in (ev("PreToolUse", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"}),
+                     ev("PostToolUse", tool_name="Read", tool_input={"file_path": "/work/alpha/a.py"}),
+                     ev("PreToolUse", tool_name="Grep", tool_input={"pattern": "x"}, agent_id="a1", agent_type="Explore")):
+            hub.on_event(step)
+            self.assertEqual((self.session()["state"], self.session()["note"]), asking, step["hook_event_name"])
+        self.assertFalse(req.done.is_set())
+        self.assertTrue(hub.decide("allow"))
+        self.assertEqual(self.session()["state"], "working")
+
     def test_questions_are_not_offered_to_the_hotkeys(self):
         hub = self.make()
         self.assertIsNone(hub.request_permission(ev("PermissionRequest", tool_name="AskUserQuestion", tool_input={})))

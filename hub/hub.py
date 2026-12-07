@@ -363,7 +363,11 @@ class Hub(Permissions, Talk):
                     s.state, s.activity, s.note, s.turn_started, s.yours = "idle", "", "interrupted", None, False
                 else:
                     s.state, s.activity, s.resting = "working", "Thinking", resting
-            elif event == "TaskCreated":
+            if event in ("PreToolUse", "PostToolUse", "PostToolUseFailure") and s.state == "working" and any(r.session == sid for r in self.requests):
+                # Tools called together, and agents, report each on its own: this was a step of
+                # another one, or the asking call's own start come late. Its prompt is still open.
+                s.state = "needs_you"
+            if event == "TaskCreated":
                 s.tasks.setdefault(ev.get("task_id", ""), False)
             elif event == "TaskCompleted":
                 s.tasks[ev.get("task_id", "")] = True
