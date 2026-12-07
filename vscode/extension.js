@@ -40,12 +40,18 @@ const os = require("os");
 const path = require("path");
 const vscode = require("vscode");
 
-function socket() {  // the same place hooks/lib.sh looks
+function socket() {  // the same place hooks/lib.sh looks, with its check
   const env = process.env;
   const run = env.CS_RUN || (env.XDG_RUNTIME_DIR
     ? path.join(env.XDG_RUNTIME_DIR, "sidetone")
     : `/tmp/sidetone-${os.userInfo().uid}`);
-  return path.join(run, "hub.sock");
+  // Another user can make /tmp/sidetone-UID first, or a link there to a folder of ours that they
+  // may write in: what answers in either is not our hub, and it would have keys typed here.
+  try {
+    const folder = fs.lstatSync(run);
+    if (folder.isDirectory() && folder.uid === process.geteuid()) return path.join(run, "hub.sock");
+  } catch (e) {}
+  return "/dev/null/sidetone/hub.sock";  // no hub of ours: requests fail, as with none running
 }
 
 function tell(body) {

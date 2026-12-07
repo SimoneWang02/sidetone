@@ -36,18 +36,19 @@ class TheExtension(unittest.TestCase):
         with open(os.path.join(self.tmp, "node_modules", "vscode", "index.js"), "w") as f:
             f.write(EDITOR)
 
-    def held(self, script):
+    def held(self, script, through_a_link=False):
         """The terminals named by each request the hub was left holding, in order."""
         go = """
             const http = require('http'), path = require('path'), fs = require('fs'), vscode = require('vscode');
-            const run = path.join(process.env.TMPRUN, 'run'); fs.mkdirSync(run, { recursive: true });
+            const run = fs.mkdtempSync(path.join(process.env.TMPRUN, 'run-'));
             process.env.CS_RUN = run;
+            if (process.env.LINK) { process.env.CS_RUN = run + '-link'; fs.symlinkSync(run, process.env.CS_RUN); }
             http.createServer((q, r) => { let b = ''; q.on('data', (c) => { b += c; });
               q.on('end', () => console.log(JSON.stringify(JSON.parse(b).terminals))); })  // held, never answered
               .listen(path.join(run, 'hub.sock'), () => { require('./extension.js').activate({ subscriptions: [] }); %s });
             setTimeout(() => process.exit(0), 1500);""" % script
         done = subprocess.run(["node", "-e", go], cwd=self.tmp, capture_output=True, text=True, timeout=10,
-                              env={**os.environ, "TMPRUN": self.tmp})
+                              env={**os.environ, "TMPRUN": self.tmp, "LINK": "1" if through_a_link else ""})
         return [json.loads(line) for line in done.stdout.splitlines()]
 
     def test_the_hub_holds_every_terminal_when_two_open_close_together(self):
@@ -58,6 +59,13 @@ class TheExtension(unittest.TestCase):
         held = self.held("vscode.opening(101, 200); setTimeout(() => vscode.opening(102, 500), 50);")
         self.assertTrue(held, "no request reached the hub")
         self.assertEqual(sorted(held[-1]), [101, 102], held)
+
+    def test_a_run_folder_that_is_a_link_is_not_the_hubs(self):
+        # Another user's link at /tmp/sidetone-UID (macOS follows one there, Linux does not) can
+        # point at a folder of ours that they may write in: what answers there would have keys
+        # typed into our terminals. hooks/lib.sh refuses such a run folder too.
+        self.assertTrue(self.held("vscode.opening(101, 0);"), "no request reached the hub")
+        self.assertEqual(self.held("vscode.opening(101, 0);", through_a_link=True), [])
 
 
 if __name__ == "__main__":
