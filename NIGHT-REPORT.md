@@ -338,3 +338,29 @@ miss, most important first:
 **The fallback voice still stops whole** (0c1d87a). With stand-ins for the voice and the
 player, a new line left none of the first speaker's three processes, and a stop none of the
 second's.
+
+## 10. Where I stopped, and what is left
+
+I stopped at 06:55, when the orchestrator ended the night. No item was half done. Every fix is
+committed and pushed, and the tree is clean. Usage was 50%.
+
+**For the author**, in the order I would take them:
+
+1. **Merge the nine fixes** in section 2. They need `sidetone hub restart`, after
+   `pgrep -x parec -a` shows nobody is talking.
+2. **Decide section 4.** Of the six, two are worth a listen soonest:
+   - (1) a line said twice after a tap of the talk key;
+   - (5) streaming copied voices, which would start them about a second sooner.
+3. **Read the problems left with the other sessions**, in case they did not fix them:
+   - `talk.py`, with the hub session: a prompt answered by voice can be asked again, and the
+     cancel key stops a session's work while "Clear?" is up (section 8). Both have failing
+     tests in `night-notes/where-features-meet.py`.
+   - The hooks session: the mode-events secret goes into files anyone can read (section 9).
+   - The overlay session: the VS Code extension's run folder (section 9).
+4. **The proposed text** for `TODO.md` and `features.md` (section 5), to apply at the merge.
+
+**Not done**, beyond section 6:
+- Nothing was heard: no sound could play tonight.
+- The end key's question was checked only in the code.
+- A long upload in Clone a Voice is still read whole. The stereo part is fixed; capping it
+  would change what the meter shows.
