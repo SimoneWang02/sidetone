@@ -55,7 +55,7 @@ Each has a test that failed before the change and passes after it. Commits are o
 | F7 | "A config file that cannot be read made the reminder ask for any language" | `tests/test_hooks.py` `TheReminder` |
 | F8 | "Words spoken to a working session were handed to one of its agents" | `tests/test_hooks.py` `WordsLeftForASessionsNextStep` |
 | F9 | "The cancel key stopped an agent's step and not the session that was asked to stop" (9c0c8eb) | `tests/test_hooks.py` `ASessionAskedToStop` |
-| F10 | "A line spoken without a hub could kill another program" (0c1d87a) | `tests/test_hooks.py` `WithoutAHub`: `test_a_program_that_was_given_the_old_speakers_number_is_left_alone`, and `test_a_line_still_being_said_is_stopped_for_the_next_one` to hold what the file is for |
+| F10 | "A line spoken without a hub could kill another program" (0c1d87a) | `tests/test_hooks.py` `WithoutAHub`: `test_a_program_that_was_given_the_old_speakers_number_is_left_alone`; and two that hold what the file is for, a line still being said is stopped for the next one, by `say` and through a pipe (Kokoro, Piper) |
 
 Also changed, a speed change with numbers (section 3): commit "display.sh: 3.4 ms to 2.0 ms a
 batch, by reading its input without cat".
@@ -366,6 +366,11 @@ after Esc while an agent runs).
   objects, so I left it.
 - **F10 on macOS**: the `ps -o lstart=` way was tried by hand on Linux only (same answer
   twice for a live process, nothing for a dead one). The tests take the `/proc` way.
+- **F9 and F10 re-checked as an adversary** (06:05): both tests fail on the code before the
+  fix; the hub's own stop and cancel tests pass with F9 on this branch (48) and on the merged
+  tree (75). One thing F9 makes longer: while a stop file lies there every tool step of every
+  session takes the slower way through `stop.sh` (one `jq`, about 1.5 ms), now until the
+  session's own step and not only until its agent's.
 - **F9 with several agents at once**, and with an agent the session waits for in the
   foreground: Claude Code 2.1.337 put every agent in the background, so I could not make the
   second; the first is reasoned, not run (section 4, item 11).
