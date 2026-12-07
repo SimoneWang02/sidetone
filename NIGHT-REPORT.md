@@ -227,8 +227,8 @@ program, not seen in a payload"):
 - Step 4, Small extras: "A waiting prompt said at once when its terminal is not in front"
   (section 9, item 2); "Waiting on background work as a state of its own" (section 9, item 3);
   "The `Interrupt` event for Esc, rewind and a denied prompt" (section 9, item 4).
-- Step 4: "Try `rewakeSummary` in a lab, so spoken words are not labelled Stop hook feedback;
-  and whether `ccsend` (Claude Code's own socket) can deliver them with no listener".
+- Step 4: "`rewakeSummary` beside each `listen.sh` entry, so spoken words are not labelled
+  Stop hook feedback (seen working in a lab, 2026-12-07; section 4, item 5)".
 - Step 6, before the repo is public: "`install.sh` checks the Claude Code version and says
   what is needed"; "hook paths with a space" (in the hooks inbox); "a line in `hub.log` and
   `sidetone status` when the overlay cannot start, and why" (in the hub inbox); the README's
@@ -276,8 +276,8 @@ and "52 s" become about 52 s and 115 s (section 10).
 - **The wake cap** was read in Claude Code's program (2.1.337), not seen live. The
   `Interrupt` payload and `rewakeSummary` were seen live in a throwaway haiku session (its
   transcript is in `~/.claude/projects/-tmp-st-research-lab-fndG`, nothing else of it kept).
-- **`ccsend`** and the projects marked unverified in `night-notes/similar-projects-new.md`
-  were not read on their own pages.
+- The projects marked unverified in `night-notes/similar-projects-new.md` were not read on
+  their own pages (`ccsend`'s README was).
 - **`docs/dev/facts.md`** (1054 lines) was not checked against the code, only searched for
   versions; `features.md` was checked for names and constants only, not for behaviour.
 - **`TODO.md`** was read for its open items (lines 1 to 900) and searched; the "Done" half
@@ -434,9 +434,13 @@ counts as seen tonight):
   features; speaks through a tool Claude calls, so after the reply.
 - **CVA** (dakshgarg114/claude-code-voice-agent, Mac): talk over it to stop it, permission
   popups by voice; sessions must be started inside the app.
-- **ccsend** (tcsenpai/ccsend, unverified): sends text into a running Claude Code session over
-  Claude Code's own local socket, without a hook. If it holds up, a way to deliver spoken
-  words with no listener per session and no "Stop hook feedback".
+- **ccsend** (tcsenpai/ccsend, 5 stars, 2026-11-20, README read tonight): writes one line to
+  the local socket every session runs, the cross-session inbox under Claude Code's own
+  `SendMessage`, so the text lands as another session's message at the next turn boundary.
+  Not a way in for spoken words: Claude is told such a message is a peer's and "never user
+  approval" (this very session receives its helpers' reports that way, marked as not from
+  the user), where `listen.sh` says "The user said this by voice". Unofficial and
+  undocumented besides.
 
 **What is still Sidetone's own**: speaking while the reply streams, from a line Claude writes,
 with no extra model call: nothing found does that. Several sessions in turn with your voice to
@@ -482,8 +486,9 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
    "Stop hook feedback", and words for a busy session wait for its next tool step (a test
    run of minutes holds them that long; `stop.sh` is not on `PostToolUseFailure`, so a step
    that fails passes them on to the one after, not checked whether a non-zero Bash exit
-   counts as a failure). `ccsend` claims a direct way through Claude Code's own socket;
-   not tried. `rewakeSummary` labels the words today (section 8, item 4, seen live).
+   counts as a failure). `ccsend` is not that way: it delivers as another session's message,
+   which Claude does not take as yours (section 8). `rewakeSummary` labels the words today
+   (section 8, item 4, seen live).
 8. Not worth doing now, measured: the wrong session getting your words (7 taken back of
    1541), push-to-talk speed (0.25 s), the voice's start (0.37 s), the reload of the speech
    model after 10 idle minutes (about 0.5 s more on the first press).
