@@ -4121,11 +4121,13 @@ namespace ClaudeSpeaks
             foreach (UIElement part in parts) sections.Children.Add(part);
             foreach (StackPanel box in new[] { mutedBox, quietBox, requestBox, bannerBox, historyBox })
             {
-                UIElement line = box.Children[0] is Border ? box.Children[0] : box.Children[1];
+                UIElement line = Hairline(box);
                 box.Children.Remove(line);
                 if (bottom) box.Children.Add(line); else box.Children.Insert(0, line);
             }
         }
+
+        static UIElement Hairline(StackPanel box) { return box.Children[0] is Border ? box.Children[0] : box.Children[1]; }
 
         // "name   title": the name in bold and in the session's own color, the title in white.
         internal static void Heading(TextBlock line, string name, string title, string color, string permission = "")
@@ -4182,8 +4184,8 @@ namespace ClaudeSpeaks
             metricsCard.Visibility = showMetrics && detailsStyle != "line" ? Visibility.Visible : Visibility.Collapsed;
             if (metricsCard.Visibility != Visibility.Visible) { stood.Clear(); gliding.Clear(); }  // the bars fill from nothing when it comes up again
             // The card's own background sets it apart from the rows; a hairline as well is one edge too many.
-            (historyBox.Children[0] is Border ? historyBox.Children[0] : historyBox.Children[1]).Visibility =
-                metricsCard.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            bool cardOut = metricsCard.Visibility == Visibility.Visible;
+            Hairline(historyBox).Visibility = cardOut ? Visibility.Collapsed : Visibility.Visible;
             // The same room above the card as below it (10 px), whichever of the two is the
             // panel's edge and whichever the dividing line; more when the history follows.
             historyBox.Visibility = showMetrics || historyLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -4202,6 +4204,14 @@ namespace ClaudeSpeaks
                 quietBox.Visibility = Visibility.Visible;
             }
             else quietBox.Visibility = Visibility.Collapsed;
+            // Nor does a section that stands between the rows and the card (a key's notice, the
+            // muted line, a request): only the hairline next to the rows goes.
+            bool nearest = true;
+            foreach (StackPanel box in Low ? new[] { quietBox, mutedBox, requestBox, bannerBox } : new[] { mutedBox, quietBox, requestBox, bannerBox })
+            {
+                Hairline(box).Visibility = cardOut && nearest ? Visibility.Collapsed : Visibility.Visible;
+                if (box.Visibility == Visibility.Visible) nearest = false;
+            }
             bool linesFollow = historyLines.Children.Count > 0;
             // Beside another section the card's edge stands where the hairline it hides would, so
             // that section's line has the same room on both sides (its body's 8 and 9 px).

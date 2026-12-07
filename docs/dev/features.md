@@ -2361,6 +2361,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   secret is readable where `settings.json` is: at worst a wrong tag. Not in the settings
   window: it changes Claude Code's own settings. Checked on real posts from a lab session.
 - **No line between the rows and the card** (2026-11-26). The panel's hairline above the history (`Section`) is hidden while the figures' card shows: its own background already parts it from the rows. The author: "there's a divider between the session bar and the metrics bar ... you can remove that". The "line" style, with no card, keeps it.
+  On 2026-12-07 the author, by voice, saw the line come back while a key's notice (mute, clear, end, new session) was up: "whenever there's an action such as mute, cancel, minus, plus ... I see the border ... which is normally removed or hidden". The notice stood between the rows and the card and brought its own hairline. While the card shows, the section next to the rows (notice, muted line, request) now has none either; one between two such sections stays. Pictures: `focus-banner-top.png`, `focus-banner-list.png`, `glass-blur-focus-banner.png`. Measured with the bar at the top: 12 px from the row's box to the notice's letters, 10 px from them to the card (before, the same with the line in the 12).
 - **The card's figures are the session's totals** (2026-11-20). The author found "This
   reply" and "This turn" "not very intuitive"; "Tokens" and "Running" alone would read as
   totals, "Turn tokens" and "Turn time" were offered, and the author chose to make them

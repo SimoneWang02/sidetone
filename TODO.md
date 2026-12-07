@@ -34,6 +34,10 @@ these come before anything new.
       sidetone 2" ("Show Ending Progress" under Terminal). Tests and pictures only, **not
       tried by the author yet**; needs `sidetone hub restart`.
 
+- [ ] No line under the session's row while a key's notice is up (2026-12-07, the author by
+      voice: mute, clear, end or new session brought back the border the card had removed).
+      Pictures only, **not tried by the author yet**; needs `sidetone overlay restart`.
+
 - [ ] One session muted by itself (2026-11-26, the author by voice: "I have 5 sessions right
       now and I mute 3 of them because I want to focus on 2"; see `docs/dev/features.md`).
       Ctrl+Alt+Shift+M mutes the session in focus and unmutes it; `sidetone mute [PROJECT]`
