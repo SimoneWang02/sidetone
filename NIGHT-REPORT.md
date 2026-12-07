@@ -356,7 +356,8 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
    `facts.md` 1054. `TODO.md` reads as a diary; the questions waiting on the author are
    spread through it instead of in one place.
 5. **Six seconds before a prompt is spoken**, by design, so as not to talk over someone
-   answering in the terminal (`docs/dev/features.md:1132`). The extension already knows which
+   answering in the terminal (`docs/dev/features.md:1132`). Yet 67 of the author's 87
+   prompts were answered by hotkey or voice, 17 in the terminal. The extension already knows which
    terminal is in front and whether VS Code has the keyboard; the wait could apply only when
    you are looking at that terminal (section 9, item 2).
 
@@ -475,9 +476,10 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
    Every permission prompt and question waits about 6 s today. The extension reports the
    terminal in front and when VS Code gains the keyboard (`vscode/extension.js:217`); it would
    also need to report losing it. Keep the wait only when that session's terminal is in front
-   in a focused VS Code. 89 prompts and questions were spoken in three weeks of the author's
-   `voice.log` (1 to 11 on a day that had any), so about half a minute on a busy day; far more
-   for anyone not in auto mode. Small to medium (extension and hub).
+   in a focused VS Code. Of the 87 prompts and questions in the author's `hub.log`, 47 were
+   answered by hotkey and 20 by voice, only 17 in the terminal: the wait protects one answer
+   in five and delays the rest. About half a minute on a busy day for the author (1 to 11 a
+   day), far more for anyone not in auto mode. Small to medium (extension and hub).
 3. **"Waiting on background work" as a state of its own**, not "done". The silent replies of
    Found 1 are exactly these turns, and a "done" light invites a switch that finds nothing to
    do. Small: the session file's `shell` status and open tasks are already read.
