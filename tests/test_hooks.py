@@ -359,6 +359,21 @@ class TheReminder(unittest.TestCase):
         self.assertEqual(remind(reply_language="", **listens_for_italian), remind(**listens_for_italian))
         self.assertEqual(remind(whisper_model="small", whisper_language=""), remind(whisper_model="small", whisper_language="en"))
 
+    def test_nor_does_a_value_with_a_space_in_it(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        os.mkdir(os.path.join(tmp, "sidetone"))
+
+        def remind(**config):
+            with open(os.path.join(tmp, "sidetone", "config.json"), "w") as f:
+                json.dump(config, f)
+            return subprocess.run([os.path.join(ROOT, "hooks", "voice-reminder.sh")], input="{}", capture_output=True, text=True,
+                                  timeout=10, env={**os.environ, "HOME": tmp, "XDG_CONFIG_HOME": tmp}).stdout
+
+        for titles in " ", "a b":  # neither is "auto", so both are the default for the hub
+            self.assertEqual(remind(titles=titles, reply_language="it"), remind(reply_language="it"), repr(titles))
+        listens_for_italian = dict(titles="auto", whisper_model="small", whisper_language="it")
+        self.assertEqual(remind(reply_language=" ", **listens_for_italian), remind(**listens_for_italian))
+
 
 if __name__ == "__main__":
     unittest.main()
