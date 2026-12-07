@@ -25,8 +25,7 @@ if [ $keep_vscode = 0 ] && command -v code >/dev/null 2>&1 &&
 fi
 SETTINGS=$HOME/.claude/settings.json
 [ -s "$SETTINGS" ] || { echo "no $SETTINGS, nothing to do"; exit 0; }
-backup=$SETTINGS.bak-sidetone-$(date +%Y%m%d-%H%M%S)
-cp -p "$SETTINGS" "$backup"
+backup=$(settings_backup "$SETTINGS")
 jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" '
   def ours: (.command // "") as $c
     | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));

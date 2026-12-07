@@ -130,8 +130,7 @@ fi
 # one written as "$HOME/..." (hooks/settings-snippet.json pasted by hand), as uninstall.sh does.
 mkdir -p "$(dirname "$SETTINGS")"
 [ -s "$SETTINGS" ] || echo '{}' > "$SETTINGS"
-backup=$SETTINGS.bak-sidetone-$(date +%Y%m%d-%H%M%S)
-cp -p "$SETTINGS" "$backup"
+backup=$(settings_backup "$SETTINGS")
 # A shell runs each command: a path with a space or a sign of the shell's in it is written quoted,
 # or it would be read as several words.
 jq --arg root "$ROOT" '($root | if test("^[A-Za-z0-9_@%+:,./-]+$") then . else @sh end) as $path

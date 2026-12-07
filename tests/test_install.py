@@ -226,6 +226,22 @@ class Installing(unittest.TestCase):
         with open(kept) as f:
             self.assertEqual(json.load(f), mine)
 
+    def test_two_backups_in_the_same_second_are_both_kept(self):
+        # install.sh --mode-events makes two within a moment. Named by the second alone, the
+        # later one took the place of the earlier, and the settings as they were were gone.
+        self.stand_in("date", "#!/bin/sh\necho 20260101-000000\n")
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            json.dump({"model": "opus"}, f)
+        done = self.run_it("install.sh", "--hooks-only", "--mode-events")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        kept = []
+        for name in sorted(os.listdir(os.path.dirname(self.settings))):
+            if ".bak-sidetone-" in name:
+                with open(os.path.join(os.path.dirname(self.settings), name)) as f:
+                    kept.append(sorted(json.load(f)))
+        self.assertEqual(kept, [["model"], ["hooks", "model"]])
+
     def test_with_only_our_hooks_nothing_of_them_is_left(self):
         self.assertEqual(self.run_it("install.sh", "--hooks-only").returncode, 0)
         with open(os.path.join(ROOT, "hooks", "settings-snippet.json")) as f:
