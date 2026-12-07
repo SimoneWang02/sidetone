@@ -39,7 +39,9 @@ Ranked by how much it would hurt a user.
    **Fixed** (0035cde): English's own small words (the, to, now) now count against a script.
    One made-up line goes the other way: "提示写的是 "Do you want to allow this?"" (a Chinese
    lead-in to a quoted English question) is now read in English. None of the real lines
-   changes.
+   changes. A limit left: a longer quoted word still wins. "The word नमस्ते means hello." is
+   guessed Hindi, because each of its 6 letters and vowel signs counts as a character. It was
+   Hindi before tonight too, and no such line is in `voice.log`.
 3. **Push-to-talk: two recordings close together could mix up their language.**
    `hub/stt.py:250` (`transcribe`). A second hold can end while the first is still being
    written down (`talk_start` does not wait for `_transcribing`). The language heard lives on
