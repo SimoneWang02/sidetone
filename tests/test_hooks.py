@@ -197,6 +197,52 @@ class WithoutAHub(unittest.TestCase):
         time.sleep(0.3)  # its work is done in the background
         self.assertTrue(os.path.exists(other))
 
+    def line(self, text):
+        return self.hook("display.sh", {"hook_event_name": "MessageDisplay", "session_id": "s1", "delta": f"<speak>{text}</speak>"})
+
+    def test_a_program_that_was_given_the_old_speakers_number_is_left_alone(self):
+        # The file with the speaker's process number outlives the speaker, and a restart of the
+        # machine: by the next line spoken without a hub the number can be another program's,
+        # and that program was killed, with its whole process group.
+        os.makedirs(self.state)
+        for kept in ("{pid}\n", "{pid}\n1\n"):  # as it was written before, and as now: started at another time
+            other = subprocess.Popen(["sleep", "30"], start_new_session=True)
+            self.addCleanup(other.kill)
+            with open(os.path.join(self.state, ".tts.pid"), "w") as f:
+                f.write(kept.format(pid=other.pid))
+            self.line("All done.")
+            self.heard()
+            time.sleep(0.2)
+            self.assertIsNone(other.poll(), kept)
+
+    def test_a_line_still_being_said_is_stopped_for_the_next_one(self):
+        pids = os.path.join(self.tmp, "pids")
+        with open(os.path.join(self.tmp, "bin", "say"), "w") as f:  # one that takes its time
+            f.write(f'#!/bin/sh\ncat >> "{self.said}"\necho $$ >> "{pids}"\nexec sleep 30\n')
+
+        def speakers():
+            with open(pids) as f:
+                return [int(pid) for pid in f.read().split()]
+
+        def runs(pid):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return False
+            with open(f"/proc/{pid}/stat") as f:
+                return f.read().rsplit(")", 1)[1].split()[0] != "Z"  # ended, and nobody has asked after it yet
+
+        self.addCleanup(lambda: [runs(pid) and os.kill(pid, 15) for pid in speakers()])
+        self.line("One.")
+        self.heard()
+        self.line("Two.")
+        for _ in range(60):
+            if len(speakers()) == 2 and not runs(speakers()[0]):
+                break
+            time.sleep(0.05)
+        first, second = speakers()
+        self.assertEqual((runs(first), runs(second)), (False, True))
+
 
 class TheCommand(unittest.TestCase):
     """bin/sidetone with a stand-in hub that writes down what it is sent and answers {}."""
