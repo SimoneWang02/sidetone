@@ -93,7 +93,13 @@ class Talk:
         finally:
             self._push_to_mute(False)
         # A line cut by the key is said again, unless you held the key to answer that very session.
-        self.speech.resume(answering=said_to.id if said_to else "")
+        answering = said_to.id if said_to else ""
+        if answering and any(u.session == answering and u.kind == "needs_you" for u in self.speech.waiting()):
+            # Its prompt's line came while you were answering it. Said now, it would start
+            # before the hub knows your words, and be cut by the yes, no or more they are.
+            threading.Thread(target=self._resume_once_answered, args=(answering,), daemon=True).start()
+        else:
+            self.speech.resume(answering=answering)
         if tap and confirming:
             self._send(confirming)
         elif tap:
@@ -111,6 +117,21 @@ class Talk:
             threading.Thread(target=self._transcribe, args=(pcm, said_to.id if said_to else None, heard),
                              daemon=True).start()
         self.publish()
+
+    def _resume_once_answered(self, sid: str) -> None:
+        """Bring the voice back once the words said to `sid` are understood and dealt with (they
+        drop its line if they answer it), or after `ANSWER_WAIT`: a speech model that loads
+        first must not keep every session silent."""
+        end = time.monotonic() + base.ANSWER_WAIT
+        while time.monotonic() < end:
+            with self.lock:
+                pending = self._pending
+                if self._talking or not (self._transcribing or (pending and pending.session == sid and not pending.confirm)):
+                    break
+            time.sleep(0.02)
+        with self.lock:
+            if not self._talking:  # held again meanwhile: the end of that hold brings it back
+                self.speech.resume(answering=sid)
 
     def _keep_recording(self, pcm: bytes, text: str, language: str, session: str | None) -> None:
         """Saves a recording and what it was heard as (`keep_recordings`), for a voice model later."""

@@ -1386,6 +1386,51 @@ class PushToTalk(HubCase):
         """What the overlay was told about push-to-talk: (step, session, words) in order."""
         return [(m.get("state"), m.get("name", ""), m.get("text", "")) for m in self.overlay.of("talk")]
 
+    def test_a_prompts_line_that_waited_while_you_answered_it_is_not_said(self):
+        """Claude Code's notice of a prompt can come while you hold the talk key to answer that
+        prompt. Its line waited, and started the moment the key came up, before the hub knew
+        what you had said: a voice began "Permission needed" and was cut by your own answer
+        (the voice session, 2026-12-07; this silent voice says a line whole at once)."""
+        for words, decision in (("Yes.", "allow"), ("Use the staging database instead.", "deny")):
+            with self.subTest(words=words):
+                hub = self.make()
+                hub.transcriber.text, hub.transcriber.seconds = words, 0.2
+                req = hub.request_permission(ask(sid="a", cwd="/w/a"))
+                hub.listen("a")
+                hub.talk_target = "a"
+                self.assertTrue(hub.talk_start())
+                hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+                hub.talk_end()
+                self.assertTrue(wait_for(req.done.is_set))
+                self.assertEqual(req.decision, decision)
+                self.assertNotIn("Permission needed: Run tests", self.spoken())
+                self.assertEqual(self.spoken().count("Allowed."), int(decision == "allow"))
+
+    def test_a_prompts_line_is_said_when_your_words_were_no_answer_or_take_too_long(self):
+        hub = self.make()
+        hub.transcriber.text, hub.transcriber.seconds = "", 0.2  # nothing heard: the prompt is still open
+        req = hub.request_permission(ask(sid="a", cwd="/w/a"))
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+        hub.talk_end()
+        self.assertEqual(self.spoken(), ["Permission needed: Run tests"])
+        self.assertFalse(req.done.is_set())
+        self.assertFalse(hub._transcribing, "it was said only once the words were known to be none")
+        hub = self.make()  # a speech model that takes long (its first load): the voice is not held for it
+        self.addCleanup(setattr, base, "ANSWER_WAIT", base.ANSWER_WAIT)
+        base.ANSWER_WAIT = 0.05
+        hub.transcriber.text, hub.transcriber.seconds = "Yes.", 0.5
+        hub.request_permission(ask(sid="a", cwd="/w/a"))
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: self.engine.spoken))
+        self.assertTrue(hub._transcribing)
+        self.assertEqual(self.engine.spoken[0][0], "Permission needed: Run tests")
+        self.assertTrue(wait_for(lambda: not hub._transcribing))
+
     def test_hold_to_talk_reaches_the_session_that_spoke_last(self):
         hub = self.make()
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is done.")))

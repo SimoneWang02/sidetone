@@ -22,6 +22,7 @@ from state import COLORS, VOICE_POOL, speech_from_message
 NEEDS_INPUT = ("permission_prompt", "elicitation_dialog")  # Notification types worth interrupting for
 OWN_DIALOG = ("AskUserQuestion", "ExitPlanMode")  # tools whose prompt is a question, not a yes/no
 MIN_SHOWN = 0.7  # a request must be on screen this long before a hotkey can answer it
+ANSWER_WAIT = 3.0  # seconds the voice is held, at most, for words said to a session that asks to be understood
 TAP = 0.35  # a talk-key press shorter than this picks the next session instead of recording
 CONFIRM_WINDOW = 20.0  # seconds a follow-up waits for its confirming tap before it is dropped
 PROMPTING_MODES = ("", "default", "plan")  # permission modes in which Claude asks before acting
