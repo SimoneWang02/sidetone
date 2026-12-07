@@ -123,6 +123,13 @@ Nothing: this branch changes no code.
    recommendation: decide now whether the first version waits for it; if yes, merge main into
    it before any more features land.
 
+5. **Label spoken words in the terminal**: one line, `"rewakeSummary": "Your words, by
+   voice"` (or another text) beside each `listen.sh` entry in `hooks/settings-snippet.json`,
+   in place of "Stop hook feedback" (seen live tonight). The field is internal to Claude Code
+   and may change or vanish; a version that does not know it ignores it, as far as I can
+   tell (not tried). My recommendation: take it, with the README's limit rewritten, since it
+   costs one line and fails harmlessly. It changes what you see, so it is yours to choose.
+
 ## 5. Proposed text for TODO.md / features.md
 
 Corrections first (each checked against the code by me or by the read-only audit in
@@ -171,15 +178,16 @@ confirmed by hand), then new items.
 **`docs/dev/facts.md`, new** ("measured 2026-12-07, Claude Code 2.1.337, read in its
 program, not seen in a payload"):
 
-> - `Interrupt` hook event (2.1.335): the common fields plus `source` (`user` | `system`),
->   `reason` (`stop` | `rewind` | `permission_denied` | `other`), and `via` (`terminal` |
->   `client`) for a stop. Not sent for a shutdown or a turn sent to the background.
+> - `Interrupt` hook event (2.1.335), seen live: Escape on a streaming reply sends the common
+>   fields plus `"source": "user", "reason": "stop", "via": "terminal"`, and no `Stop`. Read
+>   in the program: `reason` can also be `rewind`, `permission_denied`, `other`; `source`
+>   `system`; `via` `client`. Not sent for a shutdown or a turn sent to the background.
 > - `asyncRewake` cap (2.1.333): `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, default 8, summed over
 >   hooks; a wake from a hook that ran 2 s or more resets that hook's count, one that ran
 >   60 s or more always wakes, and any tool call clears the counts. Over the cap the output
 >   waits for the next turn ("started no turn: hook wake limit reached").
 > - `rewakeSummary`, `rewakeMessage` (internal): a hook's own settings, the line shown in the
->   terminal in place of "Stop hook feedback" and the prefix Claude sees. Printed as JSON by
+>   terminal in place of "Stop hook feedback" (seen live) and the prefix Claude sees (read). Printed as JSON by
 >   the hook they count only for plugins from an official marketplace.
 > - Session files: `name`, `nameSource` (`auto`, `user`, `derived`), `nameSince`,
 >   `statusUpdatedAt`.
@@ -250,10 +258,9 @@ and "52 s" become about 52 s and 115 s (section 10).
   both scripts in a throwaway home.
 - **What an older Claude Code does with `MessageDisplay` in settings**: inferred from the
   2.1.332 changelog line about another event; no old version was run.
-- **The `Interrupt` payload, the wake cap and `rewakeSummary`** were read in Claude Code's
-  program (2.1.337), not seen in a live session. A lab session (haiku in tmux, silent hub)
-  would confirm each in minutes; not done, to leave the shared usage to the sessions that fix
-  code.
+- **The wake cap** was read in Claude Code's program (2.1.337), not seen live. The
+  `Interrupt` payload and `rewakeSummary` were seen live in a throwaway haiku session (its
+  transcript is in `~/.claude/projects/-tmp-st-research-lab-fndG`, nothing else of it kept).
 - **`ccsend`** and the projects marked unverified in `night-notes/similar-projects-new.md`
   were not read on their own pages.
 - **`docs/dev/facts.md`** (1054 lines) was not checked against the code, only searched for
@@ -359,10 +366,11 @@ by me in the installed 2.1.337 itself, not only in the changelog.
 **Claude Code, what matters to the hooks**, most important first:
 
 1. **New `Interrupt` hook event** (2.1.335: "fires when a turn is interrupted and says whether
-   a person, another session or the system stopped it"). Not in the hooks reference yet. Read
-   in the program: the payload is the common fields plus `source` (`user` or `system`),
-   `reason` (`stop`, `rewind`, `permission_denied`, `other`) and, for a stop, `via`
-   (`terminal` or `client`). Today the hub learns of an Esc from `PostToolUse` with
+   a person, another session or the system stopped it"). Not in the hooks reference yet.
+   **Seen live tonight** (`night-notes/lab-interrupt-rewake.md`): Escape on a streaming reply
+   sent `{"hook_event_name": "Interrupt", "source": "user", "reason": "stop", "via":
+   "terminal"}` with the common fields, and no `Stop`. Read in the program, the other values:
+   `reason` `rewind`, `permission_denied`, `other`; `source` `system`; `via` `client`. Today the hub learns of an Esc from `PostToolUse` with
    `is_interrupt`, or from the session file a few seconds later (`hub/hub.py:584`, quiet over
    3 s). Caution: Claude Code versions that do not know an event named in settings show a
    dialog at start, so using it means a minimum version.
@@ -373,11 +381,13 @@ by me in the installed 2.1.337 itself, not only in the changelog.
    follow-ups each answered with no tool call. No risk in practice.
 3. **Auto-compact near 400K on 1M models** (2.1.334) and the status line's
    `used_percentage` now counted against that window (2.1.336). Hence Found 2.
-4. **`rewakeSummary`**, read in the program (marked internal, not documented): a hook setting
-   that replaces "Stop hook feedback", the label your spoken words get in the terminal (a
-   limit the README lists). As a fixed text in `settings.json` it could say "Your words, by
-   voice"; as JSON printed by the hook it is honoured only for plugins from official
-   marketplaces. Internal, so it may change; worth one try in a lab.
+4. **`rewakeSummary`** (marked internal in the program, not documented): a hook setting that
+   replaces "Stop hook feedback", the label your spoken words get in the terminal (a limit
+   the README lists). **Seen live tonight**: with `"rewakeSummary": "Your words, by voice"`
+   beside `"asyncRewake": true`, the terminal showed "● Your words, by voice" where it would
+   say "Stop hook feedback". Fixed text only: printed as JSON by the hook it counts only for
+   plugins from an official marketplace, so the words themselves cannot be shown this way.
+   Internal, so it may change; one line in `hooks/settings-snippet.json` (section 4, item 5).
 5. **Session files** now carry `name`, `nameSource` (`auto`, `user`, `derived`), `nameSince`
    and `statusUpdatedAt`; `facts.md` does not record them. The hub already reads `name`.
 6. Fixes that touch Sidetone's paths: a session that stopped answering prompts with no error
@@ -450,9 +460,10 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 6. **One path for spoken words into a session** (research first): today each session keeps a
    bash listener on the hub and is woken by `asyncRewake`, the words show in the terminal as
    "Stop hook feedback", and words for a busy session wait for its next tool step (a test
-   run of minutes holds them that long). `ccsend` claims a direct way through Claude Code's
-   own socket; `rewakeSummary` would at least label the words (section 8, item 4). A lab
-   session would settle both in an hour.
+   run of minutes holds them that long; `stop.sh` is not on `PostToolUseFailure`, so a step
+   that fails passes them on to the one after, not checked whether a non-zero Bash exit
+   counts as a failure). `ccsend` claims a direct way through Claude Code's own socket;
+   not tried. `rewakeSummary` labels the words today (section 8, item 4, seen live).
 7. Not worth doing now, measured: the wrong session getting your words (7 taken back of
    1541), push-to-talk speed (0.25 s), the voice's start (0.37 s), the reload of the speech
    model after 10 idle minutes (about 0.5 s more on the first press).
