@@ -3,7 +3,9 @@
 Run from a tree with both branches merged: save the block as `tests/probe_both.py`, then
 `python -I -m unittest discover -s tests -p probe_both.py -k Both.test_`.
 On the merged tree a to d pass. `test_e` (Esc while an agent runs) and `test_f` (the cancel key
-while an agent asks) fail: they are findings 1 and 3 of the cross-review. Written before F9;
+while an agent asks) fail: they are findings 1 and 3 of the cross-review. Since then the hub
+session has fixed finding 1 (cb91fdd: it reads the Esc from the session's record); `test_e` writes
+no record, so it still fails here, and the hub's own test holds that case. Written before F9;
 none of them presses the cancel key with an agent at a step.
 
 ```python

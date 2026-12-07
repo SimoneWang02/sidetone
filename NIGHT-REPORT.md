@@ -18,7 +18,7 @@ without a hub could kill an unrelated program: fixed (F10). The hub session revi
 branch in turn and found five cases next to my fixes; all five are fixed (F11 to F15).
 
 Status of this file: first part complete at 01:55 (the shared usage was at 79%). Second part
-from 05:19, after the reset; current as of 06:16.
+from 05:19, after the reset; current as of 06:20.
 
 ## 1. Found
 
@@ -219,6 +219,13 @@ What that run also showed:
   running. Claude Code's file still said `busy` at 05:29:57. Words sent then: "queued". The
   session had them at 05:30:44, after the agent had finished. The agent's record did not
   have them (F8 holds).
+
+**A last end-to-end run on this branch alone** (06:18, this branch's hooks and the hub as on
+main, every fix in but nothing of the hub session's): a spoken line; the cancel key with the
+session in a 20 s step of its own and an agent beside it (the agent ended at its next step,
+the session's step was refused 17.4 s after the key, `date` was not run, "I did not run date,
+since you cancelled the turn"); words sent to the idle session answered 2 s later; a clean
+exit with no session and no listener left.
 
 **F10, the fallback voice's path** (no hub, a silent stand-in for the voice, before and after
 in turn, 120 runs each, three rounds): `display.sh` with a tag 33.9, 34.0, 34.7 ms before and
@@ -460,3 +467,10 @@ What I found, all written to `inbox/hub.md` with lines and how to reproduce:
 Read and found sound: the six-hours fix (a killed session's file does not count; a cleared
 session's stand-in is still dropped), and the overlay lock (nothing it calls can call back
 into it; the speech queue calls the hub outside its own lock).
+
+**Since then (06:00 to 06:20)** the hub session has answered on its branch: it reads the Esc
+from the session's own record (finding 1 fixed there, cb91fdd, 9df8eb1) and holds with a
+test that an agent's notice does not call a stop off (d5a32eb), which F9 leans on. I merged
+the two branches again at their newest commits (hooks bd34c61, hub 9d6e3f2): **all 631
+tests pass**, and the four probes of the table pass. The hub session reviewed my branch the
+same way; its five cases are F11 to F15.
