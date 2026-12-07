@@ -224,7 +224,10 @@ class GuessingALineWithNoMark(HubCase):
                "AI review done: two bugs, plus a slow test.",  # ai, plus: French words too
                "Fixed the y axis, con list is in the doc.",
                "The OS shows um, an em dash.",
-               'Done: "sent" is now said in the language you spoke, so Chinese gets 已发送 in a Chinese voice.')
+               'Done: "sent" is now said in the language you spoke, so Chinese gets 已发送 in a Chinese voice.',
+               # short ones: as many characters as words or more, but English's own small words
+               "Renamed the label to 设置.", "The button now says 发送.", "Added 你好 to the greetings.",
+               "Fixed: the Chinese voice now says 已发送 and 已取消.")
 
     def test_an_english_line_stays_english(self):
         for spoken in ([], ["en"], ["en", "it", "zh"]):
@@ -234,7 +237,8 @@ class GuessingALineWithNoMark(HubCase):
     def test_a_chinese_line_with_english_words_is_chinese(self):
         self.assertEqual(language.guess("好的，我把 Control Alt M 改成了说话键。", ["en", "zh"]), "zh")
         self.assertEqual(language.guess("已发送", ["en", "zh"]), "zh")
-        for line in ("修好 overlay settings bug。", "用 git push origin night/voice 推送了。", "已修复 overlay 的 settings bug"):
+        for line in ("修好 overlay settings bug。", "用 git push origin night/voice 推送了。", "已修复 overlay 的 settings bug",
+                     '我把按钮的文字改成了 "Send it now"。', "测试都过了，all green。"):
             self.assertEqual(language.guess(line, ["en", "it", "zh"]), "zh", line)
 
     def test_an_english_only_user_hears_the_line_and_not_a_notice(self):

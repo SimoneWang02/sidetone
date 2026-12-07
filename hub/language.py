@@ -11,8 +11,9 @@ everyday words and accents: a two-sentence line has a dozen of them. Words two l
 with English ("come", "no", "a", "in", "per", "plus") or with its shorthand ("CI", "AI", "OS")
 are left out, so an English line that names an Italian word or two stays English. A script
 counts only when it has at least half as many characters as the line has words in Latin letters
-(a character is about a syllable): an English line that quotes 已发送 stays English, a Chinese
-line full of code words ("修好 overlay settings bug。") stays Chinese.
+(a character is about a syllable), and more than twice as many as English's own small words
+(code words are never among them): "Renamed the label to 设置." stays English, a Chinese line
+full of code words ("修好 overlay settings bug。") stays Chinese.
 """
 from __future__ import annotations
 
@@ -52,10 +53,11 @@ def guess(text: str, spoken: list | tuple = ()) -> str:
     named there, only those are guessed among the Latin-letter ones, which keeps Italian
     apart from Spanish. With none named (English only, or "auto"), all four are."""
     text = str(text or "")
-    latin = len(_LATIN.findall(text))
+    latin = _LATIN.findall(text)
+    small = sum(w.lower() in EN for w in latin)
     for script, code in ((_KANA, "ja"), (_HAN, "zh"), (_DEVANAGARI, "hi")):
         found = len(script.findall(text))
-        if found >= 2 and 2 * found >= latin:
+        if found >= 2 and 2 * found >= len(latin) and found > 2 * small:
             return code
     words = [w.lower() for w in _WORD.findall(text)]
     if not words:
