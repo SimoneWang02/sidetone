@@ -87,6 +87,16 @@ The overlay fixes need `sidetone overlay restart`; the extension fix needs
    Reached by: Reset in Speech, Reset in Talking, back to Speech and Reset there, then a
    second click within 4 s. Fails safe (one click more), and rare.
 
+10. **VS Code extension: a run folder that is a link, or another user's, was taken for the
+    hub's.** Fixed (section 2). Found by the voice session's read of the hooks. On a Mac
+    (no `XDG_RUNTIME_DIR`, and macOS follows a link in /tmp) another user can put a link at
+    `/tmp/sidetone-UID` pointing at a folder of yours that they may write in, such as
+    ~/Public/Drop Box. A program of theirs answering there was taken for the hub, and could
+    have the extension type Escape, /clear, /exit, Shift+Tab or Enter into your terminals;
+    an Enter answers a permission prompt. Not reachable on this Linux, which does not follow
+    another user's link in /tmp. `vscode/extension.js:43` (`socket()`) took the folder unchecked;
+    the hooks refuse one since `f104e27` on `night/hooks`.
+
 Checked and found sound (no change needed):
 
 - The settings window's values (brief item 5): numbers are sliders clamped to their range
@@ -165,6 +175,16 @@ Checked and found sound (no change needed):
   restore click does. The click on "Keys" hit "Terminal" (a section added since); it is now
   counted from the list of sections. Run with `--only=settings`: "answers to clicks: yes",
   and `settings-clicked-keys.png` shows Keys.
+- `37d2ba2` VS Code extension: `socket()` uses the run folder only if it is a real folder
+  that you own (`lstat`, as `hooks/lib.sh` does), else no hub, which is retried every 5 s as
+  before. Test: `tests/test_vscode_extension.py`
+  `test_a_run_folder_that_is_a_link_is_not_the_hubs` (without the fix the stand-in hub
+  behind the link gets the terminal list: `[[101]] != []`); the ten hub tests that drive the
+  extension pass, and the live run folder (a folder, owned by you) passes the check. The
+  folder's owner half cannot be tested without a second user. At the merge with
+  `mac-overlay`: its `runDir()` needs the same check.
+  Reaches the installed extension only after `sidetone vscode install`; its version is still
+  0.9.0, as after `9fbaadf`.
 
 ## 3. Measured
 
