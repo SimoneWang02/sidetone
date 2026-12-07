@@ -396,6 +396,8 @@ class Chosen(SettingsCase):
         self.assertIn("one of", hub.set_setting("label", "loudly"))
         self.assertIn("no setting", hub.set_setting("idle_exit", 5))  # a real setting, but not one the window offers
         self.assertIn("number", hub.set_setting("speed", "fast"))
+        for odd in ("inf", "-1e999", "nan"):  # float() takes them; the hub must still refuse them
+            self.assertIn("number", hub.set_setting("speed", odd))
         self.assertIn("key", hub.set_setting("overlay.hotkeys.talk", "Ctrl+Alt"))  # the keys held, and no key
         self.assertIn("key", hub.set_setting("overlay.hotkeys.talk", "A+B"))
         self.assertEqual((hub.cfg.label, hub.cfg.speed, hub.cfg.overlay["hotkeys"]["talk"]), ("never", 1.1, "Ctrl+Alt+Space"))

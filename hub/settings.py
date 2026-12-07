@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import os
 import re
 import subprocess
@@ -1337,6 +1338,8 @@ def _fit(item: dict, value):
     if kind == "number":
         try:
             value = float(value)
+            if not math.isfinite(value):  # float() takes "nan" and "inf"
+                raise ValueError
         except (TypeError, ValueError):
             raise ValueError(f"{item['key']} is a number from {item['min']} to {item['max']}") from None
         step = item["step"]
