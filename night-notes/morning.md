@@ -1,9 +1,9 @@
 # The morning merge, 2026-12-07
 
-From the six night reports at 06:30, and what changed on the branches by 07:20.
+From the six night reports at 06:30, and what changed on the branches by 07:30.
 Each branch has its own report, `NIGHT-REPORT.md`, for the details.
 
-**The point.** 42 bugs are fixed, each with a test that fails without its fix. No code
+**The point.** 44 bugs are fixed, each with a test that fails without its fix. No code
 file is changed by two branches, so the code merges cleanly in any order. Merge hub and hooks
 together: each fixes half of the same bug. Afterwards restart the hub and the overlay, and
 reinstall the VS Code extension. None of the fixes has been tried by you by hand.
@@ -12,8 +12,8 @@ reinstall the VS Code extension. None of the fixes has been tried by you by hand
 
 | Branch | What it brings | After merging | Before merging |
 |---|---|---|---|
-| hooks | 18 fixes (8 of them found by the hub and voice sessions' reviews), `display.sh` 40% faster (3.4 to 2.0 ms a batch), a new `tests/test_hooks.py`. Worst: the cancel key said "Stopped" while the session ran on (with an agent at work). | Nothing: the hooks run from the checkout and are live at once. | Merge with hub, never alone. |
-| hub | 9 fixes (the ninth, 46f7d36, not yet in its report: a prompt's line no longer starts and is cut while you answer it by voice). Worst: your spoken words could go to a session's background agent instead of the session. | `sidetone hub restart`. | Not on GitHub (auto mode refused the push). It is a local branch of the same repository, so it merges without a push; pushing main afterwards may be refused the same way, so push by hand. |
+| hooks | 19 fixes (9 of them found by the hub and voice sessions' reviews), `display.sh` 40% faster (3.4 to 2.0 ms a batch), a new `tests/test_hooks.py`. Worst: the cancel key said "Stopped" while the session ran on (with an agent at work). | Nothing: the hooks run from the checkout and are live at once. | Merge with hub, never alone. |
+| hub | 10 fixes. One changes what a key does: with "Clear X?" or "End X?" up, the cancel key now only takes the question back (b82ac3f, on the orchestrator's word; try it). Worst: your spoken words could go to a session's background agent instead of the session. | `sidetone hub restart`. | Not on GitHub (auto mode refused the push). It is a local branch of the same repository, so it merges without a push; pushing main afterwards may be refused the same way, so push by hand. |
 | voice | 9 fixes, and 6 tests of push-to-talk where it meets the other keys. Worst: a long recording could take gigabytes, and English lines could be read in another language's voice. | `sidetone hub restart` (the voice is hub code). | Nothing. |
 | overlay | 6 fixes (the sixth: the VS Code extension now refuses a run folder that is a link or not yours), a test that compiles `Overlay.cs`, 2 mends of test tools. Worst: with the display asleep, one working session used a whole core. | `sidetone overlay restart`; `sidetone vscode install` and reload the VS Code window. | Nothing. |
 | design | No code: 15 proposals, pictures in `~/personal/sidetone-night/design-pictures/`, a private page drawing the first eight. | Nothing. | Nothing. |
@@ -57,8 +57,9 @@ owner's recommendation is in one sentence after each.
    the woken session only answers, nothing says "Stopped", so the hub says it when the agent
    ends; with several agents, one may run on.
 6. **The cancel key in two more places** (hub and voice agree). While "Clear X?" or "End X?"
-   is up, it stops the session's work and leaves the question armed; it should only take
-   the question away. While a session asks, it does not stop the turn; leave it so,
+   is up, it stopped the session's work and left the question armed. Built at 07:15 on the
+   orchestrator's word: it now only takes the question back. One commit (b82ac3f) if you
+   want it otherwise. While a session asks, it does not stop the turn; leave it so,
    the deny key is there.
 7. **The end key's question is only a sound** (design). "It has background work. Press
    again to end it" only plays the "queued" sound, which elsewhere means your
@@ -131,10 +132,6 @@ owner's recommendation is in one sentence after each.
 Left as they are, by their owners' advice: `display.sh` speaking with the system voice when
 the hub is slow, not dead (hooks); `uninstall.sh` rewriting the file's spacing (hooks);
 words for an agent in front of the session wait for the agent (hooks, agreed with hub).
-Found and still open: answering a prompt by voice with "more details" says the prompt's
-line in full afterwards, about a prompt that is gone (voice, sent to the hub; 46f7d36 mends
-only the line being cut). The four probes are in the voice branch's
-`night-notes/where-features-meet.py`.
 For your information: the live hub restarted at 00:27:22; the hooks session found none of
 its own commands that could have done it.
 
@@ -248,26 +245,33 @@ Most important first. The tests cannot prove these.
    the session should answer, not the agent.
 2. Press the cancel key while a session's agent works: the session should stop too, and
    "Stopped" should come when it has.
-3. Let one agent ask a permission while another agent of the same session keeps working:
+3. Press the clear key on a session, then the cancel key while "Clear X?" is up: the
+   question should go and the session's work go on (a key that changed tonight).
+4. Let one agent ask a permission while another agent of the same session keeps working:
    the session should stay at "needs you" until you answer.
-4. Answer a permission prompt by voice just as it appears: its line should not start and
+5. Answer a permission prompt by voice just as it appears: its line should not start and
    then be cut by your yes or no.
-5. Speak to a session while it runs an agent in front of it: the words should reach the
+6. Speak to a session while it runs an agent in front of it: the words should reach the
    session when the agent returns, not the agent.
-6. With the display on, run the overlay's fps script: about 200 steps a second, the motion
+7. With the display on, run the overlay's fps script: about 200 steps a second, the motion
    unchanged.
-7. In the settings window, press Reset twice within 4 seconds, then Remove: each should act
+8. In the settings window, press Reset twice within 4 seconds, then Remove: each should act
    on the second press, as before.
-8. Open two terminals quickly in VS Code: the overlay should know both at once.
-9. Talk twice quickly, once in each language: each should be written in its own language.
-10. Listen to a short English line that quotes a Chinese word, and a Chinese line full of
+9. Open two terminals quickly in VS Code: the overlay should know both at once.
+10. Talk twice quickly, once in each language: each should be written in its own language.
+11. Listen to a short English line that quotes a Chinese word, and a Chinese line full of
     code words: each should keep its own voice.
-11. Press Esc in a turn while a background agent works, then speak to the session: the
+12. Press Esc in a turn while a background agent works, then speak to the session: the
     words should go at once.
-12. Record a long take of over a minute, mixing languages: memory should stay low.
 
 ## 5. The merge rehearsal
 
 Section 11 of the research report: at 05:20 the six branches merged onto main with the
 report as the only conflict; three full runs failed only two tests, which failed on main too
-and are now mended (overlay, b4a47e1). REHEARSAL_FINAL
+and are now mended (overlay, b4a47e1).
+
+**Again at 07:19, on the newest commits** (hooks ebf855d, hub 8f78e45, voice 6b3f0d3,
+overlay d9952f9, design 3304aa6, research 6d2115f; `night-notes/merge/final.txt`): all six
+merged onto main with no conflict once each report was set aside. Two full runs of the
+merged code, isolated as the night's rules say: **658 tests, all pass, both times** (123.8
+and 122.7 s). A commit pushed to any branch after 07:19 is not in this.

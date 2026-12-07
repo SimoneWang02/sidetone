@@ -3,7 +3,7 @@
 Branch `night/research`. No code changed: this session reads, runs and reports. Bugs found in
 other sessions' files are also in their inboxes.
 
-Status: done at 01:50 (started 00:15); merge rehearsal added 05:20 to 05:50 (section 11).
+Status: done at 01:50 (started 00:15); merge rehearsal added 05:20 to 05:50 and again at 07:19 (section 11); the morning merge sheet in `night-notes/morning.md`.
 Sections 1 to 6 are the ones the rules ask for; 7 to 10 are what the brief asks for
 (evaluation, outward, what to build next, test health); 11 is the morning's merge rehearsal.
 
@@ -660,6 +660,11 @@ copy uses the same socket name in `/dev/shm`.
   the real hook scripts against a real hub, but not Claude Code itself), the overlay's look
   (its source compiles in the suite; no pictures taken), and the hub branch's own report text
   against its code. The scratch worktree is removed; the merge exists nowhere now.
+- **Again at 07:19, on the newest commits** (hooks ebf855d, hub 8f78e45, voice 6b3f0d3,
+  overlay d9952f9, design 3304aa6, research 6d2115f): no conflict once each report is set
+  aside; two full runs, 658 tests, all pass (123.8 and 122.7 s). The two `test_settings`
+  failures are gone (overlay b4a47e1), and the hooks test that collided is mended (hooks
+  609a73a). The morning merge sheet is `night-notes/morning.md`.
 - **This section's own push**: the push hook failed one test the first time (`FAILED
   (failures=1)`) and passed the whole suite on the second try a few minutes later. Which test
   failed is lost: I kept only the last three lines of the hook's output, and the hook deletes
