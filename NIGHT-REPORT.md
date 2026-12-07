@@ -66,7 +66,14 @@ Ranked by how much it would hurt a user.
    For the author: say it on that page, and perhaps a setting that keeps only the last N days
    or leaves the words out.
 7. **Dead code**: `SessionTable.active_count` and `ACTIVE_WINDOW` (`hub/state.py:35`, `:404`)
-   are called by nothing, not even tests; left by the change in item 3.
+   are called by nothing, not even tests; left by the change in item 3. The rest is clean:
+   every one of the 166 settings (`Config`, `overlay.DEFAULTS`, `terminal.DEFAULTS`) is read
+   outside the settings window; every other function in `hub/` is called (three only by tests
+   or tools: `sndfile.write_ogg` by `tests/record_samples.py`, `stt.gpu_libraries` by
+   `install.sh`, `SpeechQueue.wait_idle` by tests); every endpoint the hooks and `sidetone`
+   call is served. The two `shortcut:` comments still hold: `hub/base.py:30` (the mode key
+   guesses the next permission mode; still no hook reports a switch, only the opt-in
+   telemetry) and `hub/hub.py:438` (a record per subagent kept for the session's life).
 8. **Documentation that the code no longer matches** (details in section 5):
    - `CLAUDE.md`, Deps: "An NVIDIA RTX 5070 ... nothing in the project uses it yet". Push-to-talk
      and the voice run on it (`hub/gpu.py`, `whisper_device`, `voice_device`; `hub.log`: "the
