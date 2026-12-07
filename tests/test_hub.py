@@ -3,6 +3,7 @@
 Run: ~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests   (any Python 3.10+ works)
 """
 import array
+import datetime
 import json
 import os
 import subprocess
@@ -561,6 +562,33 @@ class OverlayFeed(HubCase):
         hub.on_event(ev("Stop", transcript_path=os.path.join(self.tmp, "gone.jsonl"), last_assistant_message=tag("Done.")))
         self.assertEqual(row()["context"], 62.0, "a record that cannot be read leaves the last figure")
 
+    def test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one(self):
+        """Whatever changes something sends the overlay the sessions as they are, each from a
+        thread of its own. Two at once worked the rows out one after the other and sent them
+        in either order; when the older ones went last they stayed, since the next look found
+        nothing new to send: a light left on "working" for a session that was done."""
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit"))
+        held, go, send = threading.Event(), threading.Event(), hub.overlay.send
+
+        def slow(msg):  # the first rows on their way are held up while a newer event comes
+            if msg.get("type") == "state" and not held.is_set():
+                held.set()
+                go.wait(5)
+            send(msg)
+        hub.overlay.send = slow
+        first = threading.Thread(target=hub.on_event, args=(ev("PreToolUse", tool_name="Read", tool_input={"file_path": "/work/alpha/a.py"}),))
+        second = threading.Thread(target=hub.on_event, args=(ev("Stop", last_assistant_message="no tag here"),))
+        first.start()
+        self.assertTrue(held.wait(5))
+        second.start()
+        second.join(0.3)
+        go.set()
+        first.join(5)
+        second.join(5)
+        hub.publish()  # the look that comes each second
+        self.assertEqual(self.overlay.of("state")[-1]["sessions"][0]["state"], "done")
+
     def test_other_programs_are_lowered_while_a_line_is_spoken_and_given_back_after_it(self):
         hub = self.make()
         hub.on_display(ev("MessageDisplay", delta=tag("All done.") + "\n"))
@@ -1028,6 +1056,24 @@ class Permissions(HubCase):
         self.assertIsNone(req.decision)
         self.assertEqual(self.session()["state"], "working")
 
+    def test_another_step_does_not_hide_a_prompt_that_is_still_open(self):
+        """Tools called together report each on its own, and so do a session's agents: a step of
+        another one came in while the prompt was open, and the session showed as working with
+        its request still on screen."""
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit"))
+        req = hub.request_permission(ask())
+        asking = ("needs_you", "wants to: Run tests")
+        # Its own call, reported after its prompt; a tool called beside it; a step of an agent.
+        for step in (ev("PreToolUse", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"}),
+                     ev("PostToolUse", tool_name="Read", tool_input={"file_path": "/work/alpha/a.py"}),
+                     ev("PreToolUse", tool_name="Grep", tool_input={"pattern": "x"}, agent_id="a1", agent_type="Explore")):
+            hub.on_event(step)
+            self.assertEqual((self.session()["state"], self.session()["note"]), asking, step["hook_event_name"])
+        self.assertFalse(req.done.is_set())
+        self.assertTrue(hub.decide("allow"))
+        self.assertEqual(self.session()["state"], "working")
+
     def test_questions_are_not_offered_to_the_hotkeys(self):
         hub = self.make()
         self.assertIsNone(hub.request_permission(ev("PermissionRequest", tool_name="AskUserQuestion", tool_input={})))
@@ -1339,6 +1385,51 @@ class PushToTalk(HubCase):
     def talks(self):
         """What the overlay was told about push-to-talk: (step, session, words) in order."""
         return [(m.get("state"), m.get("name", ""), m.get("text", "")) for m in self.overlay.of("talk")]
+
+    def test_a_prompts_line_that_waited_while_you_answered_it_is_not_said(self):
+        """Claude Code's notice of a prompt can come while you hold the talk key to answer that
+        prompt. Its line waited, and started the moment the key came up, before the hub knew
+        what you had said: a voice began "Permission needed" and was cut by your own answer
+        (the voice session, 2026-12-07; this silent voice says a line whole at once)."""
+        for words, decision in (("Yes.", "allow"), ("Use the staging database instead.", "deny")):
+            with self.subTest(words=words):
+                hub = self.make()
+                hub.transcriber.text, hub.transcriber.seconds = words, 0.2
+                req = hub.request_permission(ask(sid="a", cwd="/w/a"))
+                hub.listen("a")
+                hub.talk_target = "a"
+                self.assertTrue(hub.talk_start())
+                hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+                hub.talk_end()
+                self.assertTrue(wait_for(req.done.is_set))
+                self.assertEqual(req.decision, decision)
+                self.assertNotIn("Permission needed: Run tests", self.spoken())
+                self.assertEqual(self.spoken().count("Allowed."), int(decision == "allow"))
+
+    def test_a_prompts_line_is_said_when_your_words_were_no_answer_or_take_too_long(self):
+        hub = self.make()
+        hub.transcriber.text, hub.transcriber.seconds = "", 0.2  # nothing heard: the prompt is still open
+        req = hub.request_permission(ask(sid="a", cwd="/w/a"))
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+        hub.talk_end()
+        self.assertEqual(self.spoken(), ["Permission needed: Run tests"])
+        self.assertFalse(req.done.is_set())
+        self.assertFalse(hub._transcribing, "it was said only once the words were known to be none")
+        hub = self.make()  # a speech model that takes long (its first load): the voice is not held for it
+        self.addCleanup(setattr, base, "ANSWER_WAIT", base.ANSWER_WAIT)
+        base.ANSWER_WAIT = 0.05
+        hub.transcriber.text, hub.transcriber.seconds = "Yes.", 0.5
+        hub.request_permission(ask(sid="a", cwd="/w/a"))
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: self.engine.spoken))
+        self.assertTrue(hub._transcribing)
+        self.assertEqual(self.engine.spoken[0][0], "Permission needed: Run tests")
+        self.assertTrue(wait_for(lambda: not hub._transcribing))
 
     def test_hold_to_talk_reaches_the_session_that_spoke_last(self):
         hub = self.make()
@@ -2248,6 +2339,29 @@ class PushToTalk(HubCase):
         hub.cancel()
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "stop", "a")))
 
+    def test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off(self):
+        """With only its agent at work, the session's next step of its own comes in the turn
+        the agent's notice starts. hooks/stop.sh stops the agent and keeps the file for that
+        step, so the notice must not call the stop off (measured by the hooks session in a
+        lab, 2026-12-07: the session ran on with its plan when it did not get the file)."""
+        hub = self.make()
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", **agent))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it.")))
+        self.spoken()
+        hub.on_event(ev("PreToolUse", sid="a", cwd="/w/a", tool_name="Bash", tool_input={"command": "npm test"}, **agent))
+        hub.talk_target = "a"
+        hub.cancel()
+        flag = os.path.join(self.tmp, "stop", "a")
+        self.assertTrue(os.path.exists(flag))
+        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", **agent))  # its step was refused: the agent ends
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(flag), "the session's own next step is the one to stop")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="never mind, do this instead"))
+        self.assertFalse(os.path.exists(flag), "a prompt of yours starts a turn that must run")
+
     def test_the_cancel_key_can_be_kept_from_stopping_sessions(self):
         hub = self.make(cancel_stops="sent")
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
@@ -2939,14 +3053,153 @@ class ClaudeCodesOwnRecords(HubCase):
         self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
         self.assertTrue(req.done.is_set())
 
+    def test_esc_with_a_command_left_running_shows_idle_too(self):
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit"))
+        self.record("s1", "shell")  # at its prompt, a command of its own still running: not "idle"
+        self.quiet_for(10)
+        hub.reconcile()
+        self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
+
+    def test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record(self):
+        """Claude Code's file says "busy" for as long as an agent of the session runs, also
+        after Esc in the session's own turn, and no hook reports the key. Words for it then
+        waited for a step it would not make, until the agent had ended (54 s in a lab session,
+        2026-12-07). Its record ends with the interrupt."""
+        hub = self.make(talk_feedback="none")
+        hub.cfg.projects_dir = os.path.join(self.tmp, "projects")
+        os.makedirs(os.path.join(hub.cfg.projects_dir, "-work-alpha"))
+
+        def writes(kind, text):
+            with open(os.path.join(hub.cfg.projects_dir, "-work-alpha", "s1.jsonl"), "a") as f:
+                at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+                f.write(json.dumps({"type": kind, "timestamp": at, "message": {"content": [{"type": "text", "text": text}]}}) + "\n")
+
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        step = ev("PreToolUse", tool_name="Bash", tool_input={"command": "sleep 20", "description": "Sleep"}, **agent)
+        hub.on_event(ev("UserPromptSubmit", prompt="start an agent, then write a story"))
+        hub.on_event(ev("SubagentStart", **agent))
+        listener = hub.listen("s1", "/work/alpha")
+        hub.on_event(step)
+        self.record("s1", "busy")
+        writes("assistant", "The lighthouse keeper's story:")
+        hub.follow_up("three", "s1", delay=0)
+        self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))  # it writes on: for its next step
+        hub.reconcile()
+        self.assertEqual(self.session()["state"], "working")
+        self.assertFalse(listener.wake.is_set())
+        writes("user", "[Request interrupted by user]")
+        hub.reconcile()
+        self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
+        self.assertTrue(listener.wake.is_set())
+        self.assertEqual(hub.collect(listener), "three")
+        hub.on_event(step)  # the agent works on: shown as before, and the session is at its prompt
+        self.assertEqual(self.session()["state"], "working")
+        listener = hub.listen("s1", "/work/alpha")
+        hub.follow_up("four", "s1", delay=0)
+        self.assertTrue(wait_for(listener.wake.is_set))
+        time.sleep(0.01)
+        hub.on_event(ev("UserPromptSubmit", prompt="go on"))  # a new turn: the interrupt before it is not its own
+        hub.reconcile()
+        self.assertEqual(self.session()["state"], "working")
+        req = hub.request_permission(ask(**agent))  # the agent asks, then Esc in the turn: its prompt is still open
+        writes("user", "[Request interrupted by user for tool use]")
+        hub.reconcile()
+        self.assertEqual(self.session()["state"], "needs_you")
+        self.assertFalse(req.done.is_set())
+        hub.abandon(req, "answered in the terminal")
+        hub.on_event(ev("UserPromptSubmit", prompt="and again"))
+        hub.on_event(step)
+        hub.talk_target, hub._sent = "s1", None  # no words of the last seconds for the key to take back
+        hub.cancel()  # the cancel key, then Esc (the editor types it): the agent's next step must still meet the stop
+        self.assertTrue(os.path.exists(hub._stop_file("s1")))
+        writes("user", "[Request interrupted by user]")
+        hub.reconcile()
+        self.assertTrue(os.path.exists(hub._stop_file("s1")), "hooks/stop.sh stops the agent with it")
+
+    def test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once(self):
+        """What an agent in the background does is reported under its session's id, and the
+        session's row shows it, also after its own turn has ended. Words said to it then
+        waited for a turn that was not running, left where the agent's next step took them:
+        the agent got them, not the session (a lab session, 2026-12-07)."""
+        hub = self.make(talk_feedback="none")
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        step = ev("PreToolUse", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"}, **agent)
+        hub.on_event(ev("UserPromptSubmit", prompt="look into it"))
+        hub.on_event(ev("SubagentStart", **agent))
+        hub.on_event(step)
+        hub.follow_up("in its own turn", "s1", delay=0)
+        self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))  # as before: for its next step
+        hub.on_event(ev("Stop", last_assistant_message=tag("An agent is looking."),
+                        background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
+        listener = hub.listen("s1", "/work/alpha")
+        self.assertEqual(hub.collect(listener), "in its own turn")
+        listener = hub.listen("s1", "/work/alpha")
+        hub.on_event(step)
+        self.record("s1", "busy")  # what Claude Code's own file says while an agent of the session runs
+        self.quiet_for(10)
+        hub.reconcile()
+        self.assertEqual((self.session()["state"], self.session()["activity"]), ("working", "Run tests"))  # shown as before
+        hub.follow_up("and check the tests", "s1", delay=0)
+        self.assertTrue(wait_for(listener.wake.is_set))  # at its prompt: it has them at once
+        self.assertFalse(os.path.exists(hub._steer_file("s1")))
+        self.assertEqual(hub.collect(listener), "and check the tests")
+        hub.on_event(ev("UserPromptSubmit", prompt="<task-notification>the agent is done</task-notification>"))
+        listener = hub.listen("s1", "/work/alpha")
+        hub.on_event(step)  # another agent's, in a turn of its own: words wait again
+        hub.follow_up("and this", "s1", delay=0)
+        self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))
+        self.assertFalse(listener.wake.is_set())
+
+    def test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn(self):
+        """As above, when the agent's first sign after the turn's end is its request for a
+        permission (its own step reported after it, as steps are), and when its request was
+        already open as the turn ended."""
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        step = ev("PreToolUse", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"}, **agent)
+        for asks_first in (False, True):
+            with self.subTest(asks_before_the_turn_ends=asks_first):
+                hub = self.make(talk_feedback="none")
+                hub.on_event(ev("UserPromptSubmit", prompt="look into it"))
+                hub.on_event(ev("SubagentStart", **agent))
+                if asks_first:
+                    req = hub.request_permission(ask(**agent))
+                hub.on_event(ev("Stop", last_assistant_message=tag("An agent is looking.")))
+                if not asks_first:
+                    req = hub.request_permission(ask(**agent))
+                hub.on_event(step)
+                self.assertEqual(self.session()["state"], "needs_you")
+                listener = hub.listen("s1", "/work/alpha")
+                hub.follow_up("while it asks", "s1", delay=0)
+                self.assertTrue(wait_for(listener.wake.is_set), "the session is at its prompt")
+                self.assertEqual(hub.collect(listener), "while it asks")
+                listener = hub.listen("s1", "/work/alpha")
+                hub.abandon(req, "answered in the terminal")
+                self.assertEqual(self.session()["state"], "working")
+                hub.follow_up("and once it is allowed", "s1", delay=0)
+                self.assertTrue(wait_for(listener.wake.is_set))
+                self.assertFalse(os.path.exists(hub._steer_file("s1")))
+        hub = self.make(talk_feedback="none")  # only the notice of a request the hub had let go comes after the turn
+        hub.on_event(ev("UserPromptSubmit", prompt="look into it"))
+        hub.on_event(ev("Stop", last_assistant_message=tag("An agent is looking.")))
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        hub.on_event(step)  # allowed in the terminal: the agent goes on
+        listener = hub.listen("s1", "/work/alpha")
+        hub.follow_up("after its notice", "s1", delay=0)
+        self.assertTrue(wait_for(listener.wake.is_set))
+
     def a_session_that_runs(self, *commands):
         """A stand-in for a session's process: for each line it is sent, it starts the next of
         `commands` the way Claude Code starts a Bash tool's command, in a shell of its own."""
-        code = ("import subprocess, sys\n"
+        code = ("import subprocess, sys, time\n"
                 "for command in sys.argv[1:]:\n"
                 "    sys.stdin.readline()\n"
-                "    subprocess.Popen(['/bin/sh', '-c', 'true /home/x/.claude/shell-snapshots/snap.sh"
+                "    shell = subprocess.Popen(['/bin/sh', '-c', 'true /home/x/.claude/shell-snapshots/snap.sh"
                 " && : eval ' + repr(command) + ' ; sleep 30; true'])\n"  # named, not run
+                # Linux shows a new process's command line as empty until it is loaded: 401 of 2000
+                # read at once here, and the hub looks once in these tests, not every second.
+                "    while 'snap.sh' not in open(f'/proc/{shell.pid}/cmdline').read():\n"
+                "        time.sleep(0.001)\n"
                 "    print('started', flush=True)\n"
                 "sys.stdin.readline()\n")
         proc = subprocess.Popen([sys.executable, "-c", code, *commands], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -3543,6 +3796,23 @@ class ThroughTheHooks(HubCase):
         hub.reconcile()
         self.assertEqual(hub.collect(listener), "use tabs and four of them")
         self.assertEqual(self.hook("stop.sh", ev("PostToolUse")).stdout, "")  # taken back for the listener
+
+    def test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder(self):
+        hub, sid = self.hub, "../outside"
+        hub.on_event(ev("UserPromptSubmit", sid=sid, prompt="go"))
+        with hub.lock:
+            hub._deliver(hub.sessions.by_id[sid], "use tabs")  # not left for its next step: the hooks refuse such an id
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside")))  # as its stop file and its words to show
+        listener = hub.listen(sid)
+        hub.on_event(ev("Stop", sid=sid))
+        hub.reconcile()
+        self.assertEqual(hub.collect(listener), "use tabs")  # at the end of its reply instead
+        os.makedirs(os.path.join(self.tmp, ".state"))
+        marker = os.path.join(self.tmp, "outside.spoken")  # beside .state, not in it: not display.sh's
+        with open(marker, "w") as f:
+            f.write("Done.")
+        self.assertFalse(hub._spoken_without_hub(sid, "Done."))
+        self.assertTrue(os.path.exists(marker))
 
     def test_stop_hook_ends_the_turn_of_the_session_that_was_asked_to_stop(self):
         hub = self.hub

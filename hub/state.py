@@ -33,7 +33,7 @@ SOFT = 8  # the first so many of the list are the soft ones, handed out before t
 TOO_CLOSE = 40.0
 
 ACTIVE_WINDOW = 15 * 60  # a session counts as active this long after its last event
-FORGET_AFTER = 6 * 3600  # sessions killed without a SessionEnd are dropped after this
+FORGET_AFTER = 6 * 3600  # sessions killed without a SessionEnd, where Claude Code's files cannot tell, are dropped after this
 KEPT_FOR = 15 * 60  # after a hub restart, a session that has not reported yet keeps its name, color and voice this long
 HEIR_WITHIN = 30.0  # seconds a cleared session's place waits for the session Claude Code starts after it
 
@@ -224,6 +224,9 @@ class Session:
     # The turn began with words of yours, typed or spoken: how it ends is an answer to you. Not
     # one that a background agent's end woke.
     yours: bool = False
+    # It shows as working or asking for one of its agents, after its own turn has ended: it is
+    # at its prompt, and words for it need not wait (see `Talk._in_turn`).
+    resting: bool = False
     # It has hit the usage limit and that was said or shown: not news until a turn of its own
     # has ended well (see `Hub._limit_known`).
     limited: bool = False
@@ -280,8 +283,10 @@ class Sessions:
         """Return the session, creating it on first sight (the hub may start after the session).
         `after_clear`: it is the one Claude Code started for a cleared conversation."""
         now = time.monotonic()
+        # Not one Claude Code has a file for: it is open, however long it has been quiet, and
+        # the hub's `reconcile` forgets it when that file goes.
         for old in [k for k, s in self.by_id.items()
-                    if now - s.updated > (HEIR_WITHIN if s.standin else FORGET_AFTER)]:
+                    if not s.seen_file and now - s.updated > (HEIR_WITHIN if s.standin else FORGET_AFTER)]:
             del self.by_id[old]
         if self.kept and now - self.kept_at > KEPT_FOR:
             self.kept.clear()

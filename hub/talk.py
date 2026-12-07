@@ -93,7 +93,13 @@ class Talk:
         finally:
             self._push_to_mute(False)
         # A line cut by the key is said again, unless you held the key to answer that very session.
-        self.speech.resume(answering=said_to.id if said_to else "")
+        answering = said_to.id if said_to else ""
+        if answering and any(u.session == answering and u.kind == "needs_you" for u in self.speech.waiting()):
+            # Its prompt's line came while you were answering it. Said now, it would start
+            # before the hub knows your words, and be cut by the yes, no or more they are.
+            threading.Thread(target=self._resume_once_answered, args=(answering,), daemon=True).start()
+        else:
+            self.speech.resume(answering=answering)
         if tap and confirming:
             self._send(confirming)
         elif tap:
@@ -111,6 +117,21 @@ class Talk:
             threading.Thread(target=self._transcribe, args=(pcm, said_to.id if said_to else None, heard),
                              daemon=True).start()
         self.publish()
+
+    def _resume_once_answered(self, sid: str) -> None:
+        """Bring the voice back once the words said to `sid` are understood and dealt with (they
+        drop its line if they answer it), or after `ANSWER_WAIT`: a speech model that loads
+        first must not keep every session silent."""
+        end = time.monotonic() + base.ANSWER_WAIT
+        while time.monotonic() < end:
+            with self.lock:
+                pending = self._pending
+                if self._talking or not (self._transcribing or (pending and pending.session == sid and not pending.confirm)):
+                    break
+            time.sleep(0.02)
+        with self.lock:
+            if not self._talking:  # held again meanwhile: the end of that hold brings it back
+                self.speech.resume(answering=sid)
 
     def _keep_recording(self, pcm: bytes, text: str, language: str, session: str | None) -> None:
         """Saves a recording and what it was heard as (`keep_recordings`), for a voice model later."""
@@ -145,7 +166,8 @@ class Talk:
         except Exception as e:  # a broken model must not take the hub down
             log(self.cfg, "hub.log", f"transcription failed: {e}")
             text = ""
-        heard = getattr(self.transcriber, "heard", "") if text else ""
+        # Read now: the transcriber is shared, and the next recording's words replace these.
+        heard, marked = (getattr(self.transcriber, "heard", ""), getattr(self.transcriber, "marked", "")) if text else ("", "")
         running = getattr(self.transcriber, "running", "")
         if running and running != getattr(self, "_running_said", ""):  # once each time it changes
             self._running_said = running
@@ -178,7 +200,7 @@ class Talk:
                 self._signal("failed")
                 log(self.cfg, "hub.log", f"follow-up [{session[:8]}] not sent: the session is gone")
             else:
-                self.follow_up(text, session, lang=heard, marked=getattr(self.transcriber, "marked", ""))
+                self.follow_up(text, session, lang=heard, marked=marked)
         finally:
             if job is None or self._heard is job:
                 self._transcribing, self._heard = False, None
@@ -923,6 +945,13 @@ class Talk:
             _end(aside.proc)
         return True
 
+    def _in_turn(self, s) -> bool:
+        """Whether a turn of the session's own runs, so that words for it wait. Not while it
+        only shows a step of an agent in the background (`Session.resting`): it takes words at
+        its prompt then (measured: woken 0.15 s after them), and left for its next step they
+        went to the agent, whose step it was."""
+        return s.state in BUSY and not s.resting
+
     def _deliver(self, s, text: str) -> bool:
         """Hand words to a session. True: its listener has them now. False: they wait in the
         hub. Call with the lock held."""
@@ -930,7 +959,7 @@ class Talk:
         self._keep_followups()
         # A session has a listener all the time (see listen.sh), also in the middle of
         # a reply; then the words wait and it gets them right after (see reconcile).
-        listener = self.listeners.get(s.id) if s.state not in BUSY else None
+        listener = self.listeners.get(s.id) if not self._in_turn(s) else None
         if listener:
             listener.wake.set()
         else:
@@ -957,7 +986,7 @@ class Talk:
         still take them back. Call with the lock held."""
         self._sync_steer(sid)
         texts = [t for t in self.followups.get(sid, []) if t != TAKE_BACK]
-        if not texts or self.cfg.followup_when != "step":
+        if not texts or self.cfg.followup_when != "step" or not SAFE_ID.match(sid):
             return
         path = self._steer_file(sid)
         try:
@@ -1302,9 +1331,10 @@ class Talk:
 
     def cancel(self) -> None:
         """The cancel key: stop recording, or take back a follow-up (one still being worked
-        out, one on screen, or one sent in the last few seconds), or cut the line being spoken,
-        or, with none of those, end the turn of the session in focus."""
-        stopped = dropped = False
+        out, one on screen, or one sent in the last few seconds), or say no to the question of
+        the clear or end key, or cut the line being spoken, or, with none of those, end the turn
+        of the session in focus."""
+        stopped = dropped = unasked = False
         with self.lock:
             talking, self._talking = self._talking, None
             about = self.sessions.by_id.get(self._pending.session) if self._pending else self._target()
@@ -1316,6 +1346,11 @@ class Talk:
             if talking or had_pending or hearing:
                 self._talk("failed", about, "Cancelled", seconds=1.5)
                 self._signal("failed")
+            elif self._asked():  # "Clear X?" or "End X?" is on screen: the key takes it back
+                log(self.cfg, "hub.log", f"{'clear' if self._clear_armed else 'end'} [{self._asked()[:8]}] not done: the cancel key took the question back")
+                unasked, self._clear_armed, self._end_armed = True, None, None
+                if self.overlay:
+                    self.overlay.send({"type": "banner"})
             elif self._asides:  # a side question is being answered: that is what the key takes back
                 asked = self._asides.get(about.id if about else "") or list(self._asides.values())[-1]
                 dropped = self._drop_aside(asked)
@@ -1334,9 +1369,19 @@ class Talk:
             self._mic.stop()
             self._push_to_mute(False)
             self.speech.resume()
-        elif not (had_pending or took_back or hearing or stopped or dropped):
+        elif not (had_pending or took_back or hearing or stopped or dropped or unasked):
             self.speech.skip()
         self.publish()
+
+    def _asked(self) -> str:
+        """The session the clear or end key has asked about and still waits for its second
+        press on ("Clear X?", "End X?"); "" with no such question up. Not Claude Code's own
+        question before it exits ("X has background work"): that one stays open in its
+        terminal whatever the hub takes back. Call with the lock held."""
+        now, clear, end = time.monotonic(), self._clear_armed, self._end_armed
+        if clear and now - clear[1] < CLEAR_TWICE:
+            return clear[0]
+        return end[0] if end and not self._end_anyway and now - end[1] < END_TWICE else ""
 
     def listen(self, sid: str, cwd: str = "", after_clear: bool = False) -> Listener:
         """A session's hook starts waiting for follow-ups; it replaces that session's older one."""
@@ -1354,7 +1399,7 @@ class Talk:
             self._release(sid)
             listener = self.listeners[sid] = Listener(sid)
             s = self.sessions.by_id.get(sid)
-            if self.followups.get(sid) and not (s and s.state in BUSY):
+            if self.followups.get(sid) and not (s and self._in_turn(s)):
                 listener.wake.set()
             return listener
 

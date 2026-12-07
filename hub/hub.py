@@ -55,6 +55,7 @@ class Hub(Permissions, Talk):
     def __init__(self, cfg: Config, engine):
         self.cfg = cfg
         self.lock = threading.Lock()
+        self._feeding = threading.Lock()  # held while the overlay is sent the sessions (see publish); taken before `lock`, never inside it
         self.sessions = Sessions(cfg.voice_pool, cfg.voices, os.path.join(cfg.state, "voices.json"), colors=cfg.colors)
         self.last_event = time.monotonic()
         self.overlay = None  # anything with send(dict); set by main() or the tests
@@ -330,12 +331,15 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "turn moved on")
             if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
                 s.asking = ""  # its dialog was answered, or the turn ended without it
+            # An agent in the background reports its steps under the session's id, also after the
+            # session's own turn has ended: its row shows them, and the session is at its prompt.
+            resting = bool(ev.get("agent_id")) and (s.state not in BUSY or s.resting)
 
             if event == "UserPromptSubmit":
                 self._not_ending(sid)  # it goes on: the end key's /exit did not end it
                 prompt = str(ev.get("prompt") or "")
                 self._title_from(s, prompt=prompt)
-                s.state, s.activity, s.note = "working", "Thinking", ""
+                s.state, s.activity, s.note, s.resting = "working", "Thinking", "", False
                 s.turn_started, s.spoken = time.monotonic(), None
                 if s.tasks and all(s.tasks.values()):
                     s.tasks.clear()
@@ -354,13 +358,17 @@ class Hub(Permissions, Talk):
                         self._focus_on(s)
                         log(self.cfg, "hub.log", f"focus on {s.name}: a prompt was typed to it")
             elif event == "PreToolUse":
-                s.state, s.activity = "working", describe(ev.get("tool_name", ""), ev.get("tool_input") or {})
+                s.state, s.activity, s.resting = "working", describe(ev.get("tool_name", ""), ev.get("tool_input") or {}), resting
             elif event in ("PostToolUse", "PostToolUseFailure"):
                 if ev.get("is_interrupt"):  # you pressed Esc; no Stop event will follow
                     s.state, s.activity, s.note, s.turn_started, s.yours = "idle", "", "interrupted", None, False
                 else:
-                    s.state, s.activity = "working", "Thinking"
-            elif event == "TaskCreated":
+                    s.state, s.activity, s.resting = "working", "Thinking", resting
+            if event in ("PreToolUse", "PostToolUse", "PostToolUseFailure") and s.state == "working" and any(r.session == sid for r in self.requests):
+                # Tools called together, and agents, report each on its own: this was a step of
+                # another one, or the asking call's own start come late. Its prompt is still open.
+                s.state = "needs_you"
+            if event == "TaskCreated":
                 s.tasks.setdefault(ev.get("task_id", ""), False)
             elif event == "TaskCompleted":
                 s.tasks[ev.get("task_id", "")] = True
@@ -376,6 +384,7 @@ class Hub(Permissions, Talk):
                         else:
                             self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
                     else:
+                        s.resting = s.resting or s.state not in BUSY  # outside a turn of its own it is an agent's prompt
                         s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
                         self._say(s, s.asking or "I need your input", "needs_you", "notify")
                         s.asking = ""
@@ -396,7 +405,7 @@ class Hub(Permissions, Talk):
                 s.yours = s.limited = self._limit_said = False  # requests go through: the limit is over, or was never the account's
                 asking = [r for r in self.requests if r.session == sid and r.agent]
                 if asking:  # a subagent in the background still waits for an answer
-                    s.state, s.note = "needs_you", f"wants to: {asking[0].summary}"
+                    s.state, s.note, s.resting = "needs_you", f"wants to: {asking[0].summary}", True
             elif event == "StopFailure":
                 s.state, s.activity, s.turn_started = "failed", "", None
                 error = str(ev.get("error") or "unknown").replace("_", " ")
@@ -581,8 +590,8 @@ class Hub(Permissions, Talk):
                         s.named = info["name"]
                         if not s.given:  # its own words for what it is doing say more than that name
                             s.title = short_title(info["name"])
-                    if (info["status"] in claude_sessions.AT_PROMPT and s.state in ("working", "needs_you") and quiet > 3
-                            and time.time() - info["status_at"] > 2
+                    at_prompt = info["status"] in claude_sessions.AT_PROMPT and quiet > 3 and time.time() - info["status_at"] > 2
+                    if (s.state in ("working", "needs_you") and (at_prompt or self._interrupted_beside_an_agent(s, info))
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks
                         self._settle(s.id, "interrupted")
                         s.state, s.activity, s.note, s.turn_started = "idle", "", "interrupted", None
@@ -646,13 +655,24 @@ class Hub(Permissions, Talk):
             # no hook runs, so the listener it has had since its last prompt is woken here.
             for sid, waiting in self.followups.items():
                 s, listener = self.sessions.by_id.get(sid), self.listeners.get(sid)
-                if waiting and s and listener and not listener.wake.is_set() and s.state not in BUSY:
+                if waiting and s and listener and not listener.wake.is_set() and not self._in_turn(s):
                     listener.wake.set()
                     log(self.cfg, "hub.log", f"follow-up [{sid[:8]}] sent, now that the session has stopped")
             if self._clear_after:
                 changed = self._clear_when_done() or changed
         if changed:
             self.publish()
+
+    def _interrupted_beside_an_agent(self, s, info: dict) -> bool:
+        """Esc in a session's own turn while an agent of it works in the background: Claude
+        Code's file goes on saying "busy" until the agent has ended, so only the session's
+        record tells. Read only for a session in a turn that has such an agent. Not for one
+        asked to stop: its stop file has to stay for the agent's next step (hooks/stop.sh)."""
+        if (info["status"] != "busy" or s.resting or not s.turn_started or s.id in self._stopping
+                or all(a.done for a in s.agents.values())):
+            return False
+        began = time.time() - (time.monotonic() - s.turn_started)
+        return usage.interrupted(usage.transcript(self.cfg.projects_dir, s.id)) > began
 
     def on_display(self, ev: dict) -> dict | None:
         """MessageDisplay: speak a speak-tag line as soon as it streams in; return the rewrite.
@@ -1007,6 +1027,13 @@ class Hub(Permissions, Talk):
         self.terminals.show(marks)
         if not self.overlay:
             return
+        # One thread at a time, from working the rows out to sending them: two at once sent them
+        # in either order, and older rows sent last stayed, the next look finding nothing new.
+        with self._feeding:
+            self._feed_overlay()
+
+    def _feed_overlay(self) -> None:
+        """The second half of `publish`: the rows, the history and the live keys, sent if they changed."""
         current = self.speech.current
         speaking = current.session if current else None
         to_say = {id(u.entry) for u in self.speech.waiting() if u.entry is not None}  # asked for before our own lock is taken
@@ -1047,7 +1074,7 @@ class Hub(Permissions, Talk):
                            + (["allow"] if asking.get("multiSelect") else []) if asking
                            else ["allow", "deny"] if self.requests else [])
                           + (["cancel"] if self._talking or self._transcribing or self._pending or current or self._unsendable()
-                             or self._asides or self._stoppable() else [])
+                             or self._asides or self._asked() or self._stoppable() else [])
                           + (["focus_next", "focus_prev"] if len(self.sessions.by_id) > 1 else [])
                           # One session of several; with one alone the mute key says the same. Kept
                           # while any is muted, so that the last one left can be given its voice back.
@@ -1242,6 +1269,8 @@ class Hub(Permissions, Talk):
         """True if display.sh spoke this line itself while the hub was down (it leaves a marker)."""
         marker = os.path.join(self.cfg.state, ".state", f"{sid}.spoken")
         try:
+            if not SAFE_ID.match(sid):
+                return False
             with open(marker) as f:
                 said = f.read()
             os.unlink(marker)

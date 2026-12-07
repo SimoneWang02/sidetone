@@ -12,7 +12,7 @@ import overlay as overlay_mod
 import settings as settings_mod
 import stt
 from state import permission_summary
-from base import OWN_DIALOG, Request, _answerable, _dialog_line, _plan_summary, _plan_title, _read_out, _same_call, log
+from base import BUSY, OWN_DIALOG, Request, _answerable, _dialog_line, _plan_summary, _plan_title, _read_out, _same_call, log
 
 
 class Permissions:
@@ -29,6 +29,8 @@ class Permissions:
         with self.lock:
             self.last_event = time.monotonic()
             s = self.sessions.touch(sid, ev.get("cwd", ""))
+            if ev.get("agent_id") and s.state not in BUSY:
+                s.resting = True  # an agent's, after the session's own turn has ended
             tool_input = ev.get("tool_input") or {}
             questions = _answerable(tool_input) if tool == "AskUserQuestion" else []
             if questions:  # the number keys can answer these
