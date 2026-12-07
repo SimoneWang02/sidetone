@@ -6,8 +6,8 @@ other sessions' files are also in their inboxes.
 Status: in progress (started 00:15). Sections 1 to 6 are the ones the rules ask for; 7 to 9 are
 what the brief asks for (evaluation, outward, what to build next).
 
-**The point, first.** The core works: 98.8% of replies carry their spoken line, and 97% of
-lines are said while the reply still streams. The weakest spots are where nothing is said at
+**The point, first.** The core works: 99.2% of prompted turns are spoken, and 97% of lines
+are said while the reply still streams. The weakest spots are where nothing is said at
 all (a turn that ends without a line: one in six of the turns that wake by themselves), the
 six-second wait before a permission prompt is spoken, and a project that has grown wide
 (pixel-art characters, voice cloning, a settings window the size of the hub) faster than the
@@ -19,14 +19,16 @@ Ranked by how much it would hurt a user.
 
 1. **A turn that ends without a speak line is silent.** `hub/hub.py:390`: on `Stop` with no
    line the hub only flashes "done" on the overlay. Measured over the author's last 14 days of
-   transcripts (read-only; `night-notes/compliance.py`, `night-notes/woken.py`): of 818 real
-   replies to a prompt that got the reminder, 808 carry the line (98.8%). Of 84 turns that
-   woke without a prompt (another session's message, a background task ending), which get no
-   reminder at all, 70 carry it: one in six ends in silence. The misses look alike: "The
-   commit is in, and the push is running the full test suite. I'll wait for it to finish."
-   Claude does not count a reply that waits on background work as its final message. For an
-   eyes-free user this is the worst failure: the session stopped and nothing tells you. Not
-   a code bug; see section 4, item 1.
+   transcripts, each turn cut at Claude Code's own record of its `Stop` and counted as spoken
+   when its line streamed at any point (read-only; `night-notes/speak-line-count.md`): of 899
+   turns that began with a reminded prompt, 892 were spoken (99.2%) and 7 silent. Of 51 turns
+   that woke by themselves (a background task ending, another session's message, a spoken
+   follow-up), which get no reminder, 42 were spoken and 9 silent: about one in six. The
+   misses look alike: "v0.2 is written. Two test sessions are running now ...", "The commit
+   is in, and the push is running the full test suite. I'll wait for it to finish." Claude
+   does not count a reply that waits on background work as its final message. For an
+   eyes-free user this is the worst failure: the session stopped and nothing tells you. Not a
+   code bug; see section 4, item 1.
 2. **The context arc is measured against a window the sessions never reach.** `hub/base.py:376`
    `context_window: int = 1_000_000`. Claude Code 2.1.334 "Changed auto-compact's per-model
    auto setting to near 400K on most current 1M models". The author's last three compactions
@@ -86,9 +88,10 @@ Nothing: this branch changes no code.
 
 ## 3. Measured
 
-- **Speak-line compliance**: 98.8% of reminded replies (808 of 818), 83% of turns that woke
-  without a prompt (70 of 84), over 14 days of the author's transcripts. Of the 808, 805 have
-  the line first, as asked. Spoken lines in `voice.log` by source since 2026-11-16: 1812 while
+- **Speak-line compliance**, 14 days of the author's transcripts, turns cut at Claude Code's
+  `Stop` record: 99.2% of turns after a reminded prompt were spoken (892 of 899); 82% of turns
+  that woke by themselves (42 of 51). A first, rougher count cut at prompts gave 98.8% and 83%;
+  of its 808 lines, 805 were the reply's first line, as asked. Spoken lines in `voice.log` by source since 2026-11-16: 1812 while
   streaming, 53 at `Stop` (the stream missed it), 4 from hooks with no hub.
 - **Where sessions compact**: 332K, 383K, 250K tokens (the last three automatic compactions,
   2026-12-03 to 2026-12-07, from `compactMetadata` in the transcripts).
@@ -158,9 +161,10 @@ confirmed by hand), then new items.
 
 **`docs/dev/features.md`, new** (under the first section, "How a line is spoken"):
 
-> **A turn with no line** (measured 2026-12-07 from 14 days of transcripts): 98.8% of replies
-> to a reminded prompt carry their line; of turns that wake without a prompt (a background
-> task ending, another session's message), 83%. The misses are replies that wait on
+> **A turn with no line** (measured 2026-12-07 from 14 days of transcripts, cut at Claude
+> Code's own `Stop` records): 99.2% of turns after a reminded prompt are spoken (892 of 899);
+> of turns that wake without a prompt (a background task ending, another session's message),
+> 82% (42 of 51). The misses are replies that wait on
 > background work ("I'll wait for it to finish"). With no line, `Stop` only flashes "done"
 > (`hub/hub.py:390`); nothing is said.
 
@@ -243,7 +247,7 @@ and "52 s" become about 52 s and 115 s (section 10).
 
 ## 7. Evaluation
 
-**What works.** The core loop is reliable and quick. 98.8% of replies carry their line; 97% of
+**What works.** The core loop is reliable and quick. 99.2% of prompted turns are spoken; 97% of
 lines are said while the reply streams; since the speech moved to the graphics card
 (2026-12-01) a line is heard a median 0.37 s after it is written (p90 0.40 s), and push-to-talk
 is text in a median 0.25 s (p90 0.70 s; `voice.log`, `hub.log`). Push-to-talk is the author's
@@ -400,8 +404,8 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 
 1. **Never end in silence** (Found 1; section 4, item 1). A stop with no line says something:
    "<name> is done", or "<name> is waiting on background work" when the session file says
-   `shell`. Removes the worst wait there is, the one that never ends: about one silent stop a
-   day today. Small: the `Stop` branch in `hub/hub.py` and one setting.
+   `shell`. Removes the worst wait there is, the one that never ends: 16 silent stops in 14 days
+   in the author's sessions. Small: the `Stop` branch in `hub/hub.py` and one setting.
 2. **Speak a prompt at once when you are not looking at its terminal** (section 4, item 2).
    Every permission prompt and question waits about 6 s today. The extension reports the
    terminal in front and when VS Code gains the keyboard (`vscode/extension.js:217`); it would
