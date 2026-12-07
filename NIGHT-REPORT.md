@@ -20,7 +20,7 @@ version check (it also opens the door to the new `Interrupt` event).
 
 Ranked by how much it would hurt a user.
 
-1. **A turn that ends without a speak line is silent.** `hub/hub.py:390`: on `Stop` with no
+1. **A turn that ends without a speak line is silent.** `hub/hub.py:391`: on `Stop` with no
    line the hub only flashes "done" on the overlay. Measured over the author's last 14 days of
    transcripts, each turn cut at Claude Code's own record of its `Stop` and counted as spoken
    when its line streamed at any point (read-only; `night-notes/speak-line-count.md`): of 899
@@ -56,7 +56,7 @@ Ranked by how much it would hurt a user.
    the overlay and logs nothing; `sidetone status` (`bin/sidetone:81`) says nothing about the
    overlay either. A newcomer whose overlay never appears has no line to read. Read from the
    code. Owner: hub (in their inbox).
-6. **Every word you say is kept in plain text, for good.** `hub/talk.py:158` writes each
+6. **Every word you say is kept in plain text, for good.** `hub/talk.py:157` writes each
    transcript in full to `hub.log`, and `voice.log` keeps every spoken line; `log`
    (`hub/base.py:823`) only appends, and nothing trims or rotates either file. The author's
    `hub.log` holds 1751 transcripts in 1.36 MB after three weeks. Recordings are off by default
@@ -98,7 +98,7 @@ Ranked by how much it would hurt a user.
    note under "Ending shows its progress" (the `shell` status is handled since commit
    400ebf4, `hub/claude_sessions.py:25`); "Today `install.sh` fetches only English" under
    "Languages as packs" (it runs `sidetone languages`, which fetches packs); the Mac branch
-   "has gone apart from main (19 and 21 commits)": it is now 204 commits behind and 21
+   "has gone apart from main (19 and 21 commits)": it is now 205 commits behind and 21
    ahead, untouched since 2026-11-24.
 
 Test-suite health is in section 10.
@@ -148,7 +148,7 @@ Nothing: this branch changes no code.
 3. **The context arc's window** (Found 2): count against the auto-compact window (about 400K;
    Claude Code's status line now does the same) or keep 1M? I recommend 400K as the new
    default, since "full" should mean "about to compact". The window is already a setting.
-4. **The Mac and Linux port branch** is 204 commits behind main and untouched for 13 days.
+4. **The Mac and Linux port branch** is 205 commits behind main and untouched for 13 days.
    The first version is meant to cover every platform; each day makes the merge harder. My
    recommendation: decide now whether the first version waits for it; if yes, merge main into
    it before any more features land.
@@ -204,7 +204,7 @@ confirmed by hand), then new items.
 > turns that wake by themselves with the voice on, 37 of 37; a session that never had a typed
 > prompt never gets the reminder (5 of 18 spoken). The misses after a prompt are replies that
 > wait on background work ("I'll wait for it to finish"). With no line, `Stop` only flashes
-> "done" (`hub/hub.py:390`); nothing is said.
+> "done" (`hub/hub.py:391`); nothing is said.
 
 **`docs/dev/facts.md`, new** (Claude Code 2.1.337, 2026-12-07; "seen live" is from a
 throwaway haiku session, "read" from Claude Code's program):
@@ -232,7 +232,7 @@ throwaway haiku session, "read" from Claude Code's program):
   (`hub/claude_sessions.py:25`).
 - Step 5, "Languages as packs": take out "Today `install.sh` fetches only English; Paola and
   ... nothing fetches them." `install.sh:65` runs `sidetone languages`, which fetches.
-- Step 5, the Mac paragraph: "(19 and 21 commits)" is now 204 behind and 21 ahead
+- Step 5, the Mac paragraph: "(19 and 21 commits)" is now 205 behind and 21 ahead
   (2026-12-07), untouched since 2026-11-24.
 
 **`TODO.md`, new items**:
@@ -341,7 +341,7 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
 3. **The overlay is one 6196-line file in C# 5, Windows only, tested by pictures.** All the
    logic is in the hub, where it is tested, which is the right split; but every look and key
    lives in a file that cannot be unit-tested, is compiled at run time, and must be rewritten
-   for each other platform. The Mac and Linux port (branch `mac-overlay`) is 204 commits
+   for each other platform. The Mac and Linux port (branch `mac-overlay`) is 205 commits
    behind main and untouched since 2026-11-24.
 4. **Breadth has outgrown the newcomer's path.** The parts by size (lines of code):
 
