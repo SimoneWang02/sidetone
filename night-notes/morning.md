@@ -1,9 +1,9 @@
 # The morning merge, 2026-12-07
 
-From the six night reports as they stood at 06:30 (hub and hooks read again after 07:15).
+From the six night reports at 06:30, and what changed on the branches by 07:20.
 Each branch has its own report, `NIGHT-REPORT.md`, for the details.
 
-**The point.** 32 bugs are fixed, each with a test that fails without its fix. No code
+**The point.** 42 bugs are fixed, each with a test that fails without its fix. No code
 file is changed by two branches, so the code merges cleanly in any order. Merge hub and hooks
 together: each fixes half of the same bug. Afterwards restart the hub and the overlay, and
 reinstall the VS Code extension. None of the fixes has been tried by you by hand.
@@ -12,10 +12,10 @@ reinstall the VS Code extension. None of the fixes has been tried by you by hand
 
 | Branch | What it brings | After merging | Before merging |
 |---|---|---|---|
-| hooks | 10 fixes, `display.sh` 40% faster (3.4 to 2.0 ms a batch), a new `tests/test_hooks.py`. Worst: the cancel key said "Stopped" while the session ran on (with an agent at work). | Nothing: the hooks run from the checkout and are live at once. | Merge with hub, never alone. |
-| hub | 8 fixes. Worst: your spoken words could go to a session's background agent instead of the session. | `sidetone hub restart`. | Not on GitHub (auto mode refused the push). It is a local branch of the same repository, so it merges without a push; pushing main afterwards may be refused the same way, so push by hand. |
-| voice | 9 fixes. Worst: a long recording could take gigabytes, and English lines could be read in another language's voice. | `sidetone hub restart` (the voice is hub code). | Nothing. |
-| overlay | 5 fixes, a test that compiles `Overlay.cs`, 2 mends of test tools. Worst: with the display asleep, one working session used a whole core. | `sidetone overlay restart`; `sidetone vscode install` and reload the VS Code window. | Nothing. |
+| hooks | 18 fixes (8 of them found by the hub and voice sessions' reviews), `display.sh` 40% faster (3.4 to 2.0 ms a batch), a new `tests/test_hooks.py`. Worst: the cancel key said "Stopped" while the session ran on (with an agent at work). | Nothing: the hooks run from the checkout and are live at once. | Merge with hub, never alone. |
+| hub | 9 fixes (the ninth, 46f7d36, not yet in its report: a prompt's line no longer starts and is cut while you answer it by voice). Worst: your spoken words could go to a session's background agent instead of the session. | `sidetone hub restart`. | Not on GitHub (auto mode refused the push). It is a local branch of the same repository, so it merges without a push; pushing main afterwards may be refused the same way, so push by hand. |
+| voice | 9 fixes, and 6 tests of push-to-talk where it meets the other keys. Worst: a long recording could take gigabytes, and English lines could be read in another language's voice. | `sidetone hub restart` (the voice is hub code). | Nothing. |
+| overlay | 6 fixes (the sixth: the VS Code extension now refuses a run folder that is a link or not yours), a test that compiles `Overlay.cs`, 2 mends of test tools. Worst: with the display asleep, one working session used a whole core. | `sidetone overlay restart`; `sidetone vscode install` and reload the VS Code window. | Nothing. |
 | design | No code: 15 proposals, pictures in `~/personal/sidetone-night/design-pictures/`, a private page drawing the first eight. | Nothing. | Nothing. |
 | research | No code: measurements, an evaluation, the merge rehearsal. | Nothing. | Nothing. |
 
@@ -56,8 +56,9 @@ owner's recommendation is in one sentence after each.
    the session's own step is long (17.6 s in the lab), so say "Stopping" meanwhile; when
    the woken session only answers, nothing says "Stopped", so the hub says it when the agent
    ends; with several agents, one may run on.
-6. **The cancel key in two more places** (hub). While "Clear X?" or "End X?" is up, it should
-   only take the question away. While a session asks, it does not stop the turn; leave it so,
+6. **The cancel key in two more places** (hub and voice agree). While "Clear X?" or "End X?"
+   is up, it stops the session's work and leaves the question armed; it should only take
+   the question away. While a session asks, it does not stop the turn; leave it so,
    the deny key is there.
 7. **The end key's question is only a sound** (design). "It has background work. Press
    again to end it" only plays the "queued" sound, which elsewhere means your
@@ -71,60 +72,69 @@ owner's recommendation is in one sentence after each.
    Make 400K the default, so "full" means "about to compact".
 11. **The Mac and Linux branch is 205 commits behind** (research). Decide now whether the
     first version waits for it. If yes, merge main into it before more features land.
-12. **A run folder made by another user** (hooks and hub). Only without `XDG_RUNTIME_DIR`,
-    so on every Mac. The hooks now refuse it; both recommend the hub refuses it too, before
-    the first public version. They differ on links: hooks left a link to a folder of yours
-    allowed on purpose; hub says both should refuse a link. Hooks' cleaner end: keep the run
-    folder in your own state folder instead of `/tmp`.
-13. **Private files readable by other users** (hooks). The mode-events secret in `config.json`,
-    and `voice.log` (every spoken line). Make `config.json` 0600 when mode-events is turned
-    on, and the state folder 0700.
+12. **A run folder made by another user** (hooks and hub agree). Only without
+    `XDG_RUNTIME_DIR`, so on every Mac. The hooks and the VS Code extension now refuse one
+    that is not yours or is a link; the hub does not yet. Make the hub refuse it too, before
+    the first public version; the Mac branch's `runDir()` needs the same. Hooks' cleaner end:
+    keep the run folder in your own state folder instead of `/tmp`.
+13. **Private files readable by other users** (hooks). On every normal install the
+    mode-events secret sits in `settings.json`, `config.json` and their backups, all
+    readable by anyone. With it, another user can set the mode the hub believes, which can
+    decide whether your spoken words wait for a second tap. Make every file that gets the
+    secret 0600, and the state folder 0700 (`voice.log` holds every spoken line).
 14. **Reduce Motion still spins the working arc** (overlay). With Reduce Motion, a still arc
     and a steady needs-you light.
 15. **The bubble and the request shrink with twenty sessions** (design). Keep them at full
     size; only the bar and rows shrink. A mend, no setting.
 16. **Copied voices wait a second before any sound** (voice). Stream them: the first piece
     comes after 79 ms. The joins must be checked by ear.
-17. **A line is said again when you tap on right after it ends** (voice). Count a line as
+17. **A cut "Sent.", "Allowed." or "Denied." is said again** (voice). Talk to two sessions
+    quickly with spoken feedback on and you hear "Sent." three times. Don't bring those back
+    once cut; a side question's answer still comes back.
+18. **A line is said again when you tap on right after it ends** (voice). Count a line as
     heard once its last part has had time to play. Try it by ear.
-18. **What a session shows while only its background agent works** (hub). Keep "working" for
+19. **What a session shows while only its background agent works** (hub). Keep "working" for
     now; later give it a look of its own, and let the clear key follow the same rule as the
     words.
-19. **The 100 ms of silence before each line** (voice). Try 50 ms with today's buffer, by ear,
+20. **The 100 ms of silence before each line** (voice). Try 50 ms with today's buffer, by ear,
     before changing it.
-20. **The next line is made only after this one ends** (voice). Making it during the current
+21. **The next line is made only after this one ends** (voice). Making it during the current
     one would close a gap of up to 640 ms on the processor.
-21. **"Stop hook feedback" above your spoken words** (research). One line in the settings
+22. **"Stop hook feedback" above your spoken words** (research). One line in the settings
     snippet, `rewakeSummary`, labels them "Your words, by voice". The field is internal to
     Claude Code.
-22. **Selected Session: the name sits by another session's light** (design). Draw the row
+23. **Selected Session: the name sits by another session's light** (design). Draw the row
     level with its own light. Setting "Selected Session Row".
-23. **The waiting-words number in alarm red** (design). Put it beside the light, in the blue
+24. **The waiting-words number in alarm red** (design). Put it beside the light, in the blue
     that means you. A color line "Your Waiting Words".
-24. **Settings that do nothing are drawn like the rest** (design). Five Character settings do
+25. **Settings that do nothing are drawn like the rest** (design). Five Character settings do
     nothing while Character is None. Draw them faint, with "With Character on".
-25. **The Overlay settings page is 20 entries in one card** (design). Headings, a clearer
+26. **The Overlay settings page is 20 entries in one card** (design). Headings, a clearer
     order, "Speech" renamed "Hearing".
-26. **Mode tags in alarm colors** (design). Setting "Permission Mode Colors", Calm or Bright.
-27. **Keys drawn three ways** (design). One way to draw a key.
-28. **The listening light looks like the speaking one** (design). Setting "Listening Light",
+27. **Mode tags in alarm colors** (design). Setting "Permission Mode Colors", Calm or Bright.
+28. **Keys drawn three ways** (design). One way to draw a key.
+29. **The listening light looks like the speaking one** (design). Setting "Listening Light",
     Bars or Meter.
-29. **The mixed-language check is slow on the processor for long takes** (voice). Skip it on
+30. **The mixed-language check is slow on the processor for long takes** (voice). Skip it on
     the processor for takes over a minute, as a setting's default.
-30. **`sidetone status` and `hub.log` say nothing when there is no overlay** (hooks, hub,
+31. **`sidetone status` and `hub.log` say nothing when there is no overlay** (hooks, hub,
     research all propose it). One line each.
-31. **`install.sh` downloads before it asks** (design). Ask first.
-32. **`sidetone status` needs `column`** (hooks). Check for it in `install.sh`, or print
+32. **`install.sh` downloads before it asks** (design). Ask first.
+33. **`sidetone status` needs `column`** (hooks). Check for it in `install.sh`, or print
     without it.
-33. **Plain sentences for two errors** (hooks): a run folder that is not yours, and a
+34. **Plain sentences for two errors** (hooks): a run folder that is not yours, and a
     `settings.json` that cannot be written.
-34. **Wording** (design): a few labels, a message, the README's old lines.
-35. **Four font sizes** (design). Only with a picture of every view before and after.
-36. **Count a turn's tokens from the running tally** (hub). When the hub is next worked on.
+35. **Wording** (design): a few labels, a message, the README's old lines.
+36. **Four font sizes** (design). Only with a picture of every view before and after.
+37. **Count a turn's tokens from the running tally** (hub). When the hub is next worked on.
 
 Left as they are, by their owners' advice: `display.sh` speaking with the system voice when
 the hub is slow, not dead (hooks); `uninstall.sh` rewriting the file's spacing (hooks);
 words for an agent in front of the session wait for the agent (hooks, agreed with hub).
+Found and still open: answering a prompt by voice with "more details" says the prompt's
+line in full afterwards, about a prompt that is gone (voice, sent to the hub; 46f7d36 mends
+only the line being cut). The four probes are in the voice branch's
+`night-notes/where-features-meet.py`.
 For your information: the live hub restarted at 00:27:22; the hooks session found none of
 its own commands that could have done it.
 
@@ -157,6 +167,8 @@ prompt; `rewakeSummary`; stream copied voices.
 (0600); a line when there is no overlay; `install.sh` checks the Claude Code version. Take
 out "Today `install.sh` fetches only English": it runs `sidetone languages`. The Mac
 paragraph: 205 commits behind and 21 ahead.
+**Clash**: hooks proposed "the VS Code extension checks the run folder" here; overlay built
+it (37d2ba2), so it goes to Done.
 **Clash**: research proposed "hook paths with a space" here; the hooks session has fixed it
 (F2), so it goes to Done instead.
 
@@ -236,22 +248,23 @@ Most important first. The tests cannot prove these.
    the session should answer, not the agent.
 2. Press the cancel key while a session's agent works: the session should stop too, and
    "Stopped" should come when it has.
-3. Let a background agent ask a permission: the session should show "needs you" until you
-   answer.
-4. Speak to a session while it runs an agent in front of it: the words should reach the
+3. Let one agent ask a permission while another agent of the same session keeps working:
+   the session should stay at "needs you" until you answer.
+4. Answer a permission prompt by voice just as it appears: its line should not start and
+   then be cut by your yes or no.
+5. Speak to a session while it runs an agent in front of it: the words should reach the
    session when the agent returns, not the agent.
-5. With the display on, run the overlay's fps script: about 200 steps a second, the motion
+6. With the display on, run the overlay's fps script: about 200 steps a second, the motion
    unchanged.
-6. In the settings window, press Reset twice within 4 seconds, then Remove: each should act
+7. In the settings window, press Reset twice within 4 seconds, then Remove: each should act
    on the second press, as before.
-7. Open two terminals quickly in VS Code: the overlay should know both at once.
-8. Talk twice quickly, once in each language: each should be written in its own language.
-9. Listen to a short English line that quotes a Chinese word, and a Chinese line full of
-   code words: each should keep its own voice.
-10. Press Esc in a turn while a background agent works, then speak to the session: the
+8. Open two terminals quickly in VS Code: the overlay should know both at once.
+9. Talk twice quickly, once in each language: each should be written in its own language.
+10. Listen to a short English line that quotes a Chinese word, and a Chinese line full of
+    code words: each should keep its own voice.
+11. Press Esc in a turn while a background agent works, then speak to the session: the
     words should go at once.
-11. Record a long take of over a minute, mixing languages: memory should stay low.
-12. Upload a stereo recording in Clone a Voice: it should be taken.
+12. Record a long take of over a minute, mixing languages: memory should stay low.
 
 ## 5. The merge rehearsal
 
