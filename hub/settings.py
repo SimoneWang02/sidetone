@@ -14,6 +14,7 @@ setting is one entry of SECTIONS:
            | voice (a voice of a language with a ▶ and a tick; "more": folded away until asked)
            | heading (a title over the next card; "fold": it opens and closes it, "summary" beside it)
            | intro (a sentence under the section's title; the Voices section only)
+           | remove (a round button with a cross, which sends its key with true: out of a list)
     name, help   what the window writes: a few words, and one plain sentence under them
     page   on a button row: it opens that section in the window itself, the hub is not told.
            A section with "under" (Clone a Voice, added by `describe`) is such a page: not in the
@@ -974,7 +975,7 @@ def _clone_page(hub) -> list:
         if not r["ticked"]:
             continue
         words = r["text"] if len(r["text"]) <= 64 else r["text"][:61].rstrip(" ,.;") + "..."
-        found.append({"key": f"clone.drop.{r['path']}", "kind": "button", "button": "\u00d7", "inset": True,
+        found.append({"key": f"clone.drop.{r['path']}", "kind": "remove", "tip": "Take Out of This Voice (the recording is kept)", "inset": True,
                       "name": words if r.get("added") else f"“{words}”",
                       "help": "Uploaded" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
                       "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
@@ -1282,7 +1283,7 @@ def describe(hub) -> list:
         if listed:
             values = [{**item, "help": _with_keys(hub, item["help"]),
                        "value": item["value"] if "value" in item else  # a row of the copied voices: its own
-                       None if item["kind"] in ("heading", "intro", "pack", "button", "file", "step") else read(hub, item["key"])} for item in listed]
+                       None if item["kind"] in ("heading", "intro", "pack", "button", "file", "step", "remove") else read(hub, item["key"])} for item in listed]
             for item in values:
                 if item["key"] == "reply_language":  # only languages installed (and the one chosen, if it is not)
                     item["options"] = [o for o in item["options"] if has_pack(hub, o[0]) or o[0] == item["value"]

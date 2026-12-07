@@ -2336,6 +2336,20 @@ namespace ClaudeSpeaks
             return button;
         }
 
+        // A round button with a cross, the size of the play button beside it: takes the row out of
+        // a list. Red under the mouse.
+        Border RemoveButton(string key, string tip)
+        {
+            var cross = new System.Windows.Shapes.Path { Data = Geometry.Parse("M0,0 L8,8 M8,0 L0,8"), Stroke = Ui.Dim, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                Width = 8, Height = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var button = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand, Child = cross, ToolTip = tip, Background = Ui.Paint("#17FFFFFF") };
+            button.MouseEnter += delegate { button.Background = Ui.Paint("#D9C0443E"); cross.Stroke = Brushes.White; };
+            button.MouseLeave += delegate { button.Background = Ui.Paint("#17FFFFFF"); cross.Stroke = Ui.Dim; };
+            button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
+            button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; choose(key, true); };
+            return button;
+        }
+
         // Six dots at the left of a ticked voice, where it is held to be dragged.
         static Border Grip()
         {
@@ -2499,6 +2513,7 @@ namespace ClaudeSpeaks
                                           : RowButton(key, Overlay.Str(item, "button"), primary);
             }
             else if (step) control = StepControls(key, item, value);
+            else if (kind == "remove") control = RemoveButton(key, Overlay.Str(item, "tip"));
             else if (kind == "text" && item.ContainsKey("button"))  // a voice of one's own: Rename (here, in place) and Remove
             {
                 var both = new StackPanel { Orientation = Orientation.Horizontal };
