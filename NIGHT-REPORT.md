@@ -521,9 +521,10 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 
 ## 10. Test-suite health
 
-**The point**: the suite is sound and steady (601 tests, five runs, no failure, no flaky
-test; 89% of the hub's lines run inside the tests), but it has doubled in time, and half of that is the pixel-art characters, which
-are off by default. The largest file of all, the overlay, is never even compiled by it.
+**The point**: the suite is sound and steady (601 tests, five runs, no failure, no flaky test;
+89% of the hub's lines run inside the tests), but it has doubled in time, and half of that is
+the pixel-art characters, which are off by default. The largest file of all, the overlay, is
+never even compiled by it.
 
 - **Runs** (`~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests`, each
   under the hooks' own lock, logs in `night-notes/tests/`): all five passed, 114.6, 115.2,
@@ -541,8 +542,9 @@ are off by default. The largest file of all, the overlay, is never even compiled
     2026-11-25). Four suites at once did not fail tonight. One sample on a quiet machine is
     not enough to drop the lock; it is worth trying again before the next night of several
     sessions, as tonight four pushes queued behind it for up to six minutes.
-- **Flaky**: none seen in five runs, nor in the four crowded ones. The same test never took more than 0.65 s longer in one
-  run than in another (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
+- **Flaky**: none seen in five runs, nor in the four crowded ones. The same test never took
+  more than 0.65 s longer in one run than in another
+  (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
 - **Slowest**: by file, `test_characters` 50.6 s (59 tests), `test_hub` 47.4 s (278), all
   the others 14 s together. By test: the three `test_every_row_repeats_without_a_jump` (4.4 to
   4.6 s each), `test_feet_stay_on_the_ground` (2.4 to 3.9 s), `Companions.test_events_in_any_
