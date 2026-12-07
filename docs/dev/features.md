@@ -279,6 +279,12 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   author asked how copied voices get priority: the pool's order is it, and a ticked voice went
   last); copied voices come first under More Voices with the tag "Clone" (the author chose the
   word over "Yours"). Left for later: a voice chosen per session from the panel.
+  A second round of the same two critics: Remove now takes the voice out of the English pool,
+  the projects given it by hand and those that had it (`Hub.remove_voice`, as `rename_voice`
+  does; Keep had made a removed voice the next one handed out); Start stays under Your Voices
+  closed (`always` on any row, shown under a closed heading); "Click Again to Remove" red
+  (`WordButton`'s `danger`), as blue is the next step; Keep My Recordings after Someone Else's
+  Voice, so it is not read as a recording; "18 s, 15 used"; rename errors as sentences.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

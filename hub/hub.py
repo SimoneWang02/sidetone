@@ -901,6 +901,26 @@ class Hub(Permissions, Talk):
             name = name if name.startswith(clone.PREFIX) else clone.PREFIX + name
         if not hasattr(engine, "remove_custom") or not engine.remove_custom(name):
             return f"no voice of yours is called {name}"
+        # Wherever it was given out, as `rename_voice` does: a project would ask for a voice gone.
+        changes = []
+        with self.lock:
+            if name in self.cfg.voice_pool and len(self.cfg.voice_pool) > 1:
+                self.cfg.voice_pool.remove(name)
+                changes.append((["voice_pool"], list(self.cfg.voice_pool)))
+            pinned = [p for p, v in self.sessions.pinned.items() if v == name]
+            for project in pinned:
+                del self.sessions.pinned[project]
+            if pinned:
+                changes.append((["voices"], dict(self.sessions.pinned)))
+            for project in [p for p, v in self.sessions.remembered.items() if v == name]:
+                del self.sessions.remembered[project]
+            self.sessions._save()
+            for s in self.sessions.by_id.values():
+                if s.voice == name:
+                    s.voice = self.cfg.voice_pool[0]
+        import settings as settings_mod
+        settings_mod.save_all(self.cfg, changes)
+        self.publish()
         return None
 
     def clone_voice(self, name: str, paths: list | None = None, draft: str = "") -> str | None:

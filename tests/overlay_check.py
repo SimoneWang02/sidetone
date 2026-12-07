@@ -852,6 +852,11 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
         settings_mod._draft(hub)["ticked"] = {f"{kept}/recordings/{i}.wav": i == 0 for i in range(3)}
         clone_shot("settings-clone-yours", hub)  # one recording ticked
         clone_shot("settings-clone-voices", hub, "Voices")  # Your Voices open, Start under it
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[round(1300 / scale), round(279 / scale)])
+        time.sleep(0.3)
+        shot("settings-clone-folded", 0.7)  # Your Voices closed: Start still there
+        send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[round(1300 / scale), round(279 / scale)])  # open again
+        time.sleep(0.3)
         clone_shot("settings-clone-none", CloneHub(yours=False), "Voices")  # no copy yet: Start is blue
         send(type="settings", open=True, quiet=True, sections=settings_mod.describe(CloneHub(yours=False)), section="Voices", click=[round(1708 / scale), round(327 / scale)])  # Start, as drawn maximized
         time.sleep(0.3)

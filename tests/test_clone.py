@@ -296,6 +296,9 @@ class Window(Copied):
         self.assertEqual(settings.listed("en", [], ["af_heart", "clone:My Voice"])[0], "clone:My Voice")  # first under More Voices too
         self.assertEqual(settings.voice_tag(hub, "clone:My Voice")[0], "Clone")
         self.assertIn("first under English", self.rows("Voices")["rename.clone:My Voice"]["help"])
+        self.assertIsNone(hub.set_setting("forget.clone:My Voice", True))
+        self.assertNotIn("clone:My Voice", hub.cfg.voice_pool)  # no new project is given a voice that is gone
+        self.assertEqual(hub.set_setting("forget.clone:My Voice", True)[0], "N")  # said as a sentence
 
     def test_someone_elses_files_untick_yours_and_the_steps_behind_show_done(self):
         hub = self.make()
@@ -315,6 +318,8 @@ class Window(Copied):
         self.assertEqual(rows["keep_recordings"]["value"], False)
         self.assertIsNone(hub.set_setting("keep_recordings", True))
         self.assertNotIn("keep_recordings", self.rows(settings.CLONE_PAGE))
+        self.assertIn("Talk to a session", self.rows(settings.CLONE_PAGE)["clone.step1"]["help"])  # on now: what is left
+        self.assertTrue(self.rows("Voices")["clone.open"]["always"])  # Start, with the fold closed too
 
     def test_a_refusal_offers_the_terms_and_the_login(self):
         hub = self.make(FakePocket(refuse=True))

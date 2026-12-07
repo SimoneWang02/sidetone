@@ -2039,7 +2039,7 @@ namespace ClaudeSpeaks
                         continue;
                     }
                     bool always = item.ContainsKey("always") && Convert.ToBoolean(item["always"], CultureInfo.InvariantCulture);
-                    if (shut && !(always && Overlay.Str(item, "kind") == "pack")) continue;  // under a closed heading
+                    if (shut && !always) continue;  // under a closed heading, unless it is shown there too
                     if (Overlay.Str(item, "kind") == "pack")  // under a language's card, or its heading while it is off: Remove
                     {
                         endCard();
@@ -2494,7 +2494,7 @@ namespace ClaudeSpeaks
                 string forget = Overlay.Str(item, "button_key");  // nothing brings a removed voice back: the first click asks
                 bool asking = confirming == forget;
                 both.Children.Add(WordButton(asking ? "Click Again to Remove" : Overlay.Str(item, "button"),
-                    delegate { if (confirming == forget) { confirming = ""; choose(forget, true); } else Confirm(forget); }, asking));
+                    delegate { if (confirming == forget) { confirming = ""; choose(forget, true); } else Confirm(forget); }, false, asking));
                 control = both;
             }
             else if (kind == "text") control = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
@@ -2616,7 +2616,8 @@ namespace ClaudeSpeaks
             return WordButton(label, delegate { choose(key, true); }, primary);
         }
 
-        FrameworkElement WordButton(string label, Action pressed, bool primary = false)
+        // `danger`: red, for the second click of one that takes something away (blue is the next step).
+        FrameworkElement WordButton(string label, Action pressed, bool primary = false, bool danger = false)
         {
             var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = label, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, Foreground = Brushes.White } };
@@ -2626,6 +2627,7 @@ namespace ClaudeSpeaks
                 button.MouseEnter += delegate { button.Background = Ui.Alpha(Accent, 1.0); };
                 button.MouseLeave += delegate { button.Background = Ui.Alpha(Accent, 0.85); };
             }
+            else if (danger) Lit(button, "#B0B8433F", "#E0B8433F");
             else Lit(button, "#1FFFFFFF", "#33FFFFFF");
             button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
             button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; pressed(); };

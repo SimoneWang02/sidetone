@@ -919,7 +919,7 @@ def _clone_items(hub) -> list:
                               else "Copied " + _day(time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(engine.clones[v])))),
                       "playing": previewing == v, "button": "Remove", "button_key": f"forget.{v}"})
     found.append({**button("clone.open", CLONE_PAGE, "Copy a voice from your recordings, made and kept on this computer.", "Start"),
-                  "page": CLONE_PAGE, "primary": not yours})
+                  "page": CLONE_PAGE, "primary": not yours, "always": True})  # shown with the fold closed too
     return found
 
 
@@ -944,7 +944,7 @@ def _clone_page(hub) -> list:
                 {"kind": "heading", "key": "heading.then", "name": "Then", "fold": False, "help": ""}] + [
                 {"key": f"clone.later{n}", "kind": "step", "step": n, "now": False, "name": name,
                  "help": ("Recordings with only your voice in them." if n == 1 else
-                          "A sentence in the copied voice." if n == 2 else "It goes in Your Voices and the English voices.")}
+                          "A sentence in the copied voice." if n == 2 else "It goes in Your Voices and first under English.")}
                 for n, name in enumerate(names, 1)]
     found = [{"kind": "intro", "key": "intro.clone", "name": "", "help": "Three steps, a minute or two. English only for now."}]
     candidates = _candidates(hub)
@@ -955,15 +955,13 @@ def _clone_page(hub) -> list:
     error = _sentence(draft["error"])
     failed = draft.get("failed")
     found.append({"key": "clone.step1", "kind": "step", "step": 1, "now": now == 1, "done": now > 1, "name": names[0],
-                  "help": ("No recordings kept yet. Turn on Keep My Recordings, then talk to a session for a minute." if not candidates else
+                  "help": ("Nothing kept yet. Talk to a session for a minute: your recordings come here." if not candidates and hub.cfg.keep_recordings else
+                           "No recordings kept yet. Turn on Keep My Recordings, then talk to a session for a minute." if not candidates else
                            f"Too little speech: tick recordings with {clone.MIN_SECONDS} seconds at least." if now == 1 and ticked else
                            f"Tick recordings with only your voice in them: {clone.MIN_SECONDS} seconds at least, "
                            f"{clone.MAX_SECONDS} is best."),
                   "warn": now == 1 and bool(ticked), "meter": min(1.0, seconds / clone.MAX_SECONDS),
-                  "meter_text": f"{min(seconds, clone.MAX_SECONDS):.0f} of {clone.MAX_SECONDS} s"})
-    if not hub.cfg.keep_recordings:
-        found.append({**switch("keep_recordings", "Keep My Recordings", "New recordings are kept with their words, on this computer."),
-                      "value": False, "indent": True})
+                  "meter_text": f"{seconds:.0f} s" + (f", {clone.MAX_SECONDS} used" if seconds > clone.MAX_SECONDS else "")})
     for r in candidates:
         words = r["text"] if len(r["text"]) <= 64 else r["text"][:61].rstrip(" ,.;") + "..."
         found.append({"key": f"clone.use.{r['path']}", "kind": "switch", "value": r["ticked"], "indent": True,
@@ -972,6 +970,9 @@ def _clone_page(hub) -> list:
                       "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
     found.append({"key": "clone.files", "kind": "file", "name": "Someone Else's Voice", "button": "Add Files", "filter": CLONE_FILES,
                   "indent": True, "help": "Their recordings, only with their agreement. Adding them unticks yours."})
+    if not hub.cfg.keep_recordings:  # a setting, not a recording: after them
+        found.append({**switch("keep_recordings", "Keep My Recordings", "New recordings are kept with their words, on this computer."),
+                      "value": False, "indent": True})
     hearing = draft["busy"] == "hear"
     found.append({"key": "clone.hear", "kind": "step", "step": 2, "now": now == 2, "done": now > 2, "name": names[1],
                   "help": "About 5 seconds the first time." if hearing else
@@ -1081,7 +1082,8 @@ def _clone_job(hub, what: str) -> str | None:
                 if not draft["error"]:
                     engine.remove_custom("clone:.draft")
                     voice = clone.PREFIX + name
-                    hub.cfg.voice_pool[:] = [voice] + [v for v in hub.cfg.voice_pool if v != voice]  # in place: sessions hold it
+                    with hub.lock:
+                        hub.cfg.voice_pool[:] = [voice] + [v for v in hub.cfg.voice_pool if v != voice]  # in place: sessions hold it
                     _save(hub.cfg, ["voice_pool"], list(hub.cfg.voice_pool))
                     draft.update(name="", added=[], ticked={}, heard=None, kept=voice)
             draft["refused"] = "huggingface" in draft["error"]
@@ -1162,9 +1164,11 @@ def apply_clone(hub, key: str, value) -> str | None:
     elif key == "install.pocket":
         return _install_pocket(hub)
     elif key.startswith("rename."):
-        return hub.rename_voice(key[7:], str(value or ""))
+        error = hub.rename_voice(key[7:], str(value or ""))
+        return error and _sentence(error)
     elif key.startswith("forget."):
-        return hub.remove_voice(key[7:])
+        error = hub.remove_voice(key[7:])
+        return error and _sentence(error)
     return None
 
 
