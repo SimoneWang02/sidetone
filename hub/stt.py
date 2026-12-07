@@ -242,8 +242,9 @@ class Transcriber:
                 self._model = model
 
     def unload(self) -> None:
-        """Give the model's memory back; the next use loads it again."""
-        with self._lock:
+        """Give the model's memory back; the next use loads it again. A recording being written
+        down keeps it until it is done."""
+        with self._busy, self._lock:
             self._model = self._named = None
         gc.collect()
 

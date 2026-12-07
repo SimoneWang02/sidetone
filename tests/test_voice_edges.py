@@ -52,6 +52,38 @@ class TwoRecordingsAtOnce(unittest.TestCase):
         self.assertEqual(got, {"Ciao.": "it", "Hello.": "en"})
 
 
+class FreeingTheModelWhileItWorks(unittest.TestCase):
+    """The model is let go 10 minutes after the last recording (`whisper_unload_minutes`); that
+    timer ends only when the next recording is written down, so it can fire during one."""
+
+    def test_a_recording_being_written_down_keeps_its_model(self):
+        listener = stt.Transcriber("small", "en,it")
+        inside, go = threading.Event(), threading.Event()
+
+        class Whisper:
+            def detect_language(self, audio):  # the first look: which of the two languages
+                inside.set()
+                go.wait(5)
+                return "it", 0.95, [("it", 0.95), ("en", 0.05)]
+
+            def transcribe(self, audio, language, **options):
+                return [types.SimpleNamespace(text="Ciao.", avg_logprob=-0.2, tokens=[1])], types.SimpleNamespace(language=language)
+
+        listener._model = Whisper()
+        got = []
+        writing = threading.Thread(target=lambda: got.append(listener.transcribe(bytes(stt.RATE * 2))))
+        writing.start()
+        self.assertTrue(inside.wait(5))
+        timer = threading.Thread(target=listener.unload)
+        timer.start()
+        timer.join(0.3)  # where nothing holds it back, the model is gone by now
+        go.set()
+        writing.join(5)
+        timer.join(5)
+        self.assertEqual(got, ["Ciao."])
+        self.assertIsNone(listener._model)  # and let go once the recording is done
+
+
 class ALongMixedRecording(unittest.TestCase):
     """Each stretch of speech is looked at as 30 s of sound: the model's working memory for one is
     about 100 MB on `small`, so a long take with many pauses must not go through all at once."""
