@@ -51,9 +51,18 @@ Ranked by how much it would hurt a user.
    the overlay and logs nothing; `sidetone status` (`bin/sidetone:81`) says nothing about the
    overlay either. A newcomer whose overlay never appears has no line to read. Read from the
    code. Owner: hub (in their inbox).
-6. **Dead code**: `SessionTable.active_count` and `ACTIVE_WINDOW` (`hub/state.py:35`, `:404`)
+6. **Every word you say is kept in plain text, for good.** `hub/talk.py:158` writes each
+   transcript in full to `hub.log`, and `voice.log` keeps every spoken line; `log`
+   (`hub/base.py:823`) only appends, and nothing trims or rotates either file. The author's `hub.log` holds
+   1751 transcripts in 1.36 MB after three weeks. Recordings are off by default
+   (`keep_recordings`), so a newcomer would not expect the words to stay. Not a disk problem
+   (about 35 MB a year at the author's pace); a privacy one for a public tool. The `TODO.md`
+   item "What Sidetone does to your machine" (line 754) lists recordings but not the logs.
+   For the author: say it on that page, and perhaps a setting that keeps only the last N days
+   or leaves the words out.
+7. **Dead code**: `SessionTable.active_count` and `ACTIVE_WINDOW` (`hub/state.py:35`, `:404`)
    are called by nothing, not even tests; left by the change in item 3.
-7. **Documentation that the code no longer matches** (details in section 5):
+8. **Documentation that the code no longer matches** (details in section 5):
    - `CLAUDE.md`, Deps: "An NVIDIA RTX 5070 ... nothing in the project uses it yet". Push-to-talk
      and the voice run on it (`hub/gpu.py`, `whisper_device`, `voice_device`; `hub.log`: "the
      voice is made on the graphics card").
@@ -73,7 +82,7 @@ Ranked by how much it would hurt a user.
      `voice clone`, `new-session`, `talk`, `settings reset`, `terminal jump|window|new`,
      `recordings`, `mode-events`), and the keys for mute, end, clear, mode and new session are
      not in the table. Expected: documentation is step 7 of `TODO.md`.
-8. **TODO.md items the code shows are stale** (details in section 5): the "Found on the way"
+9. **TODO.md items the code shows are stale** (details in section 5): the "Found on the way"
    note under "Ending shows its progress" (the `shell` status is handled since commit
    400ebf4, `hub/claude_sessions.py:25`); "Today `install.sh` fetches only English" under
    "Languages as packs" (it runs `sidetone languages`, which fetches packs); the Mac branch
@@ -217,7 +226,7 @@ program, not seen in a payload"):
 - Step 6, before the repo is public: "`install.sh` checks the Claude Code version and says
   what is needed"; "hook paths with a space" (in the hooks inbox); "a line in `hub.log` and
   `sidetone status` when the overlay cannot start, and why" (in the hub inbox); the README's
-  stale lines (section 1, items 3 and 7).
+  stale lines (section 1, items 3 and 8).
 - Tests: "Compile `Overlay.cs` in the suite where Windows' compiler is found (0.24 s,
   measured tonight; skipped elsewhere)" and "`test_characters.py` waits for the push as
   `test_hub.py` does: it alone makes every commit take 52 s" (section 10).
