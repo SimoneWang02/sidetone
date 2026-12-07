@@ -242,14 +242,14 @@ For `TODO.md`, in the step for deciding:
 
 In the step for trying by hand:
 
-- The 3 ms floor with the display on: `fps.py` (night report, overlay) should still show
+- The 3 ms floor with the display on: `night-notes/overlay-measure/fps.py` should still show
   about 200 steps a second; and the motion should look the same.
 
 ## 6. Not checked
 
 - **The 3 ms floor with the display on.** The display was asleep from about 00:40 on; I did
-  not wake it. The script that measures it is in the scratchpad of this session
-  (`fps.py` with `common.py`); the numbers for "display on, before" are in section 3.
+  not wake it. The script that measures it: `night-notes/overlay-measure/fps.py` (README
+  there); the numbers for "display on, before" are in section 3.
 - **Screen arithmetic on a second monitor, another scale, a monitor unplugged, a taskbar at
   the side.** One monitor here, and changing the display or the taskbar would have changed
   the author's machine. Read only: the overlay is system-DPI aware (WPF's default), so a
