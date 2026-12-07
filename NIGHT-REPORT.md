@@ -3,7 +3,7 @@
 Branch `night/research`. No code changed: this session reads, runs and reports. Bugs found in
 other sessions' files are also in their inboxes.
 
-Status: done at 01:35 (started 00:15), but for one crowded test run (section 10).
+Status: done at 01:50 (started 00:15).
 Sections 1 to 6 are the ones the rules ask for; 7 to 10 are what the brief asks for
 (evaluation, outward, what to build next, test health).
 
@@ -250,7 +250,8 @@ throwaway haiku session, "read" from Claude Code's program):
   what is needed"; "hook paths with a space" (in the hooks inbox); "a line in `hub.log` and
   `sidetone status` when the overlay cannot start, and why" (in the hub inbox); the README's
   stale lines (section 1, items 3 and 8).
-- Tests: "Compile `Overlay.cs` in the suite where Windows' compiler is found (0.24 s,
+- Tests: "The push runs its test files side by side, as the commit does (about 52 s instead
+  of 115 s)"; "Compile `Overlay.cs` in the suite where Windows' compiler is found (0.24 s,
   measured tonight; skipped elsewhere)", "a test for each answer of `sidetone voice add` and
   `voice mix`, which no test runs" and "`test_characters.py` waits for the push as
   `test_hub.py` does: it alone makes every commit take 52 s" (section 10).
@@ -527,9 +528,20 @@ are off by default. The largest file of all, the overlay, is never even compiled
 - **Runs** (`~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests`, each
   under the hooks' own lock, logs in `night-notes/tests/`): all five passed, 114.6, 115.2,
   113.8, 113.3 and 111.6 s, load 0.5 to 1.7 on 24 threads. A run under coverage also
-  passed (177.6 s). A crowded run (four copies at once, in a 4 GB memory scope) is still
-  running; result below when it lands.
-- **Flaky**: none seen in five runs. The same test never took more than 0.65 s longer in one
+  passed (177.6 s). A crowded run, four copies at once (in a 4 GB memory scope), passed all
+  four in 112 s each, as fast as one alone.
+- **What the crowded run shows**: the suite's two minutes are waiting (real hub processes,
+  timers), not computing. Two things follow, neither built:
+  - The push runs every file one after another (`.githooks/check.sh:37-41`), while the
+    commit already runs them side by side. Run the same way, the push would take about as
+    long as its slowest file, about 52 s instead of 115 s. With the commit change below, a
+    commit would take a few seconds and a push about 52 s.
+  - The lock that lets one check run at a time across all sessions says "some tests wait on
+    real processes and fail on a crowded machine" (`.githooks/check.sh:19`, written
+    2026-11-25). Four suites at once did not fail tonight. One sample on a quiet machine is
+    not enough to drop the lock; it is worth trying again before the next night of several
+    sessions, as tonight four pushes queued behind it for up to six minutes.
+- **Flaky**: none seen in five runs, nor in the four crowded ones. The same test never took more than 0.65 s longer in one
   run than in another (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
 - **Slowest**: by file, `test_characters` 50.6 s (59 tests), `test_hub` 47.4 s (278), all
   the others 14 s together. By test: the three `test_every_row_repeats_without_a_jump` (4.4 to
