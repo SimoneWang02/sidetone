@@ -13,10 +13,13 @@ config=${XDG_CONFIG_HOME:-$HOME/.config}/sidetone/config.json
 # only spoken in one of those, so Claude is told to keep to them ("any" with "auto").
 titles=ask language=spoken on=en
 if [ -f "$config" ]; then   # one that cannot be read (empty, cut short) leaves the three as they are
-  got=$(jq -r '[.titles // "ask", .reply_language // "spoken",
+  # An empty value is the default, as for the hub; and none of the three words may be empty,
+  # or the next one is read in its place.
+  got=$(jq -r 'def given(d): if . == null or . == "" then d else . end;
+    [(.titles | given("ask")), (.reply_language | given("spoken")),
     (if (.whisper_model // "small.en" | endswith(".en")) then "en"
-     else (.whisper_language // "en" | ascii_downcase | [splits("[, ]+")] | map(select(. != ""))
-           | if any(. == "auto" or . == "any" or . == "all") then "any" else join(",") end) end)] | join(" ")' "$config" 2>/dev/null) &&
+     else (.whisper_language | given("en") | ascii_downcase | [splits("[, ]+")] | map(select(. != ""))
+           | if length == 0 or any(. == "auto" or . == "any" or . == "all") then "any" else join(",") end) end)] | join(" ")' "$config" 2>/dev/null) &&
     [ -n "$got" ] && read -r titles language on <<<"$got"
 fi
 # Or always one language, chosen in the settings ("reply_language": "it"; "english" is the old "en").

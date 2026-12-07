@@ -341,6 +341,24 @@ class TheReminder(unittest.TestCase):
                 f.write(text)
             self.assertEqual(remind(), new_install, repr(text))
 
+    def test_an_empty_value_is_the_default_as_it_is_for_the_hub(self):
+        # The three settings are read as three words: an empty one was no word, and the others
+        # moved into its place ("it" became the titles, and the language English).
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        os.mkdir(os.path.join(tmp, "sidetone"))
+
+        def remind(**config):
+            with open(os.path.join(tmp, "sidetone", "config.json"), "w") as f:
+                json.dump(config, f)
+            return subprocess.run([os.path.join(ROOT, "hooks", "voice-reminder.sh")], input="{}", capture_output=True, text=True,
+                                  timeout=10, env={**os.environ, "HOME": tmp, "XDG_CONFIG_HOME": tmp}).stdout
+
+        self.assertEqual(remind(titles="", reply_language="it"), remind(reply_language="it"))
+        self.assertIn("Italian", remind(titles="", reply_language="it"))
+        listens_for_italian = dict(titles="auto", whisper_model="small", whisper_language="it")
+        self.assertEqual(remind(reply_language="", **listens_for_italian), remind(**listens_for_italian))
+        self.assertEqual(remind(whisper_model="small", whisper_language=""), remind(whisper_model="small", whisper_language="en"))
+
 
 if __name__ == "__main__":
     unittest.main()
