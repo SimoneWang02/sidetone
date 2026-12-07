@@ -3,7 +3,7 @@
 Branch `night/voice`. Files: `hub/tts.py`, `hub/stt.py`, `hub/sounds.py`, `hub/sndfile.py`,
 `hub/packs.py`, `hub/language.py`, `hub/clone.py`, `hub/gpu.py`, `clone/`.
 
-The point first: five bugs fixed, each with a test that fails without the fix. The worst for a
+The point first: six bugs fixed, each with a test that fails without the fix. The worst for a
 user: a long push-to-talk recording could take gigabytes of memory, and English lines could
 be spoken in another language's voice or replaced by a notice. The speech queue itself held
 up. From speak tag to sound takes about 380 ms here, and two thirds of that is the audio
@@ -61,6 +61,7 @@ Ranked by how much it would hurt a user.
    - `hub/tts.py:694-696` `resume` adds the whole quiet time to every queued line, also to lines
      that arrived during it, so `voice.log` shows negative waits (`waited=-12760ms` at
      00:10:05 tonight). Only the log and a slightly longer `max_age` for those lines.
+     **Fixed** (fb20734).
    - `hub/tts.py:503-516` `CommandEngine.speak` (the system-voice fallback) checks for a stop
      only before starting its process: a stop that lands between the check and the process
      start is lost and the line plays whole. A window of milliseconds.
@@ -79,6 +80,7 @@ Ranked by how much it would hurt a user.
 | 9fd0efa | Transcriptions take turns (`Transcriber._busy`) | `tests/test_voice_edges.py` `TwoRecordingsAtOnce`: `{'Ciao.': 'en'}` |
 | 698f4aa | Stereo files read as one channel | `tests/test_clone.py` `test_an_uploaded_stereo_recording_is_heard_as_one_channel`: `OSError: ... is not mono` |
 | 359ed30 | A long take's stretches go through Whisper one at a time | `tests/test_voice_edges.py` `ALongMixedRecording`: `60 != 1 : [60]` |
+| fb20734 | After talking, a queued line gets only the quiet time it waited | `tests/test_voice_edges.py` `TalkingWhileLinesWait`: `-0.30 not greater than or equal to 0.0` |
 
 ## 3. Measured
 
