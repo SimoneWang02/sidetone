@@ -923,6 +923,15 @@ def _clone_items(hub) -> list:
     return found
 
 
+def _recordings_folder(hub) -> str:
+    """Where Upload's dialog opens: the kept recordings, as Windows names the folder."""
+    folder = os.path.join(hub.cfg.state, "recordings")
+    try:
+        return overlay_mod.windows_path(folder) if os.path.isdir(folder) else ""
+    except (OSError, subprocess.CalledProcessError):  # not on WSL: the dialog opens where it likes
+        return ""
+
+
 def _sentence(text: str) -> str:
     """An error from the hub (written for the command line) as the window's sentences are."""
     return text[:1].upper() + text[1:]
@@ -958,18 +967,20 @@ def _clone_page(hub) -> list:
                   "help": ("Nothing kept yet. Talk to a session for a minute: your recordings come here." if not candidates and hub.cfg.keep_recordings else
                            "No recordings kept yet. Turn on Keep My Recordings, then talk to a session for a minute." if not candidates else
                            f"Too little speech: tick recordings with {clone.MIN_SECONDS} seconds at least." if now == 1 and ticked else
-                           f"Tick recordings with only your voice in them: {clone.MIN_SECONDS} seconds at least, "
-                           f"{clone.MAX_SECONDS} is best."),
+                           f"Recordings of only one voice: {clone.MIN_SECONDS} seconds at least, {clone.MAX_SECONDS} is best."),
                   "warn": now == 1 and bool(ticked), "meter": min(1.0, seconds / clone.MAX_SECONDS),
                   "meter_text": f"{seconds:.0f} s" + (f", {clone.MAX_SECONDS} used" if seconds > clone.MAX_SECONDS else "")})
-    for r in candidates:
+    for r in candidates:  # the ones in use, in a list of their own; \u00d7 takes one out, the file stays
+        if not r["ticked"]:
+            continue
         words = r["text"] if len(r["text"]) <= 64 else r["text"][:61].rstrip(" ,.;") + "..."
-        found.append({"key": f"clone.use.{r['path']}", "kind": "switch", "value": r["ticked"], "indent": True,
+        found.append({"key": f"clone.drop.{r['path']}", "kind": "button", "button": "\u00d7", "inset": True,
                       "name": words if r.get("added") else f"“{words}”",
-                      "help": "Added file" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
+                      "help": "Uploaded" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
                       "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
-    found.append({"key": "clone.files", "kind": "file", "name": "Someone Else's Voice", "button": "Add Files", "filter": CLONE_FILES,
-                  "indent": True, "help": "Their recordings, only with their agreement. Adding them unticks yours."})
+    found.append({"key": "clone.files", "kind": "file", "name": "More Recordings", "button": "Upload", "filter": CLONE_FILES,
+                  "indent": True, "folder": _recordings_folder(hub),
+                  "help": "Yours, or someone else's with their agreement: one voice in each copy."})
     if not hub.cfg.keep_recordings:  # a setting, not a recording: after them
         found.append({**switch("keep_recordings", "Keep My Recordings", "New recordings are kept with their words, on this computer."),
                       "value": False, "indent": True})
@@ -977,8 +988,8 @@ def _clone_page(hub) -> list:
     found.append({"key": "clone.hear", "kind": "step", "step": 2, "now": now == 2, "done": now > 2, "name": names[1],
                   "help": "About 5 seconds the first time." if hearing else
                           error if error and failed == "hear" else
-                          "Heard it. Not like you? Tick others and make it again." if heard else
-                          "A sentence in the copied voice, from what is ticked.",
+                          "Heard it. Not like you? Change the list and make it again." if heard else
+                          "A sentence in the copied voice, from the list above.",
                   "warn": bool(error) and failed == "hear", "busy": hearing, "widest": "Make a Sample",
                   "button": "Making It..." if hearing else "Play Again" if heard else "Make a Sample", "primary": now == 2})
     asked = [{**button("clone.terms", "Kyutai's Terms", "Pocket TTS copies voices once its terms are accepted on Hugging Face.",
@@ -1147,12 +1158,14 @@ def apply_clone(hub, key: str, value) -> str | None:
         draft["name"] = str(value or "")[:32]
     elif key.startswith("clone.use."):
         draft["ticked"][key[10:]] = bool(value)
+    elif key.startswith("clone.drop."):
+        draft["ticked"][key[11:]] = False
     elif key == "clone.files":
         for path in value if isinstance(value, list) else []:
-            path = _linux_path(str(path)) if re.match(r"[A-Za-z]:\\", str(path)) else str(path)
-            if os.path.isfile(path) and path not in draft["added"]:
-                if not draft["added"]:  # someone else's voice: yours would be mixed into it
-                    draft["ticked"].update({r["path"]: False for r in _candidates(hub)})
+            path = _linux_path(str(path)) if re.match(r"[A-Za-z]:\\|\\\\", str(path)) else str(path)
+            if path in {r["path"] for r in _candidates(hub)}:  # one of the kept ones, taken out before: back in
+                draft["ticked"][path] = True
+            elif os.path.isfile(path):
                 draft["added"].insert(0, path)
                 draft["ticked"][path] = True
     elif key in ("clone.hear", "clone.keep"):

@@ -285,6 +285,16 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   closed (`always` on any row, shown under a closed heading); "Click Again to Remove" red
   (`WordButton`'s `danger`), as blue is the next step; Keep My Recordings after Someone Else's
   Voice, so it is not read as a recording; "18 s, 15 used"; rename errors as sentences.
+  2026-12-07, after the author's own try ("why are we [using] toggle[s] ... if someone wants to
+  ... upload recordings, they are uploaded already, the reverse thing would be to delete them";
+  and the list should have "different background colors" to read as a list): step 1 now shows
+  only the recordings in use, as a list on a darker ground of its own (row field `inset`), each
+  with ▶ and × (`clone.drop.<path>`: out of this voice, the file stays; Claude's call, so a
+  kept recording is never lost from here). Under it, More Recordings: Upload (the old Add
+  Files), whose dialog opens in the recordings folder (`folder` on a `file` row), so one taken
+  out comes back the same way. The second list of recordings not in use, which Claude had
+  proposed, was dropped at the author's word. Uploading no longer unticks your own: the list
+  shows what goes in.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

@@ -216,7 +216,7 @@ class Window(Copied):
         self.assertEqual((voices["clone.open"]["page"], voices["clone.open"]["primary"]), (settings.CLONE_PAGE, True))
         self.assertNotIn("clone.step1", voices)
         self.assertEqual([rows[k]["step"] for k in ("clone.step1", "clone.hear", "clone.name")], [1, 2, 3])
-        recs = [k for k in rows if k.startswith("clone.use.")]
+        recs = [k for k in rows if k.startswith("clone.drop.")]  # the ones in use, each with \u00d7
         self.assertEqual(len(recs), 2)
         self.assertEqual(rows[recs[0]]["help"], "6 s, Dec 3")
         self.assertTrue(rows[recs[0]]["voice"].startswith("rec:"))  # its ▶ plays the recording
@@ -264,18 +264,18 @@ class Window(Copied):
         self.assertEqual(self.wait()["error"], "")
         self.assertEqual(now(), ["clone.name"])
         self.assertEqual((self.rows()["clone.hear"]["button"], self.rows()["clone.name"]["primary"]), ("Play Again", True))
-        first = next(k for k in self.rows() if k.startswith("clone.use."))
-        hub.set_setting(first, False)  # another choice: hear it again first
+        first = next(k for k in self.rows() if k.startswith("clone.drop."))
+        hub.set_setting(first, True)  # one taken out: hear it again first
         self.assertEqual(now(), ["clone.hear"])
-        for k in [k for k in self.rows() if k.startswith("clone.use.")]:
-            hub.set_setting(k, False)
+        for k in [k for k in self.rows() if k.startswith("clone.drop.")]:
+            hub.set_setting(k, True)
         self.assertEqual((now(), self.rows()["clone.step1"]["meter"]), (["clone.step1"], 0))
 
     def test_files_added_are_offered_ticked(self):
         hub = self.make()
         self.assertIsNone(hub.set_setting("clone.files", self.files[:1]))
-        row = self.rows()[f"clone.use.{self.files[0]}"]
-        self.assertEqual((row["value"], row["help"]), (True, "Added file"))
+        row = self.rows()[f"clone.drop.{self.files[0]}"]
+        self.assertEqual((row["help"], row["inset"]), ("Uploaded", True))
         self.assertIsNone(hub.set_setting("clone.hear", True))
         self.assertEqual(self.wait()["error"], "")
         self.assertTrue(self.engine.has("clone:.draft"))
@@ -300,14 +300,19 @@ class Window(Copied):
         self.assertNotIn("clone:My Voice", hub.cfg.voice_pool)  # no new project is given a voice that is gone
         self.assertEqual(hub.set_setting("forget.clone:My Voice", True)[0], "N")  # said as a sentence
 
-    def test_someone_elses_files_untick_yours_and_the_steps_behind_show_done(self):
+    def test_upload_adds_to_the_list_and_brings_back_one_taken_out(self):
         hub = self.make()
         hub.cfg.keep_recordings = True
         self.kept(os.path.join(self.tmp, "recordings"))
+        used = lambda: sorted(k[11:] for k in self.rows() if k.startswith("clone.drop."))
+        kept = used()
+        hub.set_setting(f"clone.drop.{kept[0]}", True)
+        self.assertEqual(used(), kept[1:])  # out of the list; the file stays
+        self.assertTrue(os.path.exists(kept[0]))
         theirs = write(os.path.join(self.tmp, "theirs.wav"), np.concatenate([quiet(0.5), tone(5), quiet(0.7)]))
-        hub.set_setting("clone.files", [theirs])
-        rows = self.rows()
-        self.assertEqual([k for k in rows if k.startswith("clone.use.") and rows[k]["value"]], [f"clone.use.{theirs}"])
+        hub.set_setting("clone.files", [theirs, kept[0]])  # a new file, and the one taken out
+        self.assertEqual(used(), sorted(kept + [theirs]))
+        self.assertEqual(self.rows()["clone.files"]["button"], "Upload")
         self.assertTrue(self.rows()["clone.step1"]["done"])
         self.assertNotIn("keep_recordings", self.rows())  # wanted only while it is off
 

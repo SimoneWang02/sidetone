@@ -1977,7 +1977,7 @@ namespace ClaudeSpeaks
                     ticked[group].Add(Overlay.Str(item, "voice"));
                 }
                 items = KeepPlaces(items);
-                StackPanel lines = null;
+                StackPanel lines = null, inset = null;
                 string inGroup = "";
                 int hidden = 0, folded = 0;
                 bool shut = false, folding = false;
@@ -1999,7 +1999,7 @@ namespace ClaudeSpeaks
                     list.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = Ui.Paint("#12FFFFFF"), Child = lines, Margin = new Thickness(0, 0, 0, folding ? 8 : 4) });
                     // 8 under an open language's card, as under a closed heading: with 4 the gap to
                     // the next language was half the others.
-                    lines = null;
+                    lines = null; inset = null;
                 };
                 foreach (object i in items)
                 {
@@ -2047,13 +2047,26 @@ namespace ClaudeSpeaks
                         continue;
                     }
                     if (lines == null) lines = new StackPanel();
+                    if (item.ContainsKey("inset"))  // rows that make a list of their own: on a darker ground, in line with the step's words
+                    {
+                        if (inset == null)
+                        {
+                            inset = new StackPanel();
+                            lines.Children.Add(new Border { Background = Ui.Paint("#2E000000"), CornerRadius = new CornerRadius(8), Margin = new Thickness(50, 0, 14, 10), Child = inset });
+                        }
+                        else inset.Children.Add(new Border { Height = 1, Background = Ui.Paint("#14FFFFFF"), Margin = new Thickness(12, 0, 0, 0) });
+                        inset.Children.Add(Line(item, inset));
+                        continue;
+                    }
+                    bool afterInset = inset != null;
+                    inset = null;
                     if (Folded(item) && !Kept(item))
                     {
                         folded++;
                         if (!unfolded.Contains(Overlay.Str(item, "group"))) { hidden++; continue; }
                     }
                     // Before a row under a step, the line starts where its words do: the step's rows read as one.
-                    if (lines.Children.Count > 0) lines.Children.Add(new Border { Height = 1, Background = Ui.Paint("#14FFFFFF"), Margin = new Thickness(item.ContainsKey("indent") ? 50 : 16, 0, 0, 0) });
+                    if (lines.Children.Count > 0 && !afterInset) lines.Children.Add(new Border { Height = 1, Background = Ui.Paint("#14FFFFFF"), Margin = new Thickness(item.ContainsKey("indent") ? 50 : 16, 0, 0, 0) });
                     lines.Children.Add(Line(item, lines));
                 }
                 endCard();
@@ -2418,9 +2431,10 @@ namespace ClaudeSpeaks
             object value = item.ContainsKey("value") ? item["value"] : null;
             object[] options = item.ContainsKey("options") && item["options"] is object[] ? (object[])item["options"] : new object[0];
             bool typing = kind == "key" && capturing == key;
-            bool step = kind == "step", indent = item.ContainsKey("indent");
-            // Under a step: in line with the step's title, past its number (16 + 22 + 12).
-            var line = new Grid { Margin = new Thickness(indent ? 50 : 16, step ? 13 : 10, 14, step ? 13 : 11) };
+            bool step = kind == "step", indent = item.ContainsKey("indent"), inset = item.ContainsKey("inset");
+            // Under a step: in line with the step's title, past its number (16 + 22 + 12). In an
+            // inset list, which starts there itself: 12 in from its edge.
+            var line = new Grid { Margin = inset ? new Thickness(12, 8, 10, 9) : new Thickness(indent ? 50 : 16, step ? 13 : 10, 14, step ? 13 : 11) };
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -2498,7 +2512,7 @@ namespace ClaudeSpeaks
                 control = both;
             }
             else if (kind == "text") control = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
-            else if (kind == "file") control = FileButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "filter"));
+            else if (kind == "file") control = FileButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "filter"), Overlay.Str(item, "folder"));
             else control = Segments(key, options, value);
             if (kind == "voice" && switchable)
             {
@@ -2595,7 +2609,8 @@ namespace ClaudeSpeaks
         }
 
         // A word button that opens Windows' own Open dialog; the files picked are sent as a list.
-        FrameworkElement FileButton(string key, string label, string filter)
+        // `folder`: where the dialog opens ("" for wherever Windows last left it).
+        FrameworkElement FileButton(string key, string label, string filter, string folder)
         {
             var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand,
                 Child = new TextBlock { Text = label, FontSize = 12, Foreground = Brushes.White } };
@@ -2605,6 +2620,7 @@ namespace ClaudeSpeaks
             {
                 e.Handled = true;
                 var dialog = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Filter = filter.Length > 0 ? filter : "All files|*.*" };
+                if (folder.Length > 0) dialog.InitialDirectory = folder;
                 if (dialog.ShowDialog(Window) == true) choose(key, dialog.FileNames);
             };
             return button;
