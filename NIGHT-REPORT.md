@@ -314,15 +314,17 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
    line. It does, 99.2% of the time, and the reminder carries over to the turns that wake by
    themselves; but a reply that waits on background work goes without, a session that never
    had a typed prompt never hears of the line at all, and the hub has no fallback (Found 1).
-   A fallback line closes it; an instruction that reaches every session would lower it. Two ways to try, not measured: the
-   same text from a `SessionStart` hook (once per session and after each compaction, so also
+   A fallback line closes it; an instruction that reaches every session would lower it. Two
+   ways to try, not measured: the same text from a `SessionStart` hook (once per session and
+   after each compaction, so also
    about 180 fewer tokens per prompt), or an output style. Output styles are exclusive, and
    the author already runs one (Holdup), so a Sidetone style would push out the user's own:
    the `SessionStart` way is the one that fits, and `TODO.md:440` already plans it for
    background sessions (`claude --bg`), which never get the reminder at all.
 2. **It leans on Claude Code's insides, which change every few days.** 2.1.327 was measured
-   on 2026-11-17 and 2.1.337 arrived on 2026-12-04: ten versions in 17 days. The hub reads the undocumented `~/.claude/sessions/*.json` (its `status`
-   values already changed once: `shell`), counts context from transcripts, parses the text
+   on 2026-11-17 and 2.1.337 arrived on 2026-12-04: ten versions in 17 days. The hub reads
+   the undocumented `~/.claude/sessions/*.json` (its `status` values already changed once:
+   `shell`), counts context from transcripts, parses the text
    `/usage` prints, and uses `MessageDisplay` and `asyncRewake`. Nothing checks the version:
    not `install.sh`, not the hub. An update that renames a field shows up as a wrong light,
    not an error. The `TODO.md` idea of a weekly task that reads the release notes (line 859)
@@ -369,7 +371,7 @@ run; the real installer was not run):
    older version does not know "opens a dialog at start" (2.1.332, about another event); the
    same likely holds for `MessageDisplay` on a version before it. Not tried.
 3. A checkout path with a space: every hook fails (Found 4, proved with the same `jq`).
-4. The README says things that are no longer so (Found 3 and 7): a spoken name that is never
+4. The README says things that are no longer so (Found 3 and 8): a spoken name that is never
    said, 128 tests, cloning impossible.
 5. Downloads: about 350 MB for the voice and 460 MB for Whisper, asked for up front; 4.5 GB
    more if they accept the graphics card. Said clearly, so not a break.
@@ -395,8 +397,9 @@ by me in the installed 2.1.337 itself, not only in the changelog.
    **Seen live tonight** (`night-notes/lab-interrupt-rewake.md`): Escape on a streaming reply
    sent `{"hook_event_name": "Interrupt", "source": "user", "reason": "stop", "via":
    "terminal"}` with the common fields, and no `Stop`. Read in the program, the other values:
-   `reason` `rewind`, `permission_denied`, `other`; `source` `system`; `via` `client`. Today the hub learns of an Esc from `PostToolUse` with
-   `is_interrupt`, or from the session file a few seconds later (`hub/hub.py:584`, quiet over
+   `reason` `rewind`, `permission_denied`, `other`; `source` `system`; `via` `client`. Today
+   the hub learns of an Esc from `PostToolUse` with `is_interrupt`, or from the session file a
+   few seconds later (`hub/hub.py:584`, quiet over
    3 s). Caution: Claude Code versions that do not know an event named in settings show a
    dialog at start, so using it means a minimum version.
 2. **A cap on `asyncRewake` wakes** (2.1.333: "wakes now stop after 8 in a row"). Read in the
@@ -466,7 +469,8 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 1. **Never end in silence** (Found 1; section 4, item 1). A stop with no line says something:
    "<name> is done", or "<name> is waiting on background work" when the session file says
    `shell`. Removes the worst wait there is, the one that never ends: 7 silent stops in 14 days
-   of the author's prompted turns, and every stop of a session that never had a prompt. Small: the `Stop` branch in `hub/hub.py` and one setting.
+   of the author's prompted turns, and every stop of a session that never had a prompt.
+   Small: the `Stop` branch in `hub/hub.py` and one setting.
 2. **Speak a prompt at once when you are not looking at its terminal** (section 4, item 2).
    Every permission prompt and question waits about 6 s today. The extension reports the
    terminal in front and when VS Code gains the keyboard (`vscode/extension.js:217`); it would
