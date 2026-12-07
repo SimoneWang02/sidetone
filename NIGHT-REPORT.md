@@ -125,7 +125,8 @@ Nothing: this branch changes no code.
   Whisper model is loaded" are figures for the processor; the graphics card's libraries take
   host memory too. Belongs to the `TODO.md` item "Graphics card or processor, in the
   documentation" (line 743).
-- **Test suite**: see section 10 (601 tests, about 114 s a run, no failure so far).
+- **Test suite**: see section 10 (601 tests, five runs of 111 to 115 s, no failure; 89% of
+  the hub's lines covered).
 - **Live hub log since 2026-11-16** (read-only): 3 tracebacks in three weeks, none since
   2026-12-01 (a `NameError` on 2026-11-16, fixed long ago; two connection resets from a client
   hanging up). One onnxruntime error with a "terminate called" line on 2026-11-17, as the
@@ -249,7 +250,8 @@ throwaway haiku session, "read" from Claude Code's program):
   `sidetone status` when the overlay cannot start, and why" (in the hub inbox); the README's
   stale lines (section 1, items 3 and 8).
 - Tests: "Compile `Overlay.cs` in the suite where Windows' compiler is found (0.24 s,
-  measured tonight; skipped elsewhere)" and "`test_characters.py` waits for the push as
+  measured tonight; skipped elsewhere)", "a test for each answer of `sidetone voice add` and
+  `voice mix`, which no test runs" and "`test_characters.py` waits for the push as
   `test_hub.py` does: it alone makes every commit take 52 s" (section 10).
 
 **`TODO.md`, items that depend on each other** (to keep in order when the list is cut):
@@ -526,8 +528,8 @@ are off by default. The largest file of all, the overlay, is never even compiled
   113.8, 113.3 and 111.6 s, load 0.5 to 1.7 on 24 threads. A run under coverage also
   passed (177.6 s). A crowded run (four copies at once, in a 4 GB memory scope) is still
   running; result below when it lands.
-- **Flaky**: none seen. The same test never took more than 0.65 s longer in one run than in
-  another (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
+- **Flaky**: none seen in five runs. The same test never took more than 0.65 s longer in one
+  run than in another (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
 - **Slowest**: by file, `test_characters` 50.6 s (59 tests), `test_hub` 47.4 s (278), all
   the others 14 s together. By test: the three `test_every_row_repeats_without_a_jump` (4.4 to
   4.6 s each), `test_feet_stay_on_the_ground` (2.4 to 3.9 s), `Companions.test_events_in_any_
