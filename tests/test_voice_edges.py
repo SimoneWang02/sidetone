@@ -4,6 +4,9 @@ import sys
 import threading
 import types
 import unittest
+import unittest.mock
+
+import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "hub"))
@@ -45,6 +48,33 @@ class TwoRecordingsAtOnce(unittest.TestCase):
         go["Hello."].set()
         second.join(5)
         self.assertEqual(got, {"Ciao.": "it", "Hello.": "en"})
+
+
+class ALongMixedRecording(unittest.TestCase):
+    """Each stretch of speech is looked at as 30 s of sound: the model's working memory for one is
+    about 100 MB on `small`, so a long take with many pauses must not go through all at once."""
+
+    def test_its_stretches_go_through_the_model_one_at_a_time(self):
+        listener = stt.Transcriber("small", "en,it")
+        batches = []
+
+        class Inside:
+            seen = 0
+
+            def detect_language(self, encoded):  # the stretches alternate between Italian and English
+                Inside.seen += len(encoded)
+                return [[("<|it|>" if i % 2 else "<|en|>", 0.99)] for i in range(Inside.seen - len(encoded), Inside.seen)]
+
+        listener._model = types.SimpleNamespace(
+            feature_extractor=lambda audio: np.zeros((80, 100), dtype=np.float32),
+            encode=lambda features: batches.append(len(features)) or list(features),
+            model=Inside())
+        spans = [{"start": i * 32000, "end": i * 32000 + 24000} for i in range(60)]  # 60 stretches, 2 s apart
+        with unittest.mock.patch("faster_whisper.vad.get_speech_timestamps", return_value=spans):
+            found = listener._runs(np.zeros(60 * 32000, dtype=np.float32))
+        self.assertEqual(sum(batches), 60)  # every stretch was looked at
+        self.assertEqual(max(batches), 1, batches)
+        self.assertEqual(len(found), 60)  # one language after the other: no run joined
 
 
 if __name__ == "__main__":
