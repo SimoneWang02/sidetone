@@ -2294,6 +2294,29 @@ class PushToTalk(HubCase):
         hub.cancel()
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "stop", "a")))
 
+    def test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off(self):
+        """With only its agent at work, the session's next step of its own comes in the turn
+        the agent's notice starts. hooks/stop.sh stops the agent and keeps the file for that
+        step, so the notice must not call the stop off (measured by the hooks session in a
+        lab, 2026-12-07: the session ran on with its plan when it did not get the file)."""
+        hub = self.make()
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", **agent))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it.")))
+        self.spoken()
+        hub.on_event(ev("PreToolUse", sid="a", cwd="/w/a", tool_name="Bash", tool_input={"command": "npm test"}, **agent))
+        hub.talk_target = "a"
+        hub.cancel()
+        flag = os.path.join(self.tmp, "stop", "a")
+        self.assertTrue(os.path.exists(flag))
+        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", **agent))  # its step was refused: the agent ends
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(flag), "the session's own next step is the one to stop")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="never mind, do this instead"))
+        self.assertFalse(os.path.exists(flag), "a prompt of yours starts a turn that must run")
+
     def test_the_cancel_key_can_be_kept_from_stopping_sessions(self):
         hub = self.make(cancel_stops="sent")
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
