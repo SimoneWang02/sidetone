@@ -36,7 +36,13 @@ redraws 200 times a second on this 200 Hz screen and uses 14.5% of a CPU core, a
    listens for it through the keyboard hook, and one press acts twice: Toggle Details and
    Repeat, say. The log says "already taken by another program". Fix to propose: `_fit` (or
    `apply`) refuses a combination another `overlay.hotkeys.*` already has, naming it.
-4. **Two sessions with the same name, or an empty name, make every redraw fail.** Latent
+4. **VS Code: two terminals opening close together could leave the hub without the newer
+   one for up to half a minute.** Fixed (section 2). `vscode/extension.js:161` (`listen`):
+   each opened terminal starts a new request, each waits for every shell to start, and the
+   one that waited on fewer terminals was sent and kept by the hub; the later one saw it and
+   gave up. Meanwhile the cancel key could not type Escape there, nor /clear, nor bring
+   that terminal up. Happens when a window is reloaded with several terminals.
+5. **Two sessions with the same name, or an empty name, make every redraw fail.** Latent
    only: the hub never sends that (`hub/state.py:408` `_unique_name`, and the /clear heir and
    stand-in paths keep names unique). Seen with the fuzz driver: "Specified Visual is already
    a child of another Visual" on each redraw while two rows share a name; the overlay keeps
@@ -57,12 +63,23 @@ Checked and found sound (no change needed):
 
 ## 2. Fixed
 
-Nothing yet.
+- `9fbaadf` VS Code extension: only the latest `listen()` sends its request, so the hub holds
+  every terminal. Test: `tests/test_vscode_extension.py` (new file; node runs the real
+  extension with a stand-in editor whose shells take 200 and 500 ms to start; the hub held
+  `[101]` before the fix, `[101, 102]` after). Reaches the editor with
+  `sidetone vscode install` and a window reload.
+- `ff858f0` `tests/overlay_check.py` (test tool only, reported by the design session): the
+  click that brings the settings window back from maximized was at x 1366, right only for
+  another screen; on 2560x1440 the window stayed maximized and the click checks after it
+  failed ("answers to clicks: NO"). It now uses the maximized width less 58, as the earlier
+  restore click does. The click on "Keys" hit "Terminal" (a section added since); it is now
+  counted from the list of sections. Run with `--only=settings`: "answers to clicks: yes",
+  and `settings-clicked-keys.png` shows Keys.
 
 ## 3. Measured
 
 All on a private overlay built from this branch into a folder of its own, never the live one,
-with three sessions, glass on, at 2560x1440, 200 Hz, 250% scale. CPU is the overlay process's
+with three sessions, glass on, at 2560x1440, 200 Hz, 100% scale. CPU is the overlay process's
 own processor time over 30 s (20 s for frame rates), as a share of one core; GPU is the
 `\GPU Engine(pid_*engtype_3D)\Utilization Percentage` counter.
 
@@ -100,10 +117,10 @@ handles 535-547, GDI objects 42, USER objects 26-27: flat.
    steady motion of a light (the working arc, the needs-you pulse, the waiting clock), draw it
    from a timer at about 30 frames a second instead of every screen refresh; keep openings,
    slides, drags and the voice bars at the full rate. Saves about 9 of the 14.5 points of a
-   core on this machine, and a quarter of that on a 60 Hz laptop. The calm arc moves 52 px a
-   second at 250% scale: 1.7 px a frame at 30/s, 0.26 px at 200/s. Lively moves 190 px a
-   second, where 30/s may look less smooth; it could keep 60. Worth looking at side by side
-   before choosing.
+   core on this machine, and a quarter of that on a 60 Hz laptop. The calm arc moves 21 px a
+   second at 100% scale: 0.7 px a frame at 30/s, 0.1 px at 200/s. Lively moves 76 px a
+   second, 2.5 px a frame at 30/s, where it may look less smooth; it could keep 60. Worth
+   looking at side by side before choosing.
 2. **Reduce Motion and the working arc.** With Reduce Motion on, the arc still turns and the
    needs-you light still pulses. Someone who turned it on because motion bothers them still
    has a spinning light. Recommendation: with Reduce Motion, a still arc (a fixed segment) and
