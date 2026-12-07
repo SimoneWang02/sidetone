@@ -313,12 +313,15 @@ starts as a new install.
 - The hub refuses a run folder it does not own (the hooks already do, `hooks/lib.sh`); needed
   before the Mac branch is merged, where the run folder is always `/tmp/sidetone-UID`.
 - `install.sh` checks for `column` (used by `sidetone status`), or status prints without it.
-- `sidetone mode-events on` keeps its secret to the owner (`config.json` 0600).
+- `sidetone mode-events on` keeps its secret to the owner also in a `config.json` that was
+  already there (one it makes itself is 0600 since 2026-12-07).
 - `sidetone status` says when there is no overlay (from the research session).
 
 **TODO.md, done**: install from a folder with a space in its path; a private or linked
 `settings.json` kept as it is; backups never overwritten; hooks refuse a stranger's run
-folder; `display.sh` at 2.0 ms a batch.
+folder and one that is a link; `display.sh` at 2.0 ms a batch; the cancel key stops a session
+that has an agent at work, and the agent (**not tried by the author**); the fallback voice
+stops only its own speaker.
 
 **docs/dev/features.md**, under the install section:
 
@@ -333,8 +336,9 @@ folder; `display.sh` at 2.0 ms a batch.
 
 **docs/dev/features.md**, under the hooks / fallback section:
 
-> A run folder that exists and is not owned by the user is not believed (`hooks/lib.sh`): the
-> hooks go on as with no hub. It matters only without `XDG_RUNTIME_DIR`, where the folder is
+> A run folder that is not owned by the user, or that is a link, is not believed
+> (`hooks/lib.sh`): the hooks go on as with no hub. One not there yet is made by the hook
+> itself (0700). It matters only without `XDG_RUNTIME_DIR`, where the folder is
 > `/tmp/sidetone-UID`, a name another user of the machine can take first.
 > `display.sh` reads its batch with bash's own `read -N` on bash 5 (2.0 ms a batch; `cat`
 > made it 3.4 ms) and with `cat` on an older bash.
