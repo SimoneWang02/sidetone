@@ -2102,11 +2102,14 @@ namespace ClaudeSpeaks
             return button;
         }
 
-        // A first click that asks: the second within 4 s does it.
+        // A first click that asks: the second within 4 s does it. One wait at a time: an earlier
+        // ask's would end a later ask of the same thing early.
+        DispatcherTimer confirmWait;
         void Confirm(string what)
         {
             confirming = what;
-            var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            if (confirmWait != null) confirmWait.Stop();
+            var wait = confirmWait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             wait.Tick += delegate { wait.Stop(); if (confirming == what) { confirming = ""; Fill(); } };
             wait.Start();
             Fill();
@@ -2312,11 +2315,7 @@ namespace ClaudeSpeaks
             button.MouseLeftButtonUp += delegate
             {
                 if (confirming == key) { confirming = ""; choose(key, true); return; }
-                confirming = key;
-                var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-                wait.Tick += delegate { wait.Stop(); if (confirming == key) { confirming = ""; Fill(); } };
-                wait.Start();
-                Fill();
+                Confirm(key);
             };
             row.Children.Add(button);
             row.Children.Add(new TextBlock { Text = help, FontSize = 11.5, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
@@ -2808,7 +2807,7 @@ namespace ClaudeSpeaks
         {
             string shown = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
             var menu = new StackPanel();
-            var popup = new System.Windows.Controls.Primitives.Popup { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
+            var popup = new Drop { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
             foreach (object o in options)
             {
                 var pair = o as object[];
@@ -2842,8 +2841,7 @@ namespace ClaudeSpeaks
             // with a quick tap (press and release together, as a touchpad gives) the release was
             // handled before Closed and opened the list again.
             DateTime shut = DateTime.MinValue;
-            System.ComponentModel.DependencyPropertyDescriptor.FromProperty(System.Windows.Controls.Primitives.Popup.IsOpenProperty, typeof(System.Windows.Controls.Primitives.Popup))
-                .AddValueChanged(popup, delegate { if (!popup.IsOpen) shut = DateTime.UtcNow; });
+            popup.Toggled = delegate { if (!popup.IsOpen) shut = DateTime.UtcNow; };
             box.MouseLeftButtonUp += delegate
             {
                 if (popup.IsOpen) popup.IsOpen = false;
@@ -2872,7 +2870,7 @@ namespace ClaudeSpeaks
                 Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0),
                 Foreground = now.Length > 0 ? Brushes.White : Ui.Faint, CaretBrush = Brushes.White, SelectionBrush = Ui.Alpha(Accent, 1),
             };
-            var popup = new System.Windows.Controls.Primitives.Popup { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
+            var popup = new Drop { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
             var grid = new WrapPanel { Width = 5 * 30 };
             foreach (object o in swatches)
             {
@@ -2957,19 +2955,18 @@ namespace ClaudeSpeaks
             popup.PlacementTarget = box;
             // As in Pick: a second click closes the list, which has already shut on the press.
             DateTime shut = DateTime.MinValue;
-            System.ComponentModel.DependencyPropertyDescriptor.FromProperty(System.Windows.Controls.Primitives.Popup.IsOpenProperty, typeof(System.Windows.Controls.Primitives.Popup))
-                .AddValueChanged(popup, delegate
+            popup.Toggled = delegate
+            {
+                if (!popup.IsOpen)
                 {
-                    if (!popup.IsOpen)
-                    {
-                        shut = DateTime.UtcNow;
-                        // The picker's color is chosen as the list shuts; next time it opens on the ready colors.
-                        if (picked != null && picked != "#" + code) { done = true; choose(key, picked); }
-                        picked = null;
-                        if (!(menu.Children[0] is WrapPanel)) { menu.Children.RemoveAt(0); menu.Children.Insert(0, grid); }
-                    }
-                    List = popup.IsOpen ? popup : null;
-                });
+                    shut = DateTime.UtcNow;
+                    // The picker's color is chosen as the list shuts; next time it opens on the ready colors.
+                    if (picked != null && picked != "#" + code) { done = true; choose(key, picked); }
+                    picked = null;
+                    if (!(menu.Children[0] is WrapPanel)) { menu.Children.RemoveAt(0); menu.Children.Insert(0, grid); }
+                }
+                List = popup.IsOpen ? popup : null;
+            };
             MouseButtonEventHandler open = delegate
             {
                 if (popup.IsOpen) popup.IsOpen = false;
@@ -3060,6 +3057,20 @@ namespace ClaudeSpeaks
             capturing = "";
             typingKey(false);
             choose(which, combo);
+        }
+    }
+
+    // A drop-down list of the settings window that says at once when it opens or shuts (Closed
+    // comes later). Not DependencyPropertyDescriptor.AddValueChanged: WPF keeps every list given
+    // to it for good, about 200 KB at each refresh of the window.
+    class Drop : System.Windows.Controls.Primitives.Popup
+    {
+        public Action Toggled = delegate { };
+
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.Property == IsOpenProperty) Toggled();
         }
     }
 
@@ -4525,7 +4536,10 @@ namespace ClaudeSpeaks
         {
             // Showing or resizing a window makes WPF draw at once, which lands back here; without
             // this guard the steps pile up inside each other and the motion freezes for a moment.
-            if (inFrame) return;
+            // The screen's refresh paces this only while the display is on: asleep, WPF called it
+            // over 2,000 times a second, a whole core while a session worked (measured). 3 ms
+            // skips no frame of a screen up to 240 Hz.
+            if (inFrame || Ui.Now - lastFrame < 0.003) return;
             inFrame = true;
             try { Step(); }
             finally { inFrame = false; }

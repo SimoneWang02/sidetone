@@ -40,12 +40,18 @@ const os = require("os");
 const path = require("path");
 const vscode = require("vscode");
 
-function socket() {  // the same place hooks/lib.sh looks
+function socket() {  // the same place hooks/lib.sh looks, with its check
   const env = process.env;
   const run = env.CS_RUN || (env.XDG_RUNTIME_DIR
     ? path.join(env.XDG_RUNTIME_DIR, "sidetone")
     : `/tmp/sidetone-${os.userInfo().uid}`);
-  return path.join(run, "hub.sock");
+  // Another user can make /tmp/sidetone-UID first, or a link there to a folder of ours that they
+  // may write in: what answers in either is not our hub, and it would have keys typed here.
+  try {
+    const folder = fs.lstatSync(run);
+    if (folder.isDirectory() && folder.uid === process.geteuid()) return path.join(run, "hub.sock");
+  } catch (e) {}
+  return "/dev/null/sidetone/hub.sock";  // no hub of ours: requests fail, as with none running
 }
 
 function tell(body) {
@@ -87,6 +93,7 @@ const RETRY = 5000;  // no hub, or one from before this: ask again after this lo
 let open = null;  // the request the hub is holding
 let later = null;  // the timer for the next one
 let closed = false;
+let asking = 0;  // the latest call of listen(): only it may ask, with the terminals it saw
 
 // Type what was asked for into the terminals it was asked for. Nothing is added to it.
 async function press(keys) {
@@ -160,8 +167,9 @@ function bring(wanted) {
 // then the next one. The hub knows our terminals only from the request it is holding.
 async function listen() {
   if (closed) return;
+  const mine = ++asking;
   const pids = (await Promise.all(vscode.window.terminals.map((terminal) => terminal.processId))).filter(Boolean);
-  if (closed || open) return;
+  if (closed || open || mine !== asking) return;  // a later call saw more terminals; a shell starts in its own time
   const data = JSON.stringify({ terminals: pids, can: ["escape", "show", "clear", "open", "window", "confirm", "mode"], theme: theme(), folder: folder() });  // what the hub may ask of us
   const request = http.request({
     socketPath: socket(), path: "/editor", method: "POST", timeout: 60000,

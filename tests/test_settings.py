@@ -321,7 +321,7 @@ class Chosen(SettingsCase):
             self.assertIsNone(hub.set_setting(key, value), key)
         home = os.path.dirname(os.path.dirname(self.cfg.config_path))
         os.rename(os.path.dirname(self.cfg.config_path), os.path.join(home, "sidetone"))
-        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home}):
+        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home, "SIDETONE_TERMINAL": ""}):  # "off" would stand in for the file
             fresh = Config.load()
         self.assertEqual((fresh.label, fresh.usage_shown, fresh.history_time), ("always", False, True))
         self.assertEqual((fresh.overlay["layout"], fresh.overlay["hotkeys"]["repeat"], fresh.terminal["tint"]),
@@ -369,7 +369,7 @@ class Chosen(SettingsCase):
             json.dump({"usage_warn": "80%", "label": "always", "speed": 1, "followup_confirm": "ask",
                        "overlay": {"opacity": "high", "offset_x": 20.5, "hotkeys": {"talk": 5, "repeat": "F9"}},
                        "terminal": {"strength": 0.2, "pulse": "yes"}}, f)
-        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home, "CS_STATE": home}):
+        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home, "CS_STATE": home, "SIDETONE_TERMINAL": ""}):
             cfg = Config.load()
         self.assertEqual((cfg.usage_warn, cfg.label, cfg.speed, cfg.followup_confirm), (80.0, "always", 1, "ask"))
         self.assertEqual((cfg.overlay["opacity"], cfg.overlay["offset_x"]), (overlay.DEFAULTS["opacity"], 20.5))
@@ -396,6 +396,8 @@ class Chosen(SettingsCase):
         self.assertIn("one of", hub.set_setting("label", "loudly"))
         self.assertIn("no setting", hub.set_setting("idle_exit", 5))  # a real setting, but not one the window offers
         self.assertIn("number", hub.set_setting("speed", "fast"))
+        for odd in ("inf", "-1e999", "nan"):  # float() takes them; the hub must still refuse them
+            self.assertIn("number", hub.set_setting("speed", odd))
         self.assertIn("key", hub.set_setting("overlay.hotkeys.talk", "Ctrl+Alt"))  # the keys held, and no key
         self.assertIn("key", hub.set_setting("overlay.hotkeys.talk", "A+B"))
         self.assertEqual((hub.cfg.label, hub.cfg.speed, hub.cfg.overlay["hotkeys"]["talk"]), ("never", 1.1, "Ctrl+Alt+Space"))
