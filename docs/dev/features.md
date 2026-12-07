@@ -1145,7 +1145,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   I were to say run subagents, you would do it, but if I were to say run sessions, you can't. Why
   is that?" TASK goes to the session the key opened, as a follow-up (`_hand_over`), once. A
   Ctrl+Alt+= sent by `WScript.Shell.SendKeys` from WSL did not reach the overlay's hook, so there was
-  no other way.
+  no other way. `--in DIR` (2026-12-07): in that folder instead, in a tab of the editor that has
+  it open, else of the one in focus. The author, by voice: "open a [Claude] session ... in the
+  folder NYU NYC restaurant grades", when no session of that folder was left to borrow it from.
 - Where a new session opens (2026-11-26, `terminal.new_session`, "New Session Opens" under
   Terminal: `beside` | `tab`; `sidetone terminal new beside|tab`). The author, by voice:
   "whenever I do Ctrl Alt Plus, the terminal is always created side by side. I think there

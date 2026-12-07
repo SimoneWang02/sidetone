@@ -320,7 +320,7 @@ class Talk:
 
     # --- opening and ending sessions -----------------------------------------------------------
 
-    def new_session_key(self, task: str = "") -> bool:
+    def new_session_key(self, task: str = "", cwd: str = "") -> bool:
         """The new-session key: the editor opens a terminal split beside the one of the session in
         focus, in that session's folder, and starts Claude Code in it (the extension types
         `claude` itself; the hub only names the folder and the terminal to sit beside). The
@@ -328,24 +328,27 @@ class Talk:
         editor, a terminal of its own in any editor that can open one. With `terminal.new_session`
         "tab" it is always a terminal of its own: the hub names no terminal to sit beside (the
         extension from 0.5.0 takes that). `task`: words the session that starts gets as its first
-        prompt (`sidetone new-session`). False: no editor could be asked."""
+        prompt (`sidetone new-session`). `cwd`: a folder to open it in instead, in the editor that
+        has that folder open if one does (`sidetone new-session --in`). False: no editor could be asked."""
         with self.lock:
             s = self._target()
             tty = s.tty if s and s.tty else ""
             editors = [e for e in self.editors if e.opens and not e.wake.is_set()]
-            editor = next((e for e in editors if tty in e.ttys), None) or next(iter(editors), None)
+            editor = (next((e for e in editors if cwd and urllib.parse.unquote(e.folder).rstrip("/").endswith(cwd.rstrip("/"))), None)
+                      or next((e for e in editors if tty in e.ttys), None) or next(iter(editors), None))
             if not editor:
                 log(self.cfg, "hub.log", "new session not asked: no editor that can open one is waiting")
                 return False
-            beside = editor.ttys.get(tty) if self.cfg.terminal.get("new_session") != "tab" else None
-            editor.open.append({"cwd": s.cwd if s else "", "beside": beside})
+            beside = editor.ttys.get(tty) if self.cfg.terminal.get("new_session") != "tab" and not cwd else None
+            cwd = cwd or (s.cwd if s else "")
+            editor.open.append({"cwd": cwd, "beside": beside})
             editor.wake.set()
             self._opening = time.monotonic()
             self._opening_task = task
             if self.overlay and self.cfg.terminal.get("raise", True):  # a hidden window starts the terminal late
                 name = urllib.parse.unquote(editor.folder.rstrip("/").rsplit("/", 1)[-1]).removesuffix(".code-workspace")
                 self.overlay.send({"type": "raise", "name": name})
-        log(self.cfg, "hub.log", f"new session asked of the editor, in {s.cwd if s else 'its own folder'}"
+        log(self.cfg, "hub.log", f"new session asked of the editor, in {cwd or 'its own folder'}"
             + (f", beside the terminal of {s.name} ({tty})" if beside else ", in a tab of its own"))
         return True
 

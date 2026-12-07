@@ -107,6 +107,13 @@ class SessionKeys(HubCase):
         hub.on_event(ev("SessionStart", sid="d", cwd="/w/a", source="startup"))
         self.assertNotIn("d", hub.followups)  # given once
 
+    def test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open(self):
+        hub = self.make()
+        hub.editor_waits([4001], opens=True, folder="vscode-remote://wsl%2Bubuntu/w/a")
+        other = hub.editor_waits([4009], opens=True, folder="vscode-remote://wsl%2Bubuntu/w/other")
+        self.assertTrue(hub.new_session_key(cwd="/w/other"))
+        self.assertEqual(other.open, [{"cwd": "/w/other", "beside": None}])
+
     def test_with_no_session_a_new_one_opens_in_the_editors_own_folder(self):
         hub = self.make()
         for sid in list(hub.sessions.by_id):
