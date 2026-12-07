@@ -485,4 +485,38 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 
 ## 10. Test-suite health
 
-(filling in: runs 4 and 5 and a coverage run are waiting behind the other sessions' pushes)
+**The point**: the suite is sound and steady (601 tests, no failure and no flaky test in the
+runs so far), but it has doubled in time, and half of that is the pixel-art characters, which
+are off by default. The largest file of all, the overlay, is never even compiled by it.
+
+- **Runs** (`~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests`, each
+  under the hooks' own lock, logs in `night-notes/tests/`): 1, 2 and 3 passed, 114.6 s,
+  115.2 s, 113.8 s, load 1.1 to 1.7 on 24 threads. Runs 4 and 5, a run under coverage and a
+  crowded run (four copies at once) wait behind the other sessions' pushes; results below
+  when they land.
+- **Flaky**: none seen. The same test never took more than 0.65 s longer in one run than in
+  another (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
+- **Slowest**: by file, `test_characters` 50.6 s (59 tests), `test_hub` 47.4 s (278), all
+  the others 14 s together. By test: the three `test_every_row_repeats_without_a_jump` (4.4 to
+  4.6 s each), `test_feet_stay_on_the_ground` (2.4 to 3.9 s), `Companions.test_events_in_any_
+  order...` (3.9 to 4.2 s), the editor-extension tests in `test_hub.HubProcess` (2.2 to 3.2 s).
+- **The commit hook is no longer quick.** CLAUDE.md says the commit runs the quick tests in
+  4 s and the push all of them in 52 s. The quick run starts each file but `test_hub` at once,
+  so it takes as long as its slowest file: `test_characters.py` alone took 51.7 s tonight. So
+  every commit of code waits about 52 s, and every push about 115 s, one at a time across all
+  sessions (tonight four pushes queued behind each other, the longest waiting over 6 minutes).
+  The cheap mend is the one already made for `test_hub.py`: let `test_characters.py` wait for
+  the push (`.githooks/check.sh`, the `continue` for `test_hub.py`), which takes the commit
+  back to a few seconds. Drawing every frame of every figure is also the obvious target if
+  the push must get faster (a sample of frames, not all).
+- **No tests at all**:
+  - `overlay/Overlay.cs`, 6196 lines: tests read it as text (setting names, colors) but
+    never compile it. A C# error passes every test. Compiling it with Windows' `csc.exe`, the
+    same way `hub/overlay.py:build` does, took 0.24 s tonight (one warning, CS0618 at line
+    653); a test could do it where the compiler is found (in the overlay inbox).
+  - The overlay's behaviour (keys, hover, the panel) is tested by pictures
+    (`tests/overlay_check.py`) and by hand, not by the suite.
+  - The VS Code extension is run under Node with a stand-in for VS Code in 7 tests (skipped
+    where there is no `node`), so its key table and requests are covered; how real VS Code
+    reacts (`sendText` timing, hidden windows) is not.
+  - Coverage of the hub's own modules: below when the coverage run lands.
