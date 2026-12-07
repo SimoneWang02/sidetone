@@ -295,6 +295,11 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   out comes back the same way. The second list of recordings not in use, which Claude had
   proposed, was dropped at the author's word. Uploading no longer unticks your own: the list
   shows what goes in.
+  The × became a round button of its own (`remove` row kind, `RemoveButton`): no ground at rest,
+  red with a white cross under the mouse (the author: "an icon ... red, or a trash bin"; a cross,
+  not a bin, as the file is kept). From a third critic round: the last recording taken out stays
+  in the list as Taken Out with Undo (`dropped` in the draft), Upload is blue while the list is
+  empty, and the meter says "15 of 18 s used".
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18

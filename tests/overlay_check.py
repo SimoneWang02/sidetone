@@ -850,6 +850,7 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
         clone_shot("settings-clone-heard", hub)  # Keep is blue
         hub = CloneHub(yours=True)
         settings_mod._draft(hub)["ticked"] = {f"{kept}/recordings/{i}.wav": i == 0 for i in range(3)}
+        settings_mod._draft(hub)["dropped"] = f"{kept}/recordings/1.wav"  # its Undo in the list
         clone_shot("settings-clone-yours", hub)  # one recording ticked
         clone_shot("settings-clone-voices", hub, "Voices")  # Your Voices open, Start under it
         send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[round(1300 / scale), round(279 / scale)])

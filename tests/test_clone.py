@@ -309,6 +309,11 @@ class Window(Copied):
         hub.set_setting(f"clone.drop.{kept[0]}", True)
         self.assertEqual(used(), kept[1:])  # out of the list; the file stays
         self.assertTrue(os.path.exists(kept[0]))
+        self.assertEqual(self.rows()[f"clone.use.{kept[0]}"]["button"], "Undo")
+        hub.set_setting(f"clone.use.{kept[0]}", True)
+        self.assertEqual(used(), kept)  # back, and the Undo gone
+        self.assertNotIn(f"clone.use.{kept[0]}", self.rows())
+        hub.set_setting(f"clone.drop.{kept[0]}", True)
         theirs = write(os.path.join(self.tmp, "theirs.wav"), np.concatenate([quiet(0.5), tone(5), quiet(0.7)]))
         hub.set_setting("clone.files", [theirs, kept[0]])  # a new file, and the one taken out
         self.assertEqual(used(), sorted(kept + [theirs]))

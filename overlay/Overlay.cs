@@ -2340,11 +2340,12 @@ namespace ClaudeSpeaks
         // a list. Red under the mouse.
         Border RemoveButton(string key, string tip)
         {
-            var cross = new System.Windows.Shapes.Path { Data = Geometry.Parse("M0,0 L8,8 M8,0 L0,8"), Stroke = Ui.Dim, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
-                Width = 8, Height = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var button = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand, Child = cross, ToolTip = tip, Background = Ui.Paint("#17FFFFFF") };
+            // No ground at rest, unlike the play button beside it: the two are told apart before the mouse comes.
+            var cross = new System.Windows.Shapes.Path { Data = Geometry.Parse("M0,0 L9,9 M9,0 L0,9"), Stroke = Ui.Dim, StrokeThickness = 1.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                Width = 9, Height = 9, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var button = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand, Child = cross, ToolTip = tip, Background = Brushes.Transparent };
             button.MouseEnter += delegate { button.Background = Ui.Paint("#D9C0443E"); cross.Stroke = Brushes.White; };
-            button.MouseLeave += delegate { button.Background = Ui.Paint("#17FFFFFF"); cross.Stroke = Ui.Dim; };
+            button.MouseLeave += delegate { button.Background = Brushes.Transparent; cross.Stroke = Ui.Dim; };
             button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
             button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; choose(key, true); };
             return button;
@@ -2527,7 +2528,8 @@ namespace ClaudeSpeaks
                 control = both;
             }
             else if (kind == "text") control = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
-            else if (kind == "file") control = FileButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "filter"), Overlay.Str(item, "folder"));
+            else if (kind == "file") control = FileButton(key, Overlay.Str(item, "button"), Overlay.Str(item, "filter"), Overlay.Str(item, "folder"),
+                item.ContainsKey("primary") && Convert.ToBoolean(item["primary"], CultureInfo.InvariantCulture));
             else control = Segments(key, options, value);
             if (kind == "voice" && switchable)
             {
@@ -2543,7 +2545,7 @@ namespace ClaudeSpeaks
                 bool hearable = !item.ContainsKey("preview") || Convert.ToBoolean(item["preview"], CultureInfo.InvariantCulture);
                 FrameworkElement play = hearable ? (FrameworkElement)PlayButton(heard, item.ContainsKey("playing") && Convert.ToBoolean(item["playing"], CultureInfo.InvariantCulture))
                                                  : new Border { Width = 28, Height = 28 };
-                play.Margin = new Thickness(0, 0, 10, 0);
+                play.Margin = new Thickness(0, 0, kind == "remove" ? 14 : 10, 0);
                 if (kind == "pick") control.Width = 214;  // one width for every session's voice, so the buttons line up
                 both.Children.Add(play);
                 both.Children.Add(control);
@@ -2625,11 +2627,12 @@ namespace ClaudeSpeaks
 
         // A word button that opens Windows' own Open dialog; the files picked are sent as a list.
         // `folder`: where the dialog opens ("" for wherever Windows last left it).
-        FrameworkElement FileButton(string key, string label, string filter, string folder)
+        FrameworkElement FileButton(string key, string label, string filter, string folder, bool primary)
         {
             var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand,
-                Child = new TextBlock { Text = label, FontSize = 12, Foreground = Brushes.White } };
-            Lit(button, "#1FFFFFFF", "#33FFFFFF");
+                Child = new TextBlock { Text = label, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, Foreground = Brushes.White } };
+            if (primary) Lit(button, "#D9006896", "#FF006896");  // the accent, as WordButton's primary
+            else Lit(button, "#1FFFFFFF", "#33FFFFFF");
             button.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
             button.MouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e)
             {

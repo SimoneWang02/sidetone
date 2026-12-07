@@ -970,7 +970,7 @@ def _clone_page(hub) -> list:
                            f"Too little speech: tick recordings with {clone.MIN_SECONDS} seconds at least." if now == 1 and ticked else
                            f"Recordings of only one voice: {clone.MIN_SECONDS} seconds at least, {clone.MAX_SECONDS} is best."),
                   "warn": now == 1 and bool(ticked), "meter": min(1.0, seconds / clone.MAX_SECONDS),
-                  "meter_text": f"{seconds:.0f} s" + (f", {clone.MAX_SECONDS} used" if seconds > clone.MAX_SECONDS else "")})
+                  "meter_text": f"{clone.MAX_SECONDS} of {seconds:.0f} s used" if seconds > clone.MAX_SECONDS else f"{seconds:.0f} s"})
     for r in candidates:  # the ones in use, in a list of their own; \u00d7 takes one out, the file stays
         if not r["ticked"]:
             continue
@@ -979,8 +979,12 @@ def _clone_page(hub) -> list:
                       "name": words if r.get("added") else f"“{words}”",
                       "help": "Uploaded" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
                       "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
+    out = draft.get("dropped", "")
+    if out and not draft["ticked"].get(out, True):  # the last one taken out, to put back
+        r = next((r for r in candidates if r["path"] == out), {"text": os.path.basename(out)})
+        found.append({**button(f"clone.use.{out}", "Taken Out", r["text"][:61], "Undo"), "inset": True})
     found.append({"key": "clone.files", "kind": "file", "name": "More Recordings", "button": "Upload", "filter": CLONE_FILES,
-                  "indent": True, "folder": _recordings_folder(hub),
+                  "indent": True, "folder": _recordings_folder(hub), "primary": not ticked,
                   "help": "Yours, or someone else's with their agreement: one voice in each copy."})
     if not hub.cfg.keep_recordings:  # a setting, not a recording: after them
         found.append({**switch("keep_recordings", "Keep My Recordings", "New recordings are kept with their words, on this computer."),
@@ -1161,6 +1165,7 @@ def apply_clone(hub, key: str, value) -> str | None:
         draft["ticked"][key[10:]] = bool(value)
     elif key.startswith("clone.drop."):
         draft["ticked"][key[11:]] = False
+        draft["dropped"] = key[11:]
     elif key == "clone.files":
         for path in value if isinstance(value, list) else []:
             path = _linux_path(str(path)) if re.match(r"[A-Za-z]:\\|\\\\", str(path)) else str(path)
