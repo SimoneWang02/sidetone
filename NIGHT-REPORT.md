@@ -115,7 +115,8 @@ error. On the card a 285 s take took 3.4 s.
 **The stretch check's memory** (`_runs` on a 59 s recording with 20 stretches, processor's
 `small`, each run alone under a 4 GB cap, peak resident memory): all at once 3,335 MB in
 16.7 s; four at a time 1,207 MB in 14.5 s; one at a time 790 MB in 12.7 s (the model alone
-652 MB).
+652 MB). Checked against the old way on a 30 s recording with 8 stretches: the same language
+for each, likelihoods equal to two decimals.
 
 **The language guess** over the 2,032 distinct lines in the author's `voice.log`, with no
 languages named and with `en,it,zh`, before ed52ad3 and after f0bf178:
