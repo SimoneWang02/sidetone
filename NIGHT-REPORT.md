@@ -126,6 +126,22 @@ tests on each commit.
 
 None of these has been tried by you by hand.
 
+Re-checked afterwards, as someone trying to break them:
+
+- The words fix, in the lab with the agent's prompt open on screen (section 3). A turn of the
+  session's own takes the mark away again at its prompt or at its first own step, whichever
+  the hub hears of first, so words for a session that really is in a turn still wait.
+- The overlay fix adds a lock (`Hub._feeding`). It is taken before the hub's own lock and
+  never inside it, and nothing the step calls sends the overlay anything again, so it cannot
+  lock up. The terminals' tints had no such fault: they compare with what was last written.
+- The open prompt fix: the asking tool's own `PostToolUse` releases its request before the
+  check, so a prompt answered in the terminal does not stay "needs you".
+  One gap left, not built: a prompt of yours (or the session being woken) while an agent's
+  request is held sets "working" for that turn; the request stays on the overlay with its
+  keys, and the end of the turn sets "needs you" again.
+- The six hours fix leans on `Session.seen_file`. A Claude Code that writes no session files
+  gets the old six hours, as before.
+
 ## 3. Measured
 
 - **Claude Code's own session file says `busy` for as long as a background agent of the
