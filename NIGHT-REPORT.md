@@ -429,7 +429,8 @@ I tried to break each of its code fixes; the details and how to reproduce are in
 ## 8. Where I stopped, and what is left (07:25, the end of the night)
 
 Nothing was in hand when the night ended: the last item (findings 8 and 14) is committed, and
-every test passed after it. The branch is clean, 22 commits ahead of `main`, all local.
+every test passed after it. The branch is clean, and all its commits are local
+(`git log --oneline main..` lists them).
 
 What is left, in the order I would do it:
 
