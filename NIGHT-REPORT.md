@@ -288,6 +288,14 @@ not reach `claude` itself.
 - **The VS Code extension** and anything it types.
 - **A session idle for more than a day**: `listen.sh` and its hook both end at 86400 seconds,
   so such a session has no listener until its next prompt. Read, not waited for.
+- **A test of the hub's failed once in the push hook, not one of mine.** The first push of the
+  guard test (a commit that changes only `tests/test_hooks.py`) was refused at 01:51:
+  `test_hub.ClaudeCodesOwnRecords.test_another_command_of_the_session_does_not_answer_the_question`
+  (`tests/test_hub.py:2994`, 1 of 612). It starts real processes and reads the process list;
+  the same code had passed the whole run one push earlier, and four other sessions were
+  running tests. I did not touch that test: told to the hub session, and the push tried again.
+  If the last commit on the branch is the report and not the guard test, the second try
+  failed too and the guard test is only in this worktree (commit `e0180bd`).
 - **How long the night's commits took**: every commit and push waits on one test lock shared
   by the five sessions (7 minutes or more each). The fixes were written and tested within the
   first 40 minutes and then committed one by one from a queue; if a commit named in section 2
