@@ -163,6 +163,12 @@ Re-checked afterwards, as someone trying to break them:
   prompt open: `UserPromptSubmit` ("Stop hook feedback") 0.03 s later, the reply 2 s later,
   the prompt still up. After "Yes": the agent's `PostToolUse`, `SubagentStop` 0.9 s later, and
   0.02 s after that a `UserPromptSubmit` whose prompt is a `<task-notification>`.
+- **Two tools called together that both ask** (2.1.337, the lab, two `touch` commands in one
+  message): Claude Code asks one after the other. The second call's `PreToolUse` and
+  `PermissionRequest` came 0.02 and 0.05 s after the first one's `PostToolUse`, not before.
+  So a session never has two requests of its own open, and the hub does not let a second
+  one go while it waits its turn. The allow key answered the first; the second was held, its
+  notice came 6 s later, and answering it in the terminal released it. All as it should be.
 - **The hub's once-a-second upkeep** (`reconcile` and `publish`, a stand-in overlay, the real
   18 session files of tonight): 0.15 ms of processor with no session, 0.17 ms with 5, 0.22 ms
   with 20. That is 0.02 % of one core. Half of it is reading Claude Code's session files.
@@ -245,11 +251,9 @@ Re-checked afterwards, as someone trying to break them:
 
 ## 6. Not checked
 
-- **Brief item 3, permission requests never released**: read, not probed further. One doubt,
-  not proven: two permission requests of one session open at once. Claude Code's notice says
-  only that the session waits, the hub marks the oldest as confirmed, and the other is let go
-  after `permission_grace` as "answered in the terminal" although it is only waiting its
-  turn there. It would need a lab session with two calls that both ask.
+- **Brief item 3, permission requests never released**: read, and two lab runs (an agent's
+  prompt, two prompts at once). Not tried: a question (`AskUserQuestion`) or a plan from an
+  agent in the background, and a request whose hook Claude Code kills.
 - **Brief item 5, the keys together**: read through (clear, end, cancel, mute, new session,
   on a busy session, with the focus moving between two presses). Findings 7 and 8 came from
   it. Not driven through a real editor.
