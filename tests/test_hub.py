@@ -3018,6 +3018,43 @@ class ClaudeCodesOwnRecords(HubCase):
         self.assertTrue(wait_for(lambda: os.path.exists(hub._steer_file("s1"))))
         self.assertFalse(listener.wake.is_set())
 
+    def test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn(self):
+        """As above, when the agent's first sign after the turn's end is its request for a
+        permission (its own step reported after it, as steps are), and when its request was
+        already open as the turn ended."""
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        step = ev("PreToolUse", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"}, **agent)
+        for asks_first in (False, True):
+            with self.subTest(asks_before_the_turn_ends=asks_first):
+                hub = self.make(talk_feedback="none")
+                hub.on_event(ev("UserPromptSubmit", prompt="look into it"))
+                hub.on_event(ev("SubagentStart", **agent))
+                if asks_first:
+                    req = hub.request_permission(ask(**agent))
+                hub.on_event(ev("Stop", last_assistant_message=tag("An agent is looking.")))
+                if not asks_first:
+                    req = hub.request_permission(ask(**agent))
+                hub.on_event(step)
+                self.assertEqual(self.session()["state"], "needs_you")
+                listener = hub.listen("s1", "/work/alpha")
+                hub.follow_up("while it asks", "s1", delay=0)
+                self.assertTrue(wait_for(listener.wake.is_set), "the session is at its prompt")
+                self.assertEqual(hub.collect(listener), "while it asks")
+                listener = hub.listen("s1", "/work/alpha")
+                hub.abandon(req, "answered in the terminal")
+                self.assertEqual(self.session()["state"], "working")
+                hub.follow_up("and once it is allowed", "s1", delay=0)
+                self.assertTrue(wait_for(listener.wake.is_set))
+                self.assertFalse(os.path.exists(hub._steer_file("s1")))
+        hub = self.make(talk_feedback="none")  # only the notice of a request the hub had let go comes after the turn
+        hub.on_event(ev("UserPromptSubmit", prompt="look into it"))
+        hub.on_event(ev("Stop", last_assistant_message=tag("An agent is looking.")))
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))
+        hub.on_event(step)  # allowed in the terminal: the agent goes on
+        listener = hub.listen("s1", "/work/alpha")
+        hub.follow_up("after its notice", "s1", delay=0)
+        self.assertTrue(wait_for(listener.wake.is_set))
+
     def a_session_that_runs(self, *commands):
         """A stand-in for a session's process: for each line it is sent, it starts the next of
         `commands` the way Claude Code starts a Bash tool's command, in a shell of its own."""

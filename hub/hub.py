@@ -384,6 +384,7 @@ class Hub(Permissions, Talk):
                         else:
                             self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
                     else:
+                        s.resting = s.resting or s.state not in BUSY  # outside a turn of its own it is an agent's prompt
                         s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
                         self._say(s, s.asking or "I need your input", "needs_you", "notify")
                         s.asking = ""
@@ -404,7 +405,7 @@ class Hub(Permissions, Talk):
                 s.yours = s.limited = self._limit_said = False  # requests go through: the limit is over, or was never the account's
                 asking = [r for r in self.requests if r.session == sid and r.agent]
                 if asking:  # a subagent in the background still waits for an answer
-                    s.state, s.note = "needs_you", f"wants to: {asking[0].summary}"
+                    s.state, s.note, s.resting = "needs_you", f"wants to: {asking[0].summary}", True
             elif event == "StopFailure":
                 s.state, s.activity, s.turn_started = "failed", "", None
                 error = str(ev.get("error") or "unknown").replace("_", " ")
