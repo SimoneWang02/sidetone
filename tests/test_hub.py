@@ -3062,6 +3062,15 @@ class ClaudeCodesOwnRecords(HubCase):
         hub.reconcile()
         self.assertEqual(self.session()["state"], "needs_you")
         self.assertFalse(req.done.is_set())
+        hub.abandon(req, "answered in the terminal")
+        hub.on_event(ev("UserPromptSubmit", prompt="and again"))
+        hub.on_event(step)
+        hub.talk_target, hub._sent = "s1", None  # no words of the last seconds for the key to take back
+        hub.cancel()  # the cancel key, then Esc (the editor types it): the agent's next step must still meet the stop
+        self.assertTrue(os.path.exists(hub._stop_file("s1")))
+        writes("user", "[Request interrupted by user]")
+        hub.reconcile()
+        self.assertTrue(os.path.exists(hub._stop_file("s1")), "hooks/stop.sh stops the agent with it")
 
     def test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once(self):
         """What an agent in the background does is reported under its session's id, and the

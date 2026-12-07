@@ -666,8 +666,10 @@ class Hub(Permissions, Talk):
     def _interrupted_beside_an_agent(self, s, info: dict) -> bool:
         """Esc in a session's own turn while an agent of it works in the background: Claude
         Code's file goes on saying "busy" until the agent has ended, so only the session's
-        record tells. Read only for a session in a turn that has such an agent."""
-        if info["status"] != "busy" or s.resting or not s.turn_started or all(a.done for a in s.agents.values()):
+        record tells. Read only for a session in a turn that has such an agent. Not for one
+        asked to stop: its stop file has to stay for the agent's next step (hooks/stop.sh)."""
+        if (info["status"] != "busy" or s.resting or not s.turn_started or s.id in self._stopping
+                or all(a.done for a in s.agents.values())):
             return False
         began = time.time() - (time.monotonic() - s.turn_started)
         return usage.interrupted(usage.transcript(self.cfg.projects_dir, s.id)) > began
