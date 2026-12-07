@@ -143,6 +143,19 @@ class WhereTalkingMeetsTheRest(HubCase):
         hub.on_event(ev("SessionStart", sid="b", cwd="/w/b"))
         return hub
 
+    def test_a_tap_that_moves_the_focus_between_the_two_presses_of_clear_only_asks_again(self):
+        hub = self.make(talk_tap="next")
+        base.TAP = 10  # every press here is a tap
+        hub.talk_target = "a"
+        hub.clear_key()
+        self.assertEqual(self.overlay.of("banner")[-1]["text"], "Clear a?")
+        self.assertTrue(hub.talk_start())
+        hub.talk_end()
+        self.assertEqual(hub.talk_target, "b")
+        hub.clear_key()  # within the 3 s, but the focus is on b now
+        self.assertEqual(self.overlay.of("banner")[-1]["text"], "Clear b?")
+        self.assertEqual(hub._clearing, {})
+
     def test_a_prompt_of_another_session_is_still_said_after_you_talked(self):
         hub = self.make()
         hub.request_permission(ask(sid="a", cwd="/w/a"))
