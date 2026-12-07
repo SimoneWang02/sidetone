@@ -3,9 +3,9 @@
 Branch `night/research`. No code changed: this session reads, runs and reports. Bugs found in
 other sessions' files are also in their inboxes.
 
-Status: done at 01:50 (started 00:15).
+Status: done at 01:50 (started 00:15); merge rehearsal added 05:20 to 05:50 (section 11).
 Sections 1 to 6 are the ones the rules ask for; 7 to 10 are what the brief asks for
-(evaluation, outward, what to build next, test health).
+(evaluation, outward, what to build next, test health); 11 is the morning's merge rehearsal.
 
 **The point, first.** The core works: 99.2% of prompted turns are spoken, and 97% of lines
 are said while the reply still streams. The weak spots: a turn that ends without its line is
@@ -541,7 +541,8 @@ never even compiled by it.
     real processes and fail on a crowded machine" (`.githooks/check.sh:19`, written
     2026-11-25). Four suites at once did not fail tonight. One sample on a quiet machine is
     not enough to drop the lock; it is worth trying again before the next night of several
-    sessions, as tonight four pushes queued behind it for up to six minutes.
+    sessions, as tonight four pushes queued behind it for up to six minutes. (Since then the
+    lock has a reason again: a new hooks test fails when two suites overlap, section 11.)
 - **Flaky**: none seen in five runs, nor in the four crowded ones. The same test never took
   more than 0.65 s longer in one run than in another
   (`Companions.test_one_whose_request_failed_goes_without_a_cheer`, 1.84 to 2.49 s).
@@ -582,3 +583,80 @@ never even compiled by it.
     `tts` `_listen`, the tests use `FakeRecorder`), the graphics card (`gpu.py`, 63%),
     loading the real voice model (`tts` `load`, `reload_piper`), and the downloads
     (`packs.install_piper`, the settings window's Pocket TTS install and Hugging Face login).
+
+## 11. Merge rehearsal (05:20 to 05:50)
+
+**The point**: the six branches merge onto main without one code conflict, and three full
+runs of the merged code fail only two tests, the same two each time, which fail on main too
+under the night's isolation settings. No failure shows up only when two branches meet. The one conflict is the report itself: every branch adds `NIGHT-REPORT.md` at the root.
+The 29 tests the four code branches added are steady when run alone (20 runs, all pass), but
+one of the hooks' errors when two copies of the suite run at once (1 in 20 copies), as every
+copy uses the same socket name in `/dev/shm`.
+
+- **How**: a scratch worktree of main (`2399376`), merged with `git merge --no-ff` in the
+  order asked: hooks `49f7559`, hub `44db6cb`, voice `552411f`, overlay `639b818`, design
+  `3304aa6`, research `ff0a95c`. Since then voice (`486d78b`) and overlay (`76df39d`) added
+  only report text, so the merged code is still theirs. Nothing pushed, no branch made or
+  moved; the worktree is removed.
+- **Conflicts**: only `NIGHT-REPORT.md`, an add/add conflict at the hub, overlay and research
+  merges. Two more hide: voice's and design's reports merge without a word whenever the root
+  has none at that moment, and the next branch's report then conflicts with theirs. How I
+  would solve it (the owners decide): before merging, move each branch's report to a file of
+  its own (for example `docs/dev/night/2026-12-07/<name>.md`, or out of the repo); then the
+  six merge with no conflict at all, and in any order, as no code file is changed by two
+  branches (31 files across the four code branches, each in one only). Research and design
+  also add `night-notes/` (no clash, different files): worth deciding whether those notes
+  belong in main at all.
+- **Full suite on the merged tree**, three runs one after another, each isolated as
+  RULES.md says (own `CS_RUN`, `CS_STATE`, `XDG_CONFIG_HOME`, `SIDETONE_OVERLAY=off`,
+  `SIDETONE_TTS=null`, `SIDETONE_TERMINAL=off`), under the hooks' lock, in a 4 GB memory
+  scope: 630 tests (601 on main plus the 29 new), 117.7, 117.6 and 115.9 s, load 5.9, 5.7
+  and 1.3 at the start (other sessions' hooks were running). Each run: 628 passed, the same
+  two failed, in `tests/test_settings.py` (`Chosen`, lines 327 and 377).
+- **Those two are not the merge**: they fail on main alone too, and only because of
+  `SIDETONE_TERMINAL=off`, which `Config.load` honours (`hub/base.py:545`) and the tests'
+  `patch.dict` leaves in place. Without it they pass on the merged tree. The push hook runs
+  without the variable, so it never sees them; anyone who runs the suite the isolated way
+  CLAUDE.md and RULES.md describe sees two red tests. Sent to the overlay inbox (it owns the
+  file) with a one-line mend.
+- **Where the branches meet, read by hand** (the suite passing does not prove these fit):
+  - Words for a session whose background agent works on after its turn: hooks and hub each
+    fixed half. The hooks no longer let an agent's step take the words (`hooks/stop.sh`, the
+    `agent_id` check); the hub hands them over at once when only an agent is working
+    (`Talk._in_turn`, `Session.resting`). Together: during the session's own turn, words wait
+    for the session's own next step, not its agent's; after its turn, they wake it at once.
+    Neither half undoes the other.
+  - Two recordings close together: voice made the transcriber take one recording at a time
+    (`hub/stt.py`, `_busy`), the hub reads the language and marks right after the words
+    (`hub/talk.py:149`). They fit. Left: `leaned` and `parts` are still read from the shared
+    transcriber afterwards (`hub/talk.py:155-157`), but only for a line in `hub.log`.
+  - The hub's new `_feeding` lock and the overlay's `build(folder=...)` do not touch.
+- **For the morning merge**: the live hooks run from the main checkout, so they change the
+  moment main does, while the old hub keeps running. No hook changed what it sends the hub or
+  expects back (read: `display.sh`, `speak.sh`, `stop.sh`, `voice-reminder.sh`, `lib.sh`), so
+  new hooks with the old hub are safe. The hub fixes (`hub.py`, `permissions.py`, `state.py`,
+  `talk.py`, `stt.py`, `tts.py`) need `sidetone hub restart`, and `Overlay.cs` changed, so
+  `sidetone overlay restart`; look first with `pgrep -x parec -a`.
+- **Each merge commit runs the commit hook** (the quick tests, behind the shared lock): about
+  a minute per merge tonight, longer while other sessions push. `night/hub` never went
+  through the push hook (its push was refused), so these three runs are the first full runs of
+  its tip I know of outside its own session.
+- **The 29 new tests** (hooks 11, hub 8, voice 7, overlay 3), on the merged tree, isolated
+  as above (counts in `night-notes/merge/flaky.txt`, the failing log beside it):
+  - 20 runs one at a time: all pass, 3.9 s each. No test's time varies by more than 0.04 s
+    between runs; the slowest is the editor extension's two terminals (1.5 s).
+  - 5 rounds of 4 copies at once: 19 pass, 1 error,
+    `test_hooks.SomeoneElsesRunFolder.test_a_socket_there_cannot_answer_a_permission_prompt`
+    (`tests/test_hooks.py:62`, "Address already in use"). That class's two tests use fixed
+    names, `/dev/shm/hub.sock` and `/dev/shm/steer`, shared by every copy: a check that the
+    name is free, then the bind, leave room for another copy in between. The same two
+    skipped ("is in use") in 12 of the 20 crowded copies, so when suites overlap they also
+    quietly test less. The hooks' lock keeps two hook runs apart, not a run by hand beside a
+    hook run (tonight several sessions ran tests by hand). Not a product bug; sent to the
+    hooks inbox with a one-line mend (skip on a failed bind, as on a name in use). Weaker,
+    not seen: a run killed mid-test leaves the socket behind, and both tests then skip on
+    every later run.
+- **Not checked in the rehearsal**: a real Claude session on the merged hooks (the suite runs
+  the real hook scripts against a real hub, but not Claude Code itself), the overlay's look
+  (its source compiles in the suite; no pictures taken), and the hub branch's own report text
+  against its code. The scratch worktree is removed; the merge exists nowhere now.

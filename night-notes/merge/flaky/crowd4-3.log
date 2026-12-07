@@ -1,0 +1,42 @@
+...E....../home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/re/_parser.py:261: ResourceWarning: unclosed <socket.socket fd=3, family=1, type=1, proto=0>
+  def get(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...................
+======================================================================
+ERROR: test_a_socket_there_cannot_answer_a_permission_prompt (test_hooks.SomeoneElsesRunFolder.test_a_socket_there_cannot_answer_a_permission_prompt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/st-merge/tests/test_hooks.py", line 62, in test_a_socket_there_cannot_answer_a_permission_prompt
+    server.bind(path)
+OSError: [Errno 98] Address already in use
+
+Slowest test durations
+----------------------------------------------------------------------
+1.519s     test_the_hub_holds_every_terminal_when_two_open_close_together (test_vscode_extension.TheExtension.test_the_hub_holds_every_terminal_when_two_open_close_together)
+0.501s     test_each_recording_keeps_its_own_language (test_voice_edges.TwoRecordingsAtOnce.test_each_recording_keeps_its_own_language)
+0.353s     test_a_line_that_came_while_you_talked_has_not_waited_less_than_nothing (test_voice_edges.TalkingWhileLinesWait.test_a_line_that_came_while_you_talked_has_not_waited_less_than_nothing)
+0.326s     test_a_session_id_with_a_path_in_it_names_no_file_outside_the_state_folder (test_hooks.WithoutAHub.test_a_session_id_with_a_path_in_it_names_no_file_outside_the_state_folder)
+0.301s     test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one (test_hub.OverlayFeed.test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one)
+0.229s     test_the_window_compiles_with_windows_own_compiler (test_overlay_start.CompilingTheWindow.test_the_window_compiles_with_windows_own_compiler)
+0.158s     test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked (test_install.Installing.test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked)
+0.108s     test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run (test_install.Installing.test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run)
+0.106s     test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn (test_hub.ClaudeCodesOwnRecords.test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn)
+0.080s     test_two_backups_in_the_same_second_are_both_kept (test_install.Installing.test_two_backups_in_the_same_second_are_both_kept)
+0.064s     test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once (test_hub.ClaudeCodesOwnRecords.test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once)
+0.041s     test_its_stretches_go_through_the_model_one_at_a_time (test_voice_edges.ALongMixedRecording.test_its_stretches_go_through_the_model_one_at_a_time)
+0.023s     test_an_uploaded_stereo_recording_is_heard_as_one_channel (test_clone.Example.test_an_uploaded_stereo_recording_is_heard_as_one_channel)
+0.022s     test_a_monitor_that_is_not_a_number_is_refused (test_hooks.TheCommand.test_a_monitor_that_is_not_a_number_is_refused)
+0.021s     test_a_recording_written_down_meanwhile_does_not_lend_its_words_to_the_one_before (test_talk_order.TwoRecordings.test_a_recording_written_down_meanwhile_does_not_lend_its_words_to_the_one_before)
+0.016s     test_a_config_file_that_cannot_be_read_means_a_new_install (test_hooks.TheReminder.test_a_config_file_that_cannot_be_read_means_a_new_install)
+0.016s     test_a_step_of_one_of_its_agents_does_not_take_them (test_hooks.WordsLeftForASessionsNextStep.test_a_step_of_one_of_its_agents_does_not_take_them)
+0.005s     test_a_hook_makes_it_ours_before_anything_is_looked_for_in_it (test_hooks.ARunFolderNotYetThere.test_a_hook_makes_it_ours_before_anything_is_looked_for_in_it)
+0.005s     test_words_left_there_for_a_step_are_not_handed_to_claude (test_hooks.SomeoneElsesRunFolder.test_words_left_there_for_a_step_are_not_handed_to_claude)
+0.004s     test_another_step_does_not_hide_a_prompt_that_is_still_open (test_hub.Permissions.test_another_step_does_not_hide_a_prompt_that_is_still_open)
+0.002s     test_a_session_left_open_and_quiet_for_hours_keeps_its_place (test_long_day.OpenForHours.test_a_session_left_open_and_quiet_for_hours_keeps_its_place)
+0.002s     test_esc_with_a_command_left_running_shows_idle_too (test_hub.ClaudeCodesOwnRecords.test_esc_with_a_command_left_running_shows_idle_too)
+
+(durations < 0.001s were hidden; use -v to show these durations)
+----------------------------------------------------------------------
+Ran 29 tests in 3.905s
+
+FAILED (errors=1)

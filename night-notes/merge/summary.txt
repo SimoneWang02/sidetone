@@ -1,0 +1,5 @@
+merged tree b647b65, started 05:22
+run1 rc=1 117.7 s load_at_start=5.87 05:24
+run2 rc=1 117.6 s load_at_start=5.66 05:27
+run3 rc=1 115.9 s load_at_start=1.30 05:33
+test_settings.py alone on the merged tree without SIDETONE_TERMINAL: OK
