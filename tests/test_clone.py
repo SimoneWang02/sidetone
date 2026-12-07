@@ -76,6 +76,19 @@ class Example(unittest.TestCase):
         self.assertEqual(len(pcm) / 2 / clone.RATE, clone.MAX_SECONDS)
         self.assertAlmostEqual(np.abs(np.frombuffer(pcm, "<i2")).max() / 32767, 0.9, delta=0.01)  # evened out
 
+    def test_an_uploaded_stereo_recording_is_heard_as_one_channel(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        mono = np.concatenate([quiet(0.5), tone(6), quiet(0.7)])
+        path = os.path.join(tmp, "phone.wav")
+        with wave.open(path, "wb") as w:  # most recordings made elsewhere have two channels
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            both = np.repeat(np.interp(np.arange(0, len(mono), RATE / 44100), np.arange(len(mono)), mono), 2)
+            w.writeframes((both * 32767).astype("<i2").tobytes())
+        self.assertAlmostEqual(clone.speech_seconds(path), 6.24, delta=0.1)
+        self.assertAlmostEqual(len(clone.example([path])) / 2 / clone.RATE, 6.24, delta=0.1)
+
     def test_too_little_speech_is_said_so(self):
         tmp = tempfile.mkdtemp(prefix="cs-test-")
         short = write(os.path.join(tmp, "a.wav"), np.concatenate([quiet(0.5), tone(2), quiet(0.7)]))

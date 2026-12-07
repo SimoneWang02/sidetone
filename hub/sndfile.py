@@ -2,7 +2,7 @@
 
 libsndfile is already on every machine the voice runs on: paplay (pulseaudio-utils) is built on
 it. So the recorded samples of voices not downloaded yet (hub/samples/, played by the ▶ in the
-settings window) need no Python package of their own. Mono, 16-bit samples in and out.
+settings window) need no Python package of their own. 16-bit samples, mono out.
 """
 from __future__ import annotations
 
@@ -43,7 +43,8 @@ def _sndfile():
 
 
 def read(path: str):
-    """(samples as int16 numpy array, rate) of a mono sound file. OSError if it cannot be read."""
+    """(samples as int16 numpy array, rate) of a sound file, its channels averaged into one.
+    OSError if it cannot be read."""
     import numpy as np
 
     lib, info = _sndfile(), _Info()
@@ -51,11 +52,10 @@ def read(path: str):
     if not handle:
         raise OSError(f"cannot read {path}: {lib.sf_strerror(None).decode(errors='replace')}")
     try:
-        if info.channels != 1:
-            raise OSError(f"{path} is not mono")
-        samples = np.zeros(info.frames, dtype=np.int16)
+        samples = np.zeros(info.frames * info.channels, dtype=np.int16)
         got = lib.sf_readf_short(handle, samples.ctypes.data, info.frames)
-        return samples[:got], info.samplerate
+        samples = samples[:got * info.channels].reshape(-1, info.channels)
+        return samples.mean(axis=1).astype(np.int16) if info.channels > 1 else samples[:, 0], info.samplerate
     finally:
         lib.sf_close(handle)
 
