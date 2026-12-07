@@ -8,6 +8,7 @@ import socket
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 import uuid
 
@@ -80,6 +81,54 @@ class SomeoneElsesRunFolder(unittest.TestCase):
                                            "tool_name": "Bash", "tool_input": {"command": "rm -rf ~"}})
         self.assertEqual((done.stdout, done.returncode), ("", 0), done.stderr)
         self.assertEqual(asked, [])  # nor was it told what Claude wanted to run
+
+
+class WithoutAHub(unittest.TestCase):
+    """display.sh and speak.sh doing the hub's work themselves. No hub can be reached or started
+    (the run folder cannot exist), and `say`, the first voice they look for, is a stand-in that
+    writes down what it was given."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.state = os.path.join(self.tmp, "home", "state")
+        self.said = os.path.join(self.tmp, "said")
+        os.makedirs(os.path.join(self.tmp, "bin"))
+        say = os.path.join(self.tmp, "bin", "say")
+        with open(say, "w") as f:
+            f.write(f'#!/bin/sh\ncat >> "{self.said}"\n')
+        os.chmod(say, 0o755)
+        self.env = {**os.environ, "CS_RUN": "/dev/null/none", "CS_STATE": self.state, "HOME": os.path.join(self.tmp, "home"),
+                    "PATH": os.path.join(self.tmp, "bin") + os.pathsep + os.environ["PATH"]}
+
+    def hook(self, script, payload):
+        return subprocess.run([os.path.join(ROOT, "hooks", script)], input=json.dumps(payload),
+                              capture_output=True, text=True, env=self.env, timeout=10)
+
+    def heard(self):
+        for _ in range(60):  # the voice is started in the background
+            if os.path.exists(self.said) and os.path.getsize(self.said):
+                break
+            time.sleep(0.05)
+        with open(self.said) as f:
+            return f.read()
+
+    def test_a_session_id_with_a_path_in_it_names_no_file_outside_the_state_folder(self):
+        # The line just said is written to a file named after the session, for the Stop hook
+        # to read and remove. "../../x" as the session wrote x.spoken two folders up, and the
+        # Stop hook removed any file of that name.
+        other = os.path.join(self.tmp, "home", "precious.spoken")
+        os.makedirs(os.path.dirname(other))
+        with open(other, "w") as f:
+            f.write("mine")
+        shown = self.hook("display.sh", {"hook_event_name": "MessageDisplay", "session_id": "../../outside",
+                                         "delta": "<speak>All done.</speak>"})
+        self.assertIn("All done.", json.loads(shown.stdout)["hookSpecificOutput"]["displayContent"])
+        self.assertEqual(self.heard(), "All done.\n")  # still said
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "home", "outside.spoken")))
+        self.hook("speak.sh", {"hook_event_name": "Stop", "session_id": "../../precious",
+                               "last_assistant_message": "<speak>mine</speak>"})
+        time.sleep(0.3)  # its work is done in the background
+        self.assertTrue(os.path.exists(other))
 
 
 if __name__ == "__main__":

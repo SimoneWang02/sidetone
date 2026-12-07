@@ -42,6 +42,7 @@ if voice_off; then   # muted: only the rewrite
   exit 0
 fi
 session=$(jq -r '.session // "unknown"' <<<"$out")
+case $session in ''|.*|*/*) session=unknown ;; esac   # it names a file
 mkdir -p "$CS_STATE/.state"
 printf '%s' "$speech" > "$CS_STATE/.state/$session.spoken"   # lets the Stop hook (or the hub) skip a repeat
 . "$CS_ROOT/hooks/tts-lib.sh"

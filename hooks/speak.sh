@@ -20,6 +20,7 @@ speak_from() {  # prefer the last line that is exactly a <speak> tag; else the l
 (
   . "$CS_ROOT/hooks/tts-lib.sh"
   session=$(jq -r '.session_id // "unknown"' <<<"$input")
+  case $session in ''|.*|*/*) session=unknown ;; esac   # it names a file
   transcript=$(jq -r '.transcript_path // empty' <<<"$input")
   speech=""
 
