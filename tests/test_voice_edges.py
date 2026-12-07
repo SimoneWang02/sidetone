@@ -2,6 +2,7 @@
 import os
 import sys
 import threading
+import time
 import types
 import unittest
 import unittest.mock
@@ -11,6 +12,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "hub"))
 import stt  # noqa: E402
+import tts  # noqa: E402
 
 
 class TwoRecordingsAtOnce(unittest.TestCase):
@@ -75,6 +77,22 @@ class ALongMixedRecording(unittest.TestCase):
         self.assertEqual(sum(batches), 60)  # every stretch was looked at
         self.assertEqual(max(batches), 1, batches)
         self.assertEqual(len(found), 60)  # one language after the other: no run joined
+
+
+class TalkingWhileLinesWait(unittest.TestCase):
+    def test_a_line_that_came_while_you_talked_has_not_waited_less_than_nothing(self):
+        waited = {}
+        queue = tts.SpeechQueue(tts.NullEngine(), on_done=lambda u, label, w, first, outcome: waited.update({u.text: w}))
+        self.addCleanup(queue.close)
+        queue.pause()
+        before = time.monotonic()
+        while time.monotonic() - before < 0.3:  # talking
+            time.sleep(0.01)
+        queue.put(tts.Utterance(text="Came while you talked.", voice="af_heart", session="b"))
+        time.sleep(0.05)
+        queue.resume()
+        self.assertTrue(queue.wait_idle(5))
+        self.assertGreaterEqual(waited["Came while you talked."], 0.0)
 
 
 if __name__ == "__main__":
