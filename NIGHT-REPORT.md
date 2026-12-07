@@ -13,7 +13,8 @@ and streaming it would start the sound after 0.08 s (section 4). Of ten tests of
 against other features, four fail, on three problems. Two are in the hub's code and went to the
 hub session: a prompt answered by voice can be asked again, and the cancel key stops a
 session's work while "Clear?" is on screen. One is in mine: a feedback word said twice, for
-you to decide (section 8).
+you to decide (section 8). The hooks session's later fixes hold; the worst gap left there is that
+`sidetone mode-events on` writes its secret into files anyone on the machine can read (section 9).
 
 ## 1. Found
 
@@ -310,3 +311,30 @@ hooks still pass:
 
 Not tested: the end key's question (needs an editor stand-in; read in the code); the mute
 key's "voice off" sound plays while the microphone records, so it may end up in the words.
+
+## 9. Review of the hooks session's later fixes
+
+At 06:42 the orchestrator asked for a fresh read of six `night/hooks` commits. I ran them on
+a `git archive` copy with a fake home and played nothing. **All six do what they say.** The
+details went to `inbox/hooks.md`, and the extension point to `inbox/overlay.md`. What they
+miss, most important first:
+
+1. **`sidetone mode-events on` writes its secret into files anyone on the machine can read**
+   (b9f1c8c, `bin/sidetone:327-329`). The fix makes only *new* files private. On a normal
+   install both files already exist and are readable by all; here, `settings.json` and
+   `config.json` are both 644. The secret goes into both, and into each later backup. With it,
+   another local user could make the hub believe a session's permission mode, which decides
+   whether spoken words wait for a confirming tap.
+2. **The same command says "On" when it could not save the secret** (`bin/sidetone:338`). With
+   a read-only `config.json`, Claude Code is set up with a token the hub never gets, so every
+   mode event is refused and nothing says so.
+3. **The VS Code extension trusts the run folder without the new check** (f104e27 misses
+   `vscode/extension.js:43-50`). On a Mac, another user's link could answer the extension as
+   the hub and have it press Enter in our terminals, which answers a permission prompt. Read in
+   the code, not run on a Mac. Linux here blocks such links.
+4. Small: a config value of only spaces still shifts the reminder's settings (0fa7d80); a
+   20-digit monitor number passes the new check (378e38d), harmlessly.
+
+**The fallback voice still stops whole** (0c1d87a). With stand-ins for the voice and the
+player, a new line left none of the first speaker's three processes, and a stop none of the
+second's.
