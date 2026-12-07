@@ -4333,11 +4333,11 @@ namespace ClaudeSpeaks
             string head = orphan ? TalkWords() : found.Name, sub = orphan ? "" : found.Title, body = orphan ? "" : mine ? TalkWords() : found.FlashText;
             string kind = mine ? TalkKind() : "";
             bubbleMuted.Visibility = (muted || (found != null && found.Muted)) && mutedIconOn && !mine ? Visibility.Visible : Visibility.Collapsed;  // a line shown, not said
-            string shows = head + "\n" + sub + "\n" + body + "\n" + (orphan ? "" : found.State + found.Color) + listening + kind + Ui.SignInLight + Ui.TalkText;
+            string shows = head + "\n" + sub + "\n" + body + "\n" + (orphan ? "" : found.State + found.Color + found.Mode) + listening + kind + Ui.SignInLight + Ui.TalkText;
             if (shows != bubbleShows)
             {
                 bubbleShows = shows;
-                Heading(bubbleLine1, head, sub, orphan ? "" : found.Color);
+                Heading(bubbleLine1, head, sub, orphan ? "" : found.Color, orphan ? "" : found.Mode);
                 bubbleBadge.Show(Ui.SignInLight && !orphan ? "" : kind);  // with no session there is no light to put it in
                 bubbleLine2.Text = body;
                 bubbleLine2.Visibility = body.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

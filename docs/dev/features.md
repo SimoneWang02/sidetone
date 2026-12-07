@@ -1189,7 +1189,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `Request`: shown as "has a plan: <first heading>", said after the notification as "My plan is
   ready: … Say yes to approve it, or tell me what to change." A spoken yes or the allow key
   approves it; the hook hands the plan back as `updatedInput`, since a bare allow leaves the
-  dialog open (measured), and the session goes on as "manually approve edits". Other words
+  dialog open (measured), and the session goes on in the mode of **After Approving a Plan**
+  (`plan_approved_mode`, below). Other words
   take the permission-prompt way (`voice_at_prompt`): refused, the turn ended, the words sent
   as the next message; the session is still in plan mode and writes the plan again. Tried in
   a lab session: "Use goodbye instead of bye" gave a new plan with goodbye, "Yes" approved it.
@@ -1202,6 +1203,16 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   with paths). Haiku ignored a first wording ("When you present a plan with ExitPlanMode, put
   one line…") and followed "PLAN FILE: in the plan you write, the line right after the first
   heading must be…". The keys read "approve" and "refuse" for a plan. Picture: `plan`.
+  **After Approving a Plan** (`plan_approved_mode`: auto, the default; acceptEdits; default,
+  "Manual"), 2026-12-07. The author, by voice: "whenever I accept a plan it always goes to
+  edits ... make it a setting that goes to either edits or plan ... maybe another one that's
+  like the null version". Their log showed each plan approved with the key followed within a
+  second by the mode key twice, Edits to Plan to Auto, so "plan" was taken as Auto (a session
+  left in plan mode could not carry the plan out; Claude Code returns to the earlier mode
+  when the mode is still plan, `docs/dev/facts.md`). The cause: without a mode Claude Code
+  goes back to the mode before plan mode, and Shift+Tab reaches Plan through Edits. The hook
+  now hands a `setMode` with the approval. Auto is the default because it is the plan
+  dialog's first answer. Not checked: an account where auto mode is not offered.
 - Push-to-talk (`hub/stt.py` and the talk methods in `hub/talk.py`): while the talk key is held
   the voice goes quiet and `parec` records the default microphone; on release (plus a 0.4 s tail)
   `faster-whisper` `small.en` transcribes it. It is sent at once (the author, 2026-11-17: "too many
@@ -2333,7 +2344,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   the mode from each hook's `permission_mode`; Shift+Tab fires no hook, so a session idle at its
   prompt keeps the old tag until its next prompt (measured, `docs/dev/facts.md`, "Permission
   mode"). Kept across /clear (SessionStart carries no mode). Pictures `mode-open`; **not yet
-  seen live by the author**.
+  seen live by the author**. In the bubble too since 2026-12-07 (picture
+  `talk-transcribing-mode`), the author: "whenever I send a voice message and see it being
+  processed from the overlay, I don't see the working mode of the session".
 - **Switch Permission Mode** (2026-11-30, hotkey `mode_session`, Ctrl+Alt+P). The author: "a
   shortcut to switch the mode is pretty important", after Claude advised against it (the hub
   cannot see the switch; dialogs). `Hub.mode_key` has the VS Code extension (0.9.0, key `mode`)

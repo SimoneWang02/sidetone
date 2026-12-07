@@ -358,10 +358,13 @@ Roughly easiest first, the larger ones after.
 - [ ] A plan read out and answered by voice (asked 2026-12-03, from session sidetone 2): the
       plan dialog said only "I need your input". Now it says "My plan is ready: <its title>.
       Say yes to approve it, or tell me what to change." A spoken yes (or the allow key)
-      approves it as "manually approve edits"; any other words are the notes: the plan is
+      approves it; any other words are the notes: the plan is
       refused, the turn ends, and the words reach Claude as your next message, which still
-      plans. Tests and a lab session only; **not tried by the author**. Open: approving into
-      auto mode by voice (a `setMode` beside the approval, not tried).
+      plans. Tests and a lab session only; **not tried by the author**.
+      The mode it goes on in (2026-12-07): it was always Edits, the mode before Plan in the
+      Shift+Tab cycle; now "After Approving a Plan" (Auto by default, Edits, Manual) sets it.
+      Lab session only; **not tried by the author**. "Plan" as a choice was read as Auto (see
+      `docs/dev/features.md`): to confirm with them.
       Then the plan's own summary (asked the same night): in plan mode Claude is asked for a
       "Summary:" line under the plan's title, shown on the overlay and said after the title.
       Haiku wrote it in a lab session; **not seen by the author**.

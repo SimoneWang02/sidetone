@@ -3997,7 +3997,8 @@ class ThroughTheHooks(HubCase):
         hub.follow_up("Yes", session="s1", delay=0)
         decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
         # A bare allow leaves the plan dialog open (measured); the plan handed back closes it.
-        self.assertEqual(decision, {"behavior": "allow", "updatedInput": {"plan": "# Plan: Add bye"}})
+        self.assertEqual(decision, {"behavior": "allow", "updatedInput": {"plan": "# Plan: Add bye"},
+                                    "updatedPermissions": [{"type": "setMode", "mode": "auto", "destination": "session"}]})
         proc = self.start_plan_hook()
         hub.follow_up("Use goodbye instead of bye", session="s1", delay=0)
         decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]

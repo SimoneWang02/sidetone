@@ -447,6 +447,9 @@ send(type="talk", state="failed", name="web-app", text="Didn't catch that", seco
 shot("talk-failed", 0.5)
 send(type="talk", state="transcribing", name="web-app")
 shot("talk-transcribing", 0.5)
+send(type="state", sessions=sessions(focus="sidetone", modes={"web-app": "Edits"}), history=HISTORY)
+shot("talk-transcribing-mode", 0.5)
+send(type="state", sessions=sessions(focus="sidetone"), history=HISTORY)
 # A side question being answered by a copy of the session.
 send(type="talk", state="aside", name="web-app", text="By the way, which file was that?", hint="Answering on the side\u2026")
 shot("talk-aside", 0.5)

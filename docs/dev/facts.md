@@ -506,6 +506,13 @@ Measured facts about Claude Code, Windows, WPF, sound, speech models and this ma
   `{"behavior":"allow","updatedInput":<the tool_input>}` approves it, and the next
   `PostToolUse` says `permission_mode: default` ("Yes, manually approve edits"). A deny with a
   message closes it and the session stays in plan mode.
+  Corrected 2026-12-07 (Claude Code 2.1.337): that `default` was the mode before plan mode. The
+  tool sets `prePlanMode ?? "default"` when the session is still in plan mode (in the binary,
+  `ExitPlanModeV2Tool`; auto only if auto mode may still be used), so a session that reached
+  Plan with Shift+Tab, through Edits, goes on in `acceptEdits`. Measured in a haiku lab session
+  entered that way: the approval alone gave `acceptEdits`; with `updatedPermissions`
+  `[{"type":"setMode","mode":M,"destination":"session"}]` beside `updatedInput` the
+  `PostToolUse` said M, for `auto` and `default`.
 - Memory: the hub holds about 0.5 GB with Kokoro loaded and about 1.2 GB once Whisper `small.en`
   has been loaded by the first push-to-talk.
 - `sidetone hub stop` and `uninstall.sh` act on the hub of the current `XDG_RUNTIME_DIR`,

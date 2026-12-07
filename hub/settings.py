@@ -136,6 +136,8 @@ SECTIONS = [
         # are still read from config.json.
         switch("cancel_stops", "Cancel Key Interrupts Claude", "Like Ctrl+C: with nothing else to cancel, the cancel key stops "
                "the work of the session in focus. The session stays open."),
+        choice("plan_approved_mode", "After Approving a Plan", "The mode a plan you approve from the overlay, by key or "
+               "by voice, is carried out in.", ("auto", "Auto"), ("acceptEdits", "Edits"), ("default", "Manual")),
         # Off for a new install; its downside is under the info sign. The sentence is short because
         # a line with a tag does not wrap.
         {**switch("words_in_terminal", "Your Words in the Terminal", "What you said is written above the reply."),
@@ -246,7 +248,7 @@ SECTIONS = [
                "when its subagent finishes. Rest the mouse on one to read its task."),
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
-        switch("overlay.mode_label", "Permission Mode by the Name", "A small tag after a session's name in the details when it "
+        switch("overlay.mode_label", "Permission Mode by the Name", "A small tag after a session's name in the details and the bubble when it "
                "is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt."),
         switch("overlay.muted_session_mark", "Muted Sessions on the Bar", "A small struck-out speaker on the light of a session you muted by itself. "
                "The one beside its name in the details stays."),
