@@ -145,7 +145,6 @@ jq --arg root "$ROOT" '($root | if test("^[A-Za-z0-9_@%+:,./-]+$") then . else @
       $current[0] + {hooks: (reduce (($old | keys) + ($new | keys) | unique)[] as $event ({};
         .[$event] = (($old[$event] // []) | without_ours) + ($new[$event] // [])))}' | settings_write "$SETTINGS"
 echo "Hooks registered in $SETTINGS (backup: $backup)"
-[ "$mode_events" = 0 ] || "$ROOT/bin/sidetone" mode-events on
 
 # Put the command on the PATH as `sidetone` and the short `st`. A name that already
 # belongs to something else is left alone.
@@ -188,4 +187,6 @@ if [ $vscode = yes ]; then
     echo "Note: the VS Code extension could not be installed. Try in a VS Code terminal: sidetone vscode install"
   fi
 fi
+# Last: when it cannot be turned on the script ends here, with all the rest in place.
+[ "$mode_events" = 0 ] || "$ROOT/bin/sidetone" mode-events on
 echo "Done. Start a new Claude Code session and it will speak. Try: $try demo"

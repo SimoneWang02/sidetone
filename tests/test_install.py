@@ -283,6 +283,20 @@ class Installing(unittest.TestCase):
         with open(os.path.join(self.tmp, "cfg", "sidetone", "config.json")) as f:
             self.assertIn("mode_events_token", json.load(f), "still on: the hub must go on taking it")
 
+    def test_an_install_that_cannot_turn_mode_events_on_is_whole_all_the_same(self):
+        # It was turned on in the middle: when that was refused, the script ended there, with
+        # the hooks registered and the command not on the PATH.
+        os.makedirs(os.path.dirname(self.settings))
+        with open(self.settings, "w") as f:
+            json.dump({"env": {"OTEL_LOGS_EXPORTER": "otlp"}}, f)
+        self.env["PATH"] = os.pathsep.join(d for d in self.env["PATH"].split(os.pathsep)
+                                           if not os.path.exists(os.path.join(d, "sidetone")))
+        done = self.run_it("install.sh", "--hooks-only", "--mode-events")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("goes somewhere else", done.stderr)
+        self.assertNotIn("Done.", done.stdout)
+        self.assertTrue(os.path.islink(os.path.join(self.tmp, ".local", "bin", "sidetone")), done.stdout)
+
     def test_two_backups_in_the_same_second_are_both_kept(self):
         # install.sh --mode-events makes two within a moment. Named by the second alone, the
         # later one took the place of the earlier, and the settings as they were were gone.
