@@ -9,7 +9,7 @@ push-to-talk recording could take gigabytes of memory, and English lines could b
 another language's voice or replaced by a notice. The speech queue itself held up. From speak
 tag to sound takes about 380 ms here, and two thirds of that is the audio player, not the
 voice or the hub. The slowest voice is a copied one: a first sentence takes 1.0 s to make,
-and streaming it would start the sound after 0.08 s (section 4). Of nine tests of push-to-talk
+and streaming it would start the sound after 0.08 s (section 4). Of ten tests of push-to-talk
 against other features, four fail, on three problems. Two are in the hub's code and went to the
 hub session: a prompt answered by voice can be asked again, and the cancel key stops a
 session's work while "Clear?" is on screen. One is in mine: a feedback word said twice, for
@@ -276,13 +276,15 @@ ran them on a `git archive` copy in my scratchpad. **No fix is wrong.** The deta
 ## 8. Where push-to-talk meets the rest
 
 The orchestrator asked at 06:16 for tests of push-to-talk against the other features, in a
-silent hub with the fake microphone. I wrote nine tests. **Five hold** (committed, 7df59ef,
+silent hub with the fake microphone. I wrote ten tests. **Six hold** (committed, 7df59ef and 2bc1848,
 `tests/test_voice_edges.py` `WhereTalkingMeetsTheRest`):
 - another session's prompt is still said after you talked;
 - the mute key during a recording silences what waited, and the words still go;
 - the cancel key during a recording brings back every line that waited;
 - words for a session whose turn ends while you talk, or while they are written down,
-  reach it once.
+  reach it once;
+- a talk-key tap that moves the focus between the two presses of the clear key only asks
+  again ("Clear b?"), and clears nothing.
 
 **Four fail.** They are in `night-notes/where-features-meet.py`, outside the suite so the
 hooks still pass:
