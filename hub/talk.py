@@ -949,7 +949,7 @@ class Talk:
     # --- words for a busy session's next step ------------------------------------------------
 
     def _steer_file(self, sid: str) -> str:
-        return os.path.join(self.cfg.run, "steer", base.file_name(sid))
+        return os.path.join(self.cfg.run, "steer", sid)
 
     def _clear_steer(self) -> None:
         try:
@@ -965,7 +965,7 @@ class Talk:
         still take them back. Call with the lock held."""
         self._sync_steer(sid)
         texts = [t for t in self.followups.get(sid, []) if t != TAKE_BACK]
-        if not texts or self.cfg.followup_when != "step":
+        if not texts or self.cfg.followup_when != "step" or not SAFE_ID.match(sid):
             return
         path = self._steer_file(sid)
         try:
@@ -986,7 +986,7 @@ class Talk:
         if not given:
             return True
         path = self._steer_file(sid)
-        claimed = os.path.join(os.path.dirname(path), f".{os.path.basename(path)}.hub")  # the hook takes it the same way
+        claimed = os.path.join(os.path.dirname(path), f".{sid}.hub")  # the hook takes it the same way
         try:
             os.rename(path, claimed)
             os.unlink(claimed)
@@ -1015,7 +1015,7 @@ class Talk:
                     self._talk("sent", s, given, seconds=2.5, quiet=True)
 
     def _said_file(self, sid: str) -> str:
-        return os.path.join(self.cfg.run, "said", base.file_name(sid))
+        return os.path.join(self.cfg.run, "said", sid)
 
     def _clear_said(self) -> None:
         try:
@@ -1101,7 +1101,7 @@ class Talk:
     # --- stopping a turn ---------------------------------------------------------------------
 
     def _stop_file(self, sid: str) -> str:
-        return os.path.join(self.cfg.run, "stop", base.file_name(sid))
+        return os.path.join(self.cfg.run, "stop", sid)
 
     def _stop_turn(self, s) -> bool:
         """Ask a session to end the turn it is in. Nothing outside a terminal can press Esc in

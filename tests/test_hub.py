@@ -3676,11 +3676,12 @@ class ThroughTheHooks(HubCase):
         hub, sid = self.hub, "../outside"
         hub.on_event(ev("UserPromptSubmit", sid=sid, prompt="go"))
         with hub.lock:
-            hub._deliver(hub.sessions.by_id[sid], "use tabs")  # left for its next step
-        self.assertEqual(len(os.listdir(os.path.join(self.tmp, "steer"))), 1)
-        self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside")))
-        for named in (hub._stop_file, hub._said_file):
-            self.assertEqual(os.path.dirname(os.path.normpath(named(sid))), os.path.dirname(named("s1")))
+            hub._deliver(hub.sessions.by_id[sid], "use tabs")  # not left for its next step: the hooks refuse such an id
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside")))  # as its stop file and its words to show
+        listener = hub.listen(sid)
+        hub.on_event(ev("Stop", sid=sid))
+        hub.reconcile()
+        self.assertEqual(hub.collect(listener), "use tabs")  # at the end of its reply instead
         os.makedirs(os.path.join(self.tmp, ".state"))
         marker = os.path.join(self.tmp, "outside.spoken")  # beside .state, not in it: not display.sh's
         with open(marker, "w") as f:

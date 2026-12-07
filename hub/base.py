@@ -600,13 +600,6 @@ def _runs(shell: str, command: str) -> bool:
     return start in shell if len(start) >= 6 else True
 
 
-def file_name(sid: str) -> str:
-    """A session's id as the name of a file. One with a path in it must not name a file outside
-    the folder (the hooks refuse such an id too, hooks/stop.sh), and a leading dot is how a
-    file that is being taken is named."""
-    return re.sub(r"[/\0]", "_", sid).lstrip(".") or "_"
-
-
 def _spoken_name(name: str) -> str:
     """A session's name as it is said aloud: "api-server" becomes "api server"."""
     return re.sub(r"[-_.]+", " ", name).strip()
