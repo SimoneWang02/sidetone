@@ -1074,7 +1074,7 @@ class Hub(Permissions, Talk):
                            + (["allow"] if asking.get("multiSelect") else []) if asking
                            else ["allow", "deny"] if self.requests else [])
                           + (["cancel"] if self._talking or self._transcribing or self._pending or current or self._unsendable()
-                             or self._asides or self._stoppable() else [])
+                             or self._asides or self._asked() or self._stoppable() else [])
                           + (["focus_next", "focus_prev"] if len(self.sessions.by_id) > 1 else [])
                           # One session of several; with one alone the mute key says the same. Kept
                           # while any is muted, so that the last one left can be given its voice back.

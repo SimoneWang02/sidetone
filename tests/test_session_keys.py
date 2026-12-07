@@ -197,6 +197,36 @@ class SessionKeys(HubCase):
         self.assertEqual(press(3), [["opened", folder, None, ["cwd"]],
                                     ["shown", 9002, False], ["typed", 9002, "claude", True]])
 
+    def test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing(self):
+        """With "Clear a?" or "End a?" on screen the cancel key is a no to it. It knew nothing of
+        the question: it stopped a's turn, and the key pressed again within the three seconds
+        still cleared or ended (the voice session, 2026-12-07)."""
+        hub = self.make()
+        editor = hub.editor_waits([4001, 4002], opens=True, clears=True)
+        hub.publish()
+        self.assertNotIn("cancel", self.live())
+        hub.on_overlay({"type": "hotkey", "name": "clear"})
+        self.assertIn("cancel", self.live(), "with nothing else to cancel the key is not the hub's, and cannot say no")
+        hub.on_overlay({"type": "hotkey", "name": "cancel"})
+        self.assertEqual(self.overlay.of("banner")[-1], {"type": "banner"})
+        self.assertNotIn("cancel", self.live())
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))  # a works: the key alone would stop it
+        stop = os.path.join(self.tmp, "stop", "a")
+        for key, question in (("clear", "Clear a?"), ("end_session", "End a?")):
+            with self.subTest(key=key):
+                hub.on_overlay({"type": "hotkey", "name": key})
+                self.assertEqual(self.overlay.of("banner")[-1]["text"], question)
+                hub.cancel()
+                self.assertEqual(self.overlay.of("banner")[-1], {"type": "banner"}, "the question stays on screen")
+                self.assertFalse(os.path.exists(stop), "its work was stopped")
+                self.assertFalse(editor.wake.is_set(), "Escape was typed into its terminal")
+                hub.on_overlay({"type": "hotkey", "name": key})  # not the second press: it asks anew
+                self.assertEqual(self.overlay.of("banner")[-1]["text"], question)
+                self.assertFalse(editor.wake.is_set())
+                hub.cancel()
+        hub.cancel()  # no question up: the key that stops a turn, as before
+        self.assertTrue(os.path.exists(stop))
+
     def test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended(self):
         hub = self.make()
         hub.sounds = FakeSounds()

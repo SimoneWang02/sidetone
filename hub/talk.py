@@ -1331,9 +1331,10 @@ class Talk:
 
     def cancel(self) -> None:
         """The cancel key: stop recording, or take back a follow-up (one still being worked
-        out, one on screen, or one sent in the last few seconds), or cut the line being spoken,
-        or, with none of those, end the turn of the session in focus."""
-        stopped = dropped = False
+        out, one on screen, or one sent in the last few seconds), or say no to the question of
+        the clear or end key, or cut the line being spoken, or, with none of those, end the turn
+        of the session in focus."""
+        stopped = dropped = unasked = False
         with self.lock:
             talking, self._talking = self._talking, None
             about = self.sessions.by_id.get(self._pending.session) if self._pending else self._target()
@@ -1345,6 +1346,11 @@ class Talk:
             if talking or had_pending or hearing:
                 self._talk("failed", about, "Cancelled", seconds=1.5)
                 self._signal("failed")
+            elif self._asked():  # "Clear X?" or "End X?" is on screen: the key takes it back
+                log(self.cfg, "hub.log", f"{'clear' if self._clear_armed else 'end'} [{self._asked()[:8]}] not done: the cancel key took the question back")
+                unasked, self._clear_armed, self._end_armed = True, None, None
+                if self.overlay:
+                    self.overlay.send({"type": "banner"})
             elif self._asides:  # a side question is being answered: that is what the key takes back
                 asked = self._asides.get(about.id if about else "") or list(self._asides.values())[-1]
                 dropped = self._drop_aside(asked)
@@ -1363,9 +1369,19 @@ class Talk:
             self._mic.stop()
             self._push_to_mute(False)
             self.speech.resume()
-        elif not (had_pending or took_back or hearing or stopped or dropped):
+        elif not (had_pending or took_back or hearing or stopped or dropped or unasked):
             self.speech.skip()
         self.publish()
+
+    def _asked(self) -> str:
+        """The session the clear or end key has asked about and still waits for its second
+        press on ("Clear X?", "End X?"); "" with no such question up. Not Claude Code's own
+        question before it exits ("X has background work"): that one stays open in its
+        terminal whatever the hub takes back. Call with the lock held."""
+        now, clear, end = time.monotonic(), self._clear_armed, self._end_armed
+        if clear and now - clear[1] < CLEAR_TWICE:
+            return clear[0]
+        return end[0] if end and not self._end_anyway and now - end[1] < END_TWICE else ""
 
     def listen(self, sid: str, cwd: str = "", after_clear: bool = False) -> Listener:
         """A session's hook starts waiting for follow-ups; it replaces that session's older one."""
