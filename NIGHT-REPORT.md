@@ -78,7 +78,7 @@ Ranked by how much it would hurt a user.
    "has gone apart from main (19 and 21 commits)": it is now 204 commits behind and 21
    ahead, untouched since 2026-11-24.
 
-(more coming: test health from five runs, features.md against the code)
+Test-suite health is in section 10.
 
 ## 2. Fixed
 
@@ -98,8 +98,8 @@ Nothing: this branch changes no code.
   tests, `test_hub` 47.4 s for 278, everything else 14 s. Five runs: in progress.
 - **Live hub log since 2026-11-16** (read-only): 3 tracebacks in three weeks, none since
   2026-12-01 (a `NameError` on 2026-11-16, fixed long ago; two connection resets from a client
-  hanging up). One native crash on 2026-11-17 (onnxruntime, "terminate called", the voice
-  model at start). Eight "overlay could not start: Input/output error: 'powershell.exe'",
+  hanging up). One onnxruntime error with a "terminate called" line on 2026-11-17, as the
+  voice model loaded; the hub answered a hotkey a minute later. Eight "overlay could not start: Input/output error: 'powershell.exe'",
   each right before the PC went down (Windows interop gone), so not a Sidetone fault.
 
 ## 4. For the author to decide
@@ -122,11 +122,124 @@ Nothing: this branch changes no code.
 
 ## 5. Proposed text for TODO.md / features.md
 
-(filling in)
+Corrections first (each checked against the code by me or by the read-only audit in
+`night-notes/features-vs-code.md`, which I spot-checked: items a, d and e below are
+confirmed by hand), then new items.
+
+**`docs/dev/features.md`, corrections** (line: what to write instead):
+
+- a. 91-95: the Italian list is Sara, Nicola, Paola, in that order (`hub/tts.py:32`), so
+  the first Italian session gets Sara, not Paola.
+- b. 97-99 and 2401-2402: the Chinese four are `zf_049`, `zf_006`, `zm_056`, `zm_057`, "the
+  four clearest as measured" (`hub/tts.py:33`); `settings.CHINESE_SHOWN` is gone, the window
+  lists `PREFERRED_VOICE["zh"] + CHINESE_CLARITY[:MOST_VOICES]` (`hub/settings.py:675`, `:795`).
+- c. 671-674: `label` is `always` or `never`, `never` by default; the automatic rule (name
+  said only with several sessions and no overlay) was dropped on 2026-11-20. "A pool of 13"
+  is now 7 (`hub/state.py:15`), and the order at 2356 is heart, bella, emma, michael, fenrir,
+  puck, george.
+- d. 1935: `base.CLEAR_CONFIRM` is 75 s, as line 986 already says, not 10 s.
+- e. 1241 and 1906-1907: the extension knows a fixed table of five keys (`escape`, `clear`,
+  `exit`, `confirm`, `mode`, `vscode/extension.js:82`) and types `claude` into a terminal it
+  opens; the hub still cannot have any other text typed. ("It knows no other key" was true
+  before 0.5.0.)
+- f. 1231: `cancel_stops` is true or false (`hub/base.py:328`); the old `"sent"` counts as on,
+  so "only when taking words back" no longer exists.
+- g. 1171: a quick tap of the talk key does nothing by default (`talk_tap`: `none`).
+- h. 361: `stt.GPU_PACKAGES` is now `gpu.WHISPER_PACKAGES` and `gpu.VOICE_PACKAGES`, loaded
+  by `gpu.load` (`hub/gpu.py`).
+- i. 1173: the window's label is "Talking to a Busy Session" (`hub/settings.py:121`).
+- j. 2358: `settings.ENGLISH_GRADES` is `KOKORO_GRADES`.
+- k. Small: 1170, the sent sign stays `max(2.5, unsend_seconds)`, 4 s by default
+  (`hub/talk.py:772`); 2078, the window is 790 wide; 2079-2080, the sections are Speech and
+  Colors, not Voice and Figures; 2113-2116, Clear the Chat is under Sessions with New and End
+  Session; 21, the `report.sh` row also has SubagentStart and SubagentStop; 1132 and 1161,
+  `Request` is in `base.py` and the talk methods in `talk.py`; 1380 `Orb.Shocked` and 2368
+  `FASTER` are gone; 2313, the test count is 601.
+
+**`docs/dev/features.md`, new** (under the first section, "How a line is spoken"):
+
+> **A turn with no line** (measured 2026-12-07 from 14 days of transcripts): 98.8% of replies
+> to a reminded prompt carry their line; of turns that wake without a prompt (a background
+> task ending, another session's message), 83%. The misses are replies that wait on
+> background work ("I'll wait for it to finish"). With no line, `Stop` only flashes "done"
+> (`hub/hub.py:390`); nothing is said.
+
+**`docs/dev/facts.md`, new** ("measured 2026-12-07, Claude Code 2.1.337, read in its
+program, not seen in a payload"):
+
+> - `Interrupt` hook event (2.1.335): the common fields plus `source` (`user` | `system`),
+>   `reason` (`stop` | `rewind` | `permission_denied` | `other`), and `via` (`terminal` |
+>   `client`) for a stop. Not sent for a shutdown or a turn sent to the background.
+> - `asyncRewake` cap (2.1.333): `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, default 8, summed over
+>   hooks; a wake from a hook that ran 2 s or more resets that hook's count, one that ran
+>   60 s or more always wakes, and any tool call clears the counts. Over the cap the output
+>   waits for the next turn ("started no turn: hook wake limit reached").
+> - `rewakeSummary`, `rewakeMessage` (internal): a hook's own settings, the line shown in the
+>   terminal in place of "Stop hook feedback" and the prefix Claude sees. Printed as JSON by
+>   the hook they count only for plugins from an official marketplace.
+> - Session files: `name`, `nameSource` (`auto`, `user`, `derived`), `nameSince`,
+>   `statusUpdatedAt`.
+> - Auto-compact near 400K on 1M models (2.1.334): the author's sessions compacted at 332K,
+>   383K and 250K (`compactMetadata.preTokens`, 2026-12-03 to 07).
+
+**`TODO.md`, stale text to change**:
+
+- Step 1, "Ending shows its progress": take out "Found on the way, not looked at: ... may go
+  on showing as working". `shell` counts as at its prompt since commit 400ebf4
+  (`hub/claude_sessions.py:25`).
+- Step 5, "Languages as packs": take out "Today `install.sh` fetches only English; Paola and
+  ... nothing fetches them." `install.sh:65` runs `sidetone languages`, which fetches.
+- Step 5, the Mac paragraph: "(19 and 21 commits)" is now 204 behind and 21 ahead
+  (2026-12-07), untouched since 2026-11-24.
+
+**`TODO.md`, new items**:
+
+- Step 2, To decide: what is said when a turn ends with no line (section 4, item 1); the
+  context arc's window, 1M or the auto-compact window (item 3); whether the first version
+  waits for the Mac and Linux branch, and if so merging main into it now (item 4).
+- Step 4, Small extras: "A waiting prompt said at once when its terminal is not in front"
+  (section 9, item 2); "Waiting on background work as a state of its own" (section 9, item 3);
+  "The `Interrupt` event for Esc, rewind and a denied prompt" (section 9, item 4).
+- Step 4: "Try `rewakeSummary` in a lab, so spoken words are not labelled Stop hook feedback;
+  and whether `ccsend` (Claude Code's own socket) can deliver them with no listener".
+- Step 6, before the repo is public: "`install.sh` checks the Claude Code version and says
+  what is needed"; "hook paths with a space" (in the hooks inbox); "a line in `hub.log` and
+  `sidetone status` when the overlay cannot start, and why" (in the hub inbox); the README's
+  stale lines (section 1, items 3 and 7).
+- Tests: "Compile `Overlay.cs` in the suite where Windows' compiler is found (0.24 s,
+  measured tonight; skipped elsewhere)" and "`test_characters.py` waits for the push as
+  `test_hub.py` does: it alone makes every commit take 52 s" (section 10).
+
+**`CLAUDE.md`**: Deps, "nothing in the project uses it yet" becomes "push-to-talk and the
+voice run on it when its libraries are installed (`hub/gpu.py`)"; "Where the code is" gains
+`characters.py` and `sketch.py` (figures beside the bubble, off by default), `clone.py`
+(copied voices, Pocket TTS), `gpu.py`, `language.py`; the extension is 0.9.0; Testing, "4 s"
+and "52 s" become about 52 s and 115 s (section 10).
 
 ## 6. Not checked
 
-(filling in)
+- **The real installer** was not run (the rules forbid it on this machine). The newcomer path
+  in section 7 is read from `README.md`, `install.sh` and the code; the space in a path was
+  proved with the same `jq` step, not a real install. `tests/test_install.py` (18 tests) runs
+  both scripts in a throwaway home.
+- **What an older Claude Code does with `MessageDisplay` in settings**: inferred from the
+  2.1.332 changelog line about another event; no old version was run.
+- **The `Interrupt` payload, the wake cap and `rewakeSummary`** were read in Claude Code's
+  program (2.1.337), not seen in a live session. A lab session (haiku in tmux, silent hub)
+  would confirm each in minutes; not done, to leave the shared usage to the sessions that fix
+  code.
+- **`ccsend`** and the projects marked unverified in `night-notes/similar-projects-new.md`
+  were not read on their own pages.
+- **`docs/dev/facts.md`** (1054 lines) was not checked against the code, only searched for
+  versions; `features.md` was checked for names and constants only, not for behaviour.
+- **`TODO.md`** was read for its open items (lines 1 to 900) and searched; the "Done" half
+  (lines 900 to 2556) was not read.
+- **The overlay** was compiled once (0.24 s, one warning) but not run; no picture was taken.
+- **Coverage** counts only code run inside the test process: the hub processes that tests
+  start, the hook scripts and the extension under Node are not counted (section 10).
+- The speak-line count covers sessions that had the hooks and the voice on; turns while
+  `~/.claude/voice-off` existed get no reminder and are not counted. Sessions are the
+  author's, mostly Opus, so the numbers may differ for other models.
 
 ## 7. Evaluation
 
@@ -317,3 +430,7 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 7. Not worth doing now, measured: the wrong session getting your words (7 taken back of
    1541), push-to-talk speed (0.25 s), the voice's start (0.37 s), the reload of the speech
    model after 10 idle minutes (about 0.5 s more on the first press).
+
+## 10. Test-suite health
+
+(filling in: runs 4 and 5 and a coverage run are waiting behind the other sessions' pushes)
