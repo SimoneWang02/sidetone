@@ -317,8 +317,9 @@ class TheCommand(unittest.TestCase):
     def test_a_monitor_that_is_not_a_number_is_refused(self):
         # jq failed on it and wrote no request, and an empty one went to the hub instead: what
         # "sidetone overlay" alone sends, so the overlay changed its view and nothing was said.
-        self.assertEqual(self.sidetone("overlay", "monitor", "two").returncode, 2)
-        self.assertEqual(self.asked, [])
+        for said in ("two", "1.5", "-1", "nan", "1e99"):  # all but the first are numbers to jq
+            self.assertEqual(self.sidetone("overlay", "monitor", said).returncode, 2, said)
+            self.assertEqual(self.asked, [], said)
         self.assertEqual(self.sidetone("overlay", "monitor", "1").returncode, 0)
         self.assertEqual(self.asked, [("/overlay", '{"monitor":1}\n')])
 

@@ -247,8 +247,8 @@ case ${1:-} in
       restart) echo '{"restart": true}' | hub_post /overlay >/dev/null ;;
       move) echo '{"move": true}' | hub_post /overlay >/dev/null && echo "drag the overlay now; it stays where you drop it" ;;
       monitor)
-        request=$(jq -nc --arg n "${3:-0}" '{monitor: ($n | tonumber)}' 2>/dev/null) || { usage; exit 2; }
-        hub_post /overlay <<<"$request" >/dev/null ;;
+        case ${3:-0} in *[!0-9]*) usage; exit 2 ;; esac   # a monitor's number: 0, 1, 2
+        jq -nc --arg n "${3:-0}" '{monitor: ($n | tonumber)}' | hub_post /overlay >/dev/null ;;
       hover)
         got=$(jq -nc --arg h "${3:-}" '{hover: $h}' | hub_post /overlay | jq -r '.hover // empty')
         [ -n "$got" ] && echo "hover: $got" || { echo "hover: always or keys (needs a hub that knows it: sidetone hub restart)"; exit 2; } ;;
