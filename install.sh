@@ -14,6 +14,7 @@ MODELS=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/sidetone/config.json
 models=1 hooks_only=0 languages= vscode=ask gpu=ask mode_events=0
 EXTENSION=sidetone.sidetone
+. "$ROOT/hooks/settings-lib.sh"
 while [ $# -gt 0 ]; do
   case $1 in
     --no-models) models=0 ;;
@@ -143,9 +144,7 @@ jq --arg root "$ROOT" '($root | if test("^[A-Za-z0-9_@%+:,./-]+$") then . else @
         | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));
       def without_ours: map(.hooks |= map(select(ours | not)) | select(.hooks | length > 0));
       $current[0] + {hooks: (reduce (($old | keys) + ($new | keys) | unique)[] as $event ({};
-        .[$event] = (($old[$event] // []) | without_ours) + ($new[$event] // [])))}' > "$SETTINGS.tmp"
-jq -e . "$SETTINGS.tmp" >/dev/null
-mv "$SETTINGS.tmp" "$SETTINGS"
+        .[$event] = (($old[$event] // []) | without_ours) + ($new[$event] // [])))}' | settings_write "$SETTINGS"
 echo "Hooks registered in $SETTINGS (backup: $backup)"
 [ "$mode_events" = 0 ] || "$ROOT/bin/sidetone" mode-events on
 

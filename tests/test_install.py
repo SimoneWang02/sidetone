@@ -204,6 +204,28 @@ class Installing(unittest.TestCase):
         self.assertEqual(run("uninstall.sh").returncode, 0)
         self.assertEqual(self.hooks(), {})
 
+    def test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked(self):
+        # Written anew and moved into place, a settings file kept to its owner (it may hold
+        # keys) became readable by everyone, and a link into a dotfiles folder a plain file.
+        kept = os.path.join(self.tmp, "dotfiles", "claude.json")
+        os.makedirs(os.path.dirname(kept))
+        os.makedirs(os.path.dirname(self.settings))
+        mine = {"env": {"MY_KEY": "secret"}}
+        with open(kept, "w") as f:
+            json.dump(mine, f)
+        os.chmod(kept, 0o600)
+        os.symlink(kept, self.settings)
+        for script, *args in (("install.sh", "--hooks-only"), ("bin/sidetone", "mode-events", "on"),
+                              ("bin/sidetone", "mode-events", "off"), ("uninstall.sh",)):
+            done = self.run_it(script, *args)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertTrue(os.path.islink(self.settings), (script, args))
+            self.assertEqual(os.stat(kept).st_mode & 0o777, 0o600, (script, args))
+            if script == "install.sh":
+                self.assertIn("Stop", self.hooks())
+        with open(kept) as f:
+            self.assertEqual(json.load(f), mine)
+
     def test_with_only_our_hooks_nothing_of_them_is_left(self):
         self.assertEqual(self.run_it("install.sh", "--hooks-only").returncode, 0)
         with open(os.path.join(ROOT, "hooks", "settings-snippet.json")) as f:

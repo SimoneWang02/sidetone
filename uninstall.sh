@@ -5,6 +5,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 EXTENSION=sidetone.sidetone
+. "$ROOT/hooks/settings-lib.sh"
 keep_vscode=0
 for option in "$@"; do
   case $option in
@@ -31,9 +32,7 @@ jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" '
     | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));
   if .hooks then .hooks |= (map_values(map(.hooks |= map(select(ours | not)) | select(.hooks | length > 0)))
                             | with_entries(select(.value | length > 0))) else . end
-  | if .hooks == {} then del(.hooks) else . end' "$backup" > "$SETTINGS.tmp"
-jq -e . "$SETTINGS.tmp" >/dev/null
-mv "$SETTINGS.tmp" "$SETTINGS"
+  | if .hooks == {} then del(.hooks) else . end' "$backup" | settings_write "$SETTINGS"
 "$ROOT/bin/sidetone" mode-events off >/dev/null 2>&1 || true
 "$ROOT/bin/sidetone" hub stop >/dev/null 2>&1 || true
 for name in sidetone st; do
