@@ -660,3 +660,8 @@ copy uses the same socket name in `/dev/shm`.
   the real hook scripts against a real hub, but not Claude Code itself), the overlay's look
   (its source compiles in the suite; no pictures taken), and the hub branch's own report text
   against its code. The scratch worktree is removed; the merge exists nowhere now.
+- **This section's own push**: the push hook failed one test the first time (`FAILED
+  (failures=1)`) and passed the whole suite on the second try a few minutes later. Which test
+  failed is lost: I kept only the last three lines of the hook's output, and the hook deletes
+  its logs. The commit changes no code (the report and test logs), so it was one of the tests
+  that fail with other sessions' tests running; others were running at that moment.
