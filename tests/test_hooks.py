@@ -4,6 +4,7 @@ No hub is started and nothing is spoken: only hooks that stay silent without a h
 """
 import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -215,34 +216,55 @@ class WithoutAHub(unittest.TestCase):
             time.sleep(0.2)
             self.assertIsNone(other.poll(), kept)
 
-    def test_a_line_still_being_said_is_stopped_for_the_next_one(self):
-        pids = os.path.join(self.tmp, "pids")
-        with open(os.path.join(self.tmp, "bin", "say"), "w") as f:  # one that takes its time
-            f.write(f'#!/bin/sh\ncat >> "{self.said}"\necho $$ >> "{pids}"\nexec sleep 30\n')
+    def slow_voice(self, name):
+        """A stand-in voice in `name` that takes its time, and writes down its process number."""
+        self.pids = os.path.join(self.tmp, "pids")
+        with open(os.path.join(self.tmp, "bin", name), "w") as f:
+            f.write(f'#!/bin/sh\ncat >> "{self.said}"\necho $$ >> "{self.pids}"\nexec sleep 30\n')
+        os.chmod(f.name, 0o755)
+        self.addCleanup(lambda: [self.runs(pid) and os.kill(pid, 15) for pid in self.speakers()])
 
-        def speakers():
-            with open(pids) as f:
-                return [int(pid) for pid in f.read().split()]
+    def speakers(self):
+        with open(self.pids) as f:
+            return [int(pid) for pid in f.read().split()]
 
-        def runs(pid):
-            try:
-                os.kill(pid, 0)
-            except ProcessLookupError:
-                return False
+    def runs(self, pid):
+        try:
             with open(f"/proc/{pid}/stat") as f:
                 return f.read().rsplit(")", 1)[1].split()[0] != "Z"  # ended, and nobody has asked after it yet
+        except OSError:
+            return False
 
-        self.addCleanup(lambda: [runs(pid) and os.kill(pid, 15) for pid in speakers()])
+    def the_first_line_is_stopped_for_the_second(self):
         self.line("One.")
         self.heard()
         self.line("Two.")
         for _ in range(60):
-            if len(speakers()) == 2 and not runs(speakers()[0]):
+            if len(self.speakers()) == 2 and not self.runs(self.speakers()[0]):
                 break
             time.sleep(0.05)
-        first, second = speakers()
-        self.assertEqual((runs(first), runs(second)), (False, True))
+        first, second = self.speakers()
+        self.assertEqual((self.runs(first), self.runs(second)), (False, True))
 
+    def test_a_line_still_being_said_is_stopped_for_the_next_one(self):
+        self.slow_voice("say")
+        self.the_first_line_is_stopped_for_the_second()
+
+    def test_so_is_one_said_through_a_pipe(self):
+        # Kokoro and Piper: "voice | paplay", in a process group of its own, stopped as one.
+        os.unlink(os.path.join(self.tmp, "bin", "say"))
+        if shutil.which("say", path=self.env["PATH"]) or not shutil.which("setsid"):
+            self.skipTest("this machine speaks another way")
+        kokoro = os.path.join(self.tmp, "kokoro")
+        os.makedirs(os.path.join(kokoro, "venv", "bin"))
+        open(os.path.join(kokoro, "kokoro-v1.0.onnx"), "w").close()
+        with open(os.path.join(kokoro, "venv", "bin", "python"), "w") as f:
+            f.write("#!/bin/sh\nexec cat\n")  # the words go through as they are
+        os.chmod(f.name, 0o755)
+        self.env["KOKORO_DIR"] = kokoro
+        self.slow_voice("paplay")
+        self.the_first_line_is_stopped_for_the_second()
+        self.assertEqual(self.heard(), "One.Two.")
 
 class TheCommand(unittest.TestCase):
     """bin/sidetone with a stand-in hub that writes down what it is sent and answers {}."""
