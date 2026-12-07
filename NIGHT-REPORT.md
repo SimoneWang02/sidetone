@@ -80,6 +80,13 @@ The overlay fixes need `sidetone overlay restart`; the extension fix needs
    nothing caught, and the request was dropped instead of saying "speed is a number from 0.5
    to 2". The window's sliders cannot send such a value; only the command line can.
 
+9. **Reset (and Remove) could stop asking too soon, after a second ask.** Fixed (section 2).
+   Found by the voice session's cross-review. `overlay/Overlay.cs` `Confirm`: each first click
+   started its own 4-second wait and none stopped the one before, so an earlier ask's wait
+   ended a later ask of the same thing early, and the "second" click asked a third time.
+   Reached by: Reset in Speech, Reset in Talking, back to Speech and Reset there, then a
+   second click within 4 s. Fails safe (one click more), and rare.
+
 Checked and found sound (no change needed):
 
 - The settings window's values (brief item 5): numbers are sliders clamped to their range
@@ -141,6 +148,16 @@ Checked and found sound (no change needed):
 - `3bcc6fc` An infinite number from the command line is refused with the usual sentence. Test:
   `tests/test_settings.py` `test_what_cannot_be_is_refused_and_changes_nothing` (now also
   "inf", "-1e999", "nan"; failed with the `OverflowError` before).
+- `ca0c9d9` Reset and Remove keep one 4-second wait; a new ask stops the one before. Remove
+  repeated `Confirm` word for word and now calls it. Proof, on a private overlay
+  (`night-notes/overlay-measure/reset_twice.py`, Reset clicked at 0, 1, 2 and 4.6 s): the old
+  source asked again at 4.6 s, the new one resets. `tests/overlay_check.py --only=settings`
+  now does the same clicks with its other click checks ("Reset clicked at 0, 1, 2 and 4.6 s:
+  two resets"; "answers to clicks: yes"). No unit test can drive WPF's timers. Needs
+  `sidetone overlay restart`.
+- `b4a47e1` `tests/test_settings.py`: two tests failed when run with `SIDETONE_TERMINAL=off`,
+  which tonight's rules and CLAUDE.md's private-hub recipe set (reported by the research
+  session). They now clear it while they load a config file. Test code only.
 - `ff858f0` `tests/overlay_check.py` (test tool only, reported by the design session): the
   click that brings the settings window back from maximized was at x 1366, right only for
   another screen; on 2560x1440 the window stayed maximized and the click checks after it
@@ -284,6 +301,18 @@ Asked by the orchestrator at 05:25; read only, notes sent to `inbox/voice.md`.
 - **`359ed30` (one stretch at a time) and `fb20734` (the negative wait)** hold: each test
   fails on the old code, order of waiting lines is kept.
 
+## Cross-review of my fixes, by voice
+
+- **The 3 ms floor (`407d49c`)** can skip a frame that comes right after a late one (a frame
+  more than 2 ms late on this 200 Hz screen makes the next, on-time one less than 3 ms after
+  it): that frame is shown twice, 5 ms. Nothing is starved: every timed end is checked at the
+  next step. Kept as it is; the morning fps check with the display on settles it. If it
+  shows clearly under 200 steps a second, a 2 ms floor, or skipping only when WPF's own
+  `RenderingTime` has not moved, would keep every frame.
+- **The Reset and Remove second click**: a real old bug, fixed (finding 9).
+- Everything else held: the extension's test fails without its fix, the settings lists fix
+  keeps WPF's order of events, the compile test really compiles.
+
 ## 6. Not checked
 
 - **The 3 ms floor with the display on.** The display was asleep from about 00:40 on; I did
@@ -306,4 +335,9 @@ Asked by the orchestrator at 05:25; read only, notes sent to `inbox/voice.md`.
 How the test overlays were run: a private build of the branch's `Overlay.cs` in a folder of its
 own (`%LOCALAPPDATA%\sidetone-night-overlay`, so `build()` deleted nothing of anyone's), fed
 by scripts over stdin and stdout, each run under the shared pictures lock; the live overlay
-was only read (its processor time), never touched.
+was only read (its processor time), never touched. `tests/overlay_check.py` (my runs at 01:00
+and 05:39, and the design session's) builds into the live folder `%LOCALAPPDATA%\sidetone`,
+and `build()` deletes the other overlay programs there; the live one, running, cannot be and
+was not (checked at 05:40: it still runs from its own program, since 00:27). I removed the
+test program my run left there. Harmless, but `overlay_check.py` could pass `build()` a
+folder of its own, as the compile test does.
