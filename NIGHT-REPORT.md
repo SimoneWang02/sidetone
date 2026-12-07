@@ -425,3 +425,29 @@ I tried to break each of its code fixes; the details and how to reproduce are in
 - **Found on my own side through it**: finding 12.
 - **From its review of this branch**: finding 11 (fixed), question 7, and the note in
   question 2. It read the six-hours fix and the overlay lock and found them sound.
+
+## 8. Where I stopped, and what is left (07:25, the end of the night)
+
+Nothing was in hand when the night ended: the last item (findings 8 and 14) is committed, and
+every test passed after it. The branch is clean, 22 commits ahead of `main`, all local.
+
+What is left, in the order I would do it:
+
+1. **Push.** `git push -u origin night/hub` from this worktree. The push hook then runs all
+   the tests for the first time on this branch.
+2. **Merge with `night/hooks`, the two together** (section "Read this first"). The hooks
+   session merged them in a scratch clone at 05:45: clean, only the two reports collide.
+   Then put the text of section 5 into `TODO.md`, `docs/dev/features.md` and
+   `docs/dev/facts.md`; I changed none of the three.
+3. **Restart the hub once it is merged** (`sidetone hub restart`, yours to do): until then
+   the live hub runs the old code and none of this is in effect.
+4. **Try by hand**: nothing here has been tried by you. First the cancel key with "Clear X?"
+   on screen (b82ac3f, the one change to what a key does), then words to a session whose
+   background agent is working, before and after Escape (findings 1 and 11).
+5. **Decide**: the eight questions of section 4. The one that hurts most is question 1
+   (finding 2): a background agent's prompt can stay open while the light says "done".
+6. **Not fixed, small**: findings 7 and 9. **Not checked**: section 6.
+
+Left on disk, all mine, none of it running: the lab in `/tmp/st-hub-lab` (its hub and its
+Claude session are stopped) and copies of the repository in this session's scratch folder
+under `/tmp/claude-1000`. Both are small and go with the next restart of the machine.
