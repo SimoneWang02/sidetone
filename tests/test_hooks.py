@@ -115,6 +115,27 @@ class WordsLeftForASessionsNextStep(unittest.TestCase):
         self.assertFalse(os.path.exists(words))
 
 
+class ASessionAskedToStop(unittest.TestCase):
+    def test_a_step_of_one_of_its_agents_does_not_take_the_stop_from_it(self):
+        # An agent's step took the file away, so only the agent was stopped: the session's own
+        # turn ran on and made its next call, while the hub, seeing the file gone, said
+        # "Stopped" (a lab session, 2026-12-07). The agent is still stopped, as it was.
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        os.mkdir(os.path.join(tmp, "stop"))
+        asked = os.path.join(tmp, "stop", "s1")
+        open(asked, "w").close()
+        step = lambda event, **more: subprocess.run(  # noqa: E731
+            [os.path.join(ROOT, "hooks", "stop.sh")], capture_output=True, text=True, timeout=10,
+            input=json.dumps({"hook_event_name": event, "session_id": "s1", "tool_name": "Bash", **more}),
+            env={**os.environ, "CS_RUN": tmp, "CS_STATE": tmp, "HOME": tmp}).stdout
+        for event in ("PostToolUse", "PreToolUse"):
+            self.assertIs(json.loads(step(event, agent_id="a961", agent_type="general-purpose"))["continue"], False)
+        self.assertTrue(os.path.exists(asked))
+        self.assertEqual(json.loads(step("PreToolUse"))["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertFalse(os.path.exists(asked))
+        self.assertEqual(step("PostToolUse", agent_id="a961"), "")  # once the session has stopped, nobody is
+
+
 class HooksThatWaitForHours(unittest.TestCase):
     def test_each_is_one_function_called_on_its_last_line(self):
         # bash reads a script from its file as it goes: a listener that had waited for hours

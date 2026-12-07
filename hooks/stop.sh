@@ -13,7 +13,9 @@ main() {
   compgen -G "$dir/*" >/dev/null || compgen -G "$steer/*" >/dev/null || exit 0
   IFS=$'\t' read -r session event agent < <(jq -r '[.session_id // "", .hook_event_name // "", .agent_id // ""] | @tsv' 2>/dev/null)
   case $session in ''|.*|*/*) exit 0 ;; esac
-  if rm "$dir/$session" 2>/dev/null; then   # else not this session, or another hook of it was first
+  # A step of one of its agents carries the session's id: the agent stops too, and the file stays
+  # for the session's own next step. Else not this session, or another hook of it was first.
+  if [ -n "$agent" ] && [ -e "$dir/$session" ] || rm "$dir/$session" 2>/dev/null; then
     told='The user stopped this turn with the cancel key. Do not go on with it unless they ask.'
     if [ "$event" = PreToolUse ]; then   # this call is not made either
       jq -cn --arg told "$told" '{continue: false, stopReason: $told, hookSpecificOutput:
