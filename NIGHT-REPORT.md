@@ -3,15 +3,18 @@
 Branch `night/research`. No code changed: this session reads, runs and reports. Bugs found in
 other sessions' files are also in their inboxes.
 
-Status: in progress (started 00:15). Sections 1 to 6 are the ones the rules ask for; 7 to 9 are
-what the brief asks for (evaluation, outward, what to build next).
+Status: in progress (started 00:15). Sections 1 to 6 are the ones the rules ask for; 7 to 10 are
+what the brief asks for (evaluation, outward, what to build next, test health).
 
 **The point, first.** The core works: 99.2% of prompted turns are spoken, and 97% of lines
-are said while the reply still streams. The weakest spots are where nothing is said at
-all (a turn that ends without a line: one in six of the turns that wake by themselves), the
-six-second wait before a permission prompt is spoken, and a project that has grown wide
-(pixel-art characters, voice cloning, a settings window the size of the hub) faster than the
-path a newcomer takes through it has been tried.
+are said while the reply still streams. The weak spots: a turn that ends without its line is
+silent (rare, about one every two days, but it is the failure an eyes-free user never
+notices), every permission prompt waits six seconds before it is spoken, the context arc
+counts against a window sessions never reach, and the project has grown wide (pixel-art
+characters, voice cloning, a settings window the size of the hub) faster than the newcomer's
+path through it has been tried. My top three to build: a line for a turn that ends without
+one, a prompt spoken at once when you are not looking at its terminal, and a Claude Code
+version check (it also opens the door to the new `Interrupt` event).
 
 ## 1. Found
 
@@ -21,18 +24,20 @@ Ranked by how much it would hurt a user.
    line the hub only flashes "done" on the overlay. Measured over the author's last 14 days of
    transcripts, each turn cut at Claude Code's own record of its `Stop` and counted as spoken
    when its line streamed at any point (read-only; `night-notes/speak-line-count.md`): of 899
-   turns that began with a reminded prompt, 892 were spoken (99.2%) and 7 silent. Of 51 turns
-   that woke by themselves (a background task ending, another session's message, a spoken
-   follow-up), which get no reminder, 42 were spoken and 9 silent: about one in six. The
-   misses look alike: "v0.2 is written. Two test sessions are running now ...", "The commit
-   is in, and the push is running the full test suite. I'll wait for it to finish." Claude
-   does not count a reply that waits on background work as its final message. For an
-   eyes-free user this is the worst failure: the session stopped and nothing tells you. Not a
-   code bug; see section 4, item 1.
+   turns that began with a reminded prompt, 892 were spoken (99.2%) and 7 were silent, about
+   one every two days. Turns that woke by themselves (a background task ending, another
+   session's message, a spoken follow-up) in a session with the voice on: 37 of 37 spoken.
+   The 7 misses look alike: "v0.2 is written. Two test sessions are running now ...", "The
+   commit is in, and the push is running the full test suite. I'll wait for it to finish."
+   Claude does not count a reply that waits on background work as its final message. Apart
+   from those: a session that never got a typed prompt (a background session, or one started
+   with its task) never gets the reminder, and 13 of its 18 turns were silent; `TODO.md:440`
+   already knows this for `claude --bg`. Rare, but for an eyes-free user it is the worst
+   failure: the session stopped and nothing tells you. Not a code bug; see section 4, item 1.
 2. **The context arc is measured against a window the sessions never reach.** `hub/base.py:376`
    `context_window: int = 1_000_000`. Claude Code 2.1.334 "Changed auto-compact's per-model
    auto setting to near 400K on most current 1M models". The author's last three compactions
-   (all automatic) came at 332K, 383K and 250K tokens. So the arc reads a quarter to a third
+   (all automatic) came at 332K, 383K and 250K tokens. So the arc reads a quarter to two fifths
    full at the moment Claude Code compacts, and never gets near full. See section 4, item 3.
 3. **README promises a spoken name that no longer exists.** `README.md`, "Several sessions
    take turns": "without an overlay the project's name is spoken first when more than one
@@ -53,8 +58,8 @@ Ranked by how much it would hurt a user.
    code. Owner: hub (in their inbox).
 6. **Every word you say is kept in plain text, for good.** `hub/talk.py:158` writes each
    transcript in full to `hub.log`, and `voice.log` keeps every spoken line; `log`
-   (`hub/base.py:823`) only appends, and nothing trims or rotates either file. The author's `hub.log` holds
-   1751 transcripts in 1.36 MB after three weeks. Recordings are off by default
+   (`hub/base.py:823`) only appends, and nothing trims or rotates either file. The author's
+   `hub.log` holds 1751 transcripts in 1.36 MB after three weeks. Recordings are off by default
    (`keep_recordings`), so a newcomer would not expect the words to stay. Not a disk problem
    (about 35 MB a year at the author's pace); a privacy one for a public tool. The `TODO.md`
    item "What Sidetone does to your machine" (line 754) lists recordings but not the logs.
@@ -98,10 +103,13 @@ Nothing: this branch changes no code.
 ## 3. Measured
 
 - **Speak-line compliance**, 14 days of the author's transcripts, turns cut at Claude Code's
-  `Stop` record: 99.2% of turns after a reminded prompt were spoken (892 of 899); 82% of turns
-  that woke by themselves (42 of 51). A first, rougher count cut at prompts gave 98.8% and 83%;
-  of its 808 lines, 805 were the reply's first line, as asked. Spoken lines in `voice.log` by source since 2026-11-16: 1812 while
-  streaming, 53 at `Stop` (the stream missed it), 4 from hooks with no hub.
+  `Stop` record: 99.2% of turns after a reminded prompt were spoken (892 of 899); turns that
+  woke by themselves with the voice on, 37 of 37; turns of sessions that never had a typed
+  prompt, 5 of 18. Two first counts (`night-notes/compliance.py`, `woken.py`) put the woken
+  turns at 83%: they counted turns from times the voice was off, which get no reminder, and
+  are superseded. Of the 808 lines the first count found, 805 were the reply's first line, as
+  asked. Spoken lines in `voice.log` by source since 2026-11-16: 1812 while streaming, 53 at
+  `Stop` (the stream missed it), 4 from hooks with no hub.
 - **Where sessions compact**: 332K, 383K, 250K tokens (the last three automatic compactions,
   2026-12-03 to 2026-12-07, from `compactMetadata` in the transcripts).
 - **The reminder's size**: 763 characters, 144 words (1030 characters in plan mode).
@@ -110,14 +118,14 @@ Nothing: this branch changes no code.
   Whisper model is loaded" are figures for the processor; the graphics card's libraries take
   host memory too. Belongs to the `TODO.md` item "Graphics card or processor, in the
   documentation" (line 743).
-- **Test suite**: each run passed, 601 tests, 114.6 s and 115.2 s (runs 1 and 2) on an idle
-  machine (load 1.1 to 1.7 on 24 threads). Time by file: `test_characters` 50.6 s for 59
-  tests, `test_hub` 47.4 s for 278, everything else 14 s. Five runs: in progress.
+- **Test suite**: see section 10 (601 tests, about 114 s a run, no failure so far).
 - **Live hub log since 2026-11-16** (read-only): 3 tracebacks in three weeks, none since
   2026-12-01 (a `NameError` on 2026-11-16, fixed long ago; two connection resets from a client
   hanging up). One onnxruntime error with a "terminate called" line on 2026-11-17, as the
-  voice model loaded; the hub answered a hotkey a minute later. Eight "overlay could not start: Input/output error: 'powershell.exe'",
-  each right before the PC went down (Windows interop gone), so not a Sidetone fault.
+  voice model loaded; the hub answered a hotkey a minute later. Eight "overlay could not
+  start: Input/output error: 'powershell.exe'", each just after the overlay exited and before
+  a gap of an hour to a day in the log (Windows going down: the PC's crashes and shutdowns),
+  so not a Sidetone fault as far as the log shows.
 
 ## 4. For the author to decide
 
@@ -185,25 +193,25 @@ confirmed by hand), then new items.
 
 > **A turn with no line** (measured 2026-12-07 from 14 days of transcripts, cut at Claude
 > Code's own `Stop` records): 99.2% of turns after a reminded prompt are spoken (892 of 899);
-> of turns that wake without a prompt (a background task ending, another session's message),
-> 82% (42 of 51). The misses are replies that wait on
-> background work ("I'll wait for it to finish"). With no line, `Stop` only flashes "done"
-> (`hub/hub.py:390`); nothing is said.
+> turns that wake by themselves with the voice on, 37 of 37; a session that never had a typed
+> prompt never gets the reminder (5 of 18 spoken). The misses after a prompt are replies that
+> wait on background work ("I'll wait for it to finish"). With no line, `Stop` only flashes
+> "done" (`hub/hub.py:390`); nothing is said.
 
-**`docs/dev/facts.md`, new** ("measured 2026-12-07, Claude Code 2.1.337, read in its
-program, not seen in a payload"):
+**`docs/dev/facts.md`, new** (Claude Code 2.1.337, 2026-12-07; "seen live" is from a
+throwaway haiku session, "read" from Claude Code's program):
 
 > - `Interrupt` hook event (2.1.335), seen live: Escape on a streaming reply sends the common
 >   fields plus `"source": "user", "reason": "stop", "via": "terminal"`, and no `Stop`. Read
 >   in the program: `reason` can also be `rewind`, `permission_denied`, `other`; `source`
 >   `system`; `via` `client`. Not sent for a shutdown or a turn sent to the background.
-> - `asyncRewake` cap (2.1.333): `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, default 8, summed over
+> - `asyncRewake` cap (2.1.333, read): `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, default 8, summed over
 >   hooks; a wake from a hook that ran 2 s or more resets that hook's count, one that ran
 >   60 s or more always wakes, and any tool call clears the counts. Over the cap the output
 >   waits for the next turn ("started no turn: hook wake limit reached").
 > - `rewakeSummary`, `rewakeMessage` (internal): a hook's own settings, the line shown in the
->   terminal in place of "Stop hook feedback" (seen live) and the prefix Claude sees (read). Printed as JSON by
->   the hook they count only for plugins from an official marketplace.
+>   terminal in place of "Stop hook feedback" (seen live) and the prefix Claude sees (read).
+>   Printed as JSON by the hook they count only for plugins from an official marketplace.
 > - Session files: `name`, `nameSource` (`auto`, `user`, `derived`), `nameSince`,
 >   `statusUpdatedAt`.
 > - Auto-compact near 400K on 1M models (2.1.334): the author's sessions compacted at 332K,
@@ -291,8 +299,8 @@ and "52 s" become about 52 s and 115 s (section 10).
 
 ## 7. Evaluation
 
-**What works.** The core loop is reliable and quick. 99.2% of prompted turns are spoken; 97% of
-lines are said while the reply streams; since the speech moved to the graphics card
+**What works.** The core loop is reliable and quick. 99.2% of prompted turns are spoken;
+97% of lines are said while the reply streams; since the speech moved to the graphics card
 (2026-12-01) a line is heard a median 0.37 s after it is written (p90 0.40 s), and push-to-talk
 is text in a median 0.25 s (p90 0.70 s; `voice.log`, `hub.log`). Push-to-talk is the author's
 main way in: 1751 recordings in three weeks, 1541 sent at once, 220 held for a busy session,
@@ -303,9 +311,10 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
 **Where the design is weakest**, most important first:
 
 1. **Silence is the failure mode nobody hears.** Everything rests on Claude writing its own
-   line. It does, when reminded; turns that wake without a prompt get no reminder and one in
-   six ends silent, and the hub has no fallback (Found 1). A fallback line closes it; an
-   instruction that reaches every turn would lower it. Two ways to try, not measured: the
+   line. It does, 99.2% of the time, and the reminder carries over to the turns that wake by
+   themselves; but a reply that waits on background work goes without, a session that never
+   had a typed prompt never hears of the line at all, and the hub has no fallback (Found 1).
+   A fallback line closes it; an instruction that reaches every session would lower it. Two ways to try, not measured: the
    same text from a `SessionStart` hook (once per session and after each compaction, so also
    about 180 fewer tokens per prompt), or an output style. Output styles are exclusive, and
    the author already runs one (Holdup), so a Sidetone style would push out the user's own:
@@ -456,8 +465,8 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
 
 1. **Never end in silence** (Found 1; section 4, item 1). A stop with no line says something:
    "<name> is done", or "<name> is waiting on background work" when the session file says
-   `shell`. Removes the worst wait there is, the one that never ends: 16 silent stops in 14 days
-   in the author's sessions. Small: the `Stop` branch in `hub/hub.py` and one setting.
+   `shell`. Removes the worst wait there is, the one that never ends: 7 silent stops in 14 days
+   of the author's prompted turns, and every stop of a session that never had a prompt. Small: the `Stop` branch in `hub/hub.py` and one setting.
 2. **Speak a prompt at once when you are not looking at its terminal** (section 4, item 2).
    Every permission prompt and question waits about 6 s today. The extension reports the
    terminal in front and when VS Code gains the keyboard (`vscode/extension.js:217`); it would

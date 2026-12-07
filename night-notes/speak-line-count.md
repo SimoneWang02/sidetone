@@ -13,6 +13,11 @@ Run with `python3` (read-only over `~/.claude/projects`). Result on 2026-12-07, 
 
 "other" (no reminder, no wake marker) is left out of the report: labs and times the voice was off.
 
+**Correction, same night**: the "woken" rows above mix in times the voice was off. Counted
+again with the woken turns split by whether the session's last typed prompt got the reminder:
+woken with the voice on, 37 said and 0 silent; woken in a session that never had a typed
+prompt (labs, background sessions, `diary`), 5 said and 13 silent. The report uses these.
+
 ```python
 """Turns cut at Claude Code's own Stop record (system/stop_hook_summary with speak.sh in it): was
 anything said? The line counts if it is in any text since the previous Stop (display.sh speaks
