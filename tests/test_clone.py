@@ -209,7 +209,7 @@ class Window(Copied):
         hub = self.make()
         self.kept(os.path.join(self.tmp, "recordings"))
         rows = self.rows()
-        self.assertNotIn("heading.yours", rows)  # none yet
+        self.assertEqual(rows["heading.yours"]["summary"], "None yet")
         page = next(s for s in settings.describe(hub) if s["name"] == settings.CLONE_PAGE)
         self.assertEqual(page["under"], "Voices")  # a page of its own, opened from Voices
         voices = self.rows("Voices")
@@ -241,12 +241,13 @@ class Window(Copied):
         self.assertIsNone(hub.set_setting("rename.clone:Simone", "Mine"))
         self.assertIn("rename.clone:Mine", self.rows())
         self.assertIsNone(hub.set_setting("forget.clone:Mine", True))
-        self.assertNotIn("heading.yours", self.rows())
+        self.assertEqual(self.rows()["heading.yours"]["summary"], "None yet")
 
     def test_keep_wants_a_name_and_a_recording(self):
         hub = self.make()
         self.assertIn("Tick", hub.set_setting("clone.keep", True))
         self.kept(os.path.join(self.tmp, "recordings"))
+        hub.set_setting("clone.name", "no/slash")
         self.assertIn("name", hub.set_setting("clone.keep", True))
         self.assertIn("name", self.rows()["clone.name"]["help"])  # said at step 3, where the name goes
         self.assertTrue(self.rows()["clone.name"]["warn"])
@@ -279,6 +280,41 @@ class Window(Copied):
         self.assertEqual(self.wait()["error"], "")
         self.assertTrue(self.engine.has("clone:.draft"))
         self.assertNotIn("clone:.draft", hub.voices()["custom"])  # only heard, not one of yours
+
+    def test_keep_takes_the_sample_heard_names_it_my_voice_and_ticks_it_first(self):
+        hub = self.make()
+        self.kept(os.path.join(self.tmp, "recordings"))
+        hub.set_setting("clone.hear", True)
+        self.assertEqual(self.wait()["error"], "")
+        sample = self.engine.clones["clone:.draft"]
+        with unittest.mock.patch.object(clone, "example", side_effect=AssertionError("made again")):
+            hub.set_setting("clone.keep", True)  # the name box left empty
+            self.assertEqual(self.wait()["error"], "")
+        self.assertTrue(self.engine.has("clone:My Voice"))
+        self.assertFalse(os.path.exists(sample))  # the sample itself, renamed
+        self.assertEqual(hub.cfg.voice_pool[0], "clone:My Voice")
+        self.assertEqual(settings.listed("en", [], ["af_heart", "clone:My Voice"])[0], "clone:My Voice")  # first under More Voices too
+        self.assertEqual(settings.voice_tag(hub, "clone:My Voice")[0], "Clone")
+        self.assertIn("first under English", self.rows("Voices")["rename.clone:My Voice"]["help"])
+
+    def test_someone_elses_files_untick_yours_and_the_steps_behind_show_done(self):
+        hub = self.make()
+        hub.cfg.keep_recordings = True
+        self.kept(os.path.join(self.tmp, "recordings"))
+        theirs = write(os.path.join(self.tmp, "theirs.wav"), np.concatenate([quiet(0.5), tone(5), quiet(0.7)]))
+        hub.set_setting("clone.files", [theirs])
+        rows = self.rows()
+        self.assertEqual([k for k in rows if k.startswith("clone.use.") and rows[k]["value"]], [f"clone.use.{theirs}"])
+        self.assertTrue(self.rows()["clone.step1"]["done"])
+        self.assertNotIn("keep_recordings", self.rows())  # wanted only while it is off
+
+    def test_with_nothing_kept_step_one_says_how_to_get_recordings(self):
+        hub = self.make()
+        rows = self.rows(settings.CLONE_PAGE)
+        self.assertIn("Keep My Recordings", rows["clone.step1"]["help"])
+        self.assertEqual(rows["keep_recordings"]["value"], False)
+        self.assertIsNone(hub.set_setting("keep_recordings", True))
+        self.assertNotIn("keep_recordings", self.rows(settings.CLONE_PAGE))
 
     def test_a_refusal_offers_the_terms_and_the_login(self):
         hub = self.make(FakePocket(refuse=True))

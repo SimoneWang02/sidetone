@@ -903,9 +903,10 @@ class Hub(Permissions, Talk):
             return f"no voice of yours is called {name}"
         return None
 
-    def clone_voice(self, name: str, paths: list | None = None) -> str | None:
+    def clone_voice(self, name: str, paths: list | None = None, draft: str = "") -> str | None:
         """Copy a voice from recordings: the files given, or else the newest of your kept English
-        ones (`clone.recordings`). Returns an error message, or None when done."""
+        ones (`clone.recordings`). `draft`: a copy already made from those same recordings and
+        heard, kept under this name instead of made again. Returns an error message, or None."""
         engine = self.speech.engine
         name = name.strip()
         if not hasattr(engine, "save_clone"):
@@ -920,6 +921,10 @@ class Hub(Permissions, Talk):
             paths = [r["path"] for r in clone.recordings(os.path.join(self.cfg.state, "recordings")) if r["ticked"]]
             if not paths:
                 return "no recordings to copy from: turn on Keep My Recordings and talk for a while, or give files"
+        if draft in engine.clones:
+            voice = engine.rename_clone(draft, name)
+            log(self.cfg, "hub.log", f"voice {voice} kept from the sample heard")
+            return None
         try:
             pcm = clone.example(paths)
         except (OSError, ValueError) as e:

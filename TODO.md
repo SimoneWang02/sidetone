@@ -653,6 +653,10 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
       with all the steps". Built as a page in the same window: Your Voices folds, Start opens
       Clone a Voice, ‹ or Esc goes back. Pictures only; **not tried by the author**; needs
       `sidetone hub restart` and `sidetone overlay restart`.
+      Then fifteen fixes from two critic agents and the author's questions (`docs/dev/features.md`):
+      Keep puts the voice first under English, copied voices tagged "Clone". Pictures and tests
+      only. An idea beside it, not built: a voice chosen per session in the panel, so a session
+      already open can speak in a copied voice (today only `sidetone voice PROJECT VOICE`).
 - [ ] Languages as packs you install, so each person chooses how much storage it takes
       (built 2026-11-23, not yet tried by the author: `hub/packs.py`, `sidetone languages`
       fetching first, the reminder naming the languages on, the English notice, the settings

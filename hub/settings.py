@@ -522,6 +522,8 @@ def time_voices(hub, voices: list) -> None:
 
 def voice_tag(hub, voice: str) -> tuple[str, str] | None:
     """What is shown after a voice's description, with what it means: its time, once known."""
+    if voice.startswith("clone:"):
+        return "Clone", "Made with Clone a Voice, from recordings"
     took = times(hub).get(timing_group(voice))
     return (f"{took:.1f} s", TIME_HELP) if isinstance(took, (int, float)) else None
 
@@ -607,12 +609,12 @@ def rank(voice: str) -> tuple:
 
 
 def listed(lang: str, chosen: list, have: list) -> list:
-    """A language's voices as the window lists them: the ticked in their order, then the best
-    of the rest up to MOST_VOICES; one's own voices always."""
+    """A language's voices as the window lists them: the ticked in their order, then one's own
+    (copied ones too) always, then the best of the rest up to MOST_VOICES."""
     rest = sorted((v for v in have if v not in chosen), key=rank)
-    own = [v for v in rest if voice_label(v)[1] == "Your own voice"]
+    own = [v for v in rest if v.startswith("clone:") or voice_label(v)[1] == "Your own voice"]
     rest = [v for v in rest if v not in own][:max(0, MOST_VOICES - len(chosen))]
-    return chosen + rest + own
+    return chosen + own + rest
 
 
 def spoken(hub) -> list:
@@ -901,81 +903,96 @@ CLONE_PAGE = "Clone a Voice"
 
 
 def _clone_items(hub) -> list:
-    """Under Voices: Your Voices, a fold with each copied voice (▶, Rename, Remove), and the
-    button that opens Clone a Voice, a page of its own (`_clone_page`)."""
+    """Under Voices: Your Voices, a fold with each copied voice (▶, Rename, Remove) and, as its
+    last row, the Start that opens Clone a Voice, a page of its own (`_clone_page`)."""
     engine = hub.speech.engine
     if not hasattr(engine, "clones"):
         return []
-    found = []
     previewing = getattr(hub, "_previewing", "")
     draft = _draft(hub)
     yours = sorted(v for v in engine.clones if not v.startswith("clone:."))
-    if yours:
-        found.append({"kind": "heading", "key": "heading.yours", "name": "Your Voices", "fold": True, "open": True, "last": False,
-                      "help": "", "summary": f"{len(yours)} voice" + ("s" if len(yours) > 1 else "")})
-        for v in yours:
-            found.append({"key": f"rename.{v}", "kind": "text", "inline": True, "name": v[6:], "value": v[6:], "voice": v,
-                          "help": "Just kept. Tick it under English so a session speaks with it." if draft.get("kept") == v
-                                  else "Copied " + _day(time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(engine.clones[v])))),
-                          "playing": previewing == v, "button": "Remove", "button_key": f"forget.{v}"})
-    found.append({"kind": "heading", "key": "heading.clone", "name": CLONE_PAGE, "fold": False, "help": ""})
-    found.append({**button("clone.open", "From Your Recordings",
-                           "A voice copied from recordings, made and kept on this computer. English only for now.", "Start"),
+    found = [{"kind": "heading", "key": "heading.yours", "name": "Your Voices", "fold": True, "open": True, "last": False, "help": "",
+              "summary": f"{len(yours)} voice" + ("s" if len(yours) > 1 else "") if yours else "None yet"}]
+    for v in yours:
+        found.append({"key": f"rename.{v}", "kind": "text", "inline": True, "name": v[6:], "value": v[6:], "voice": v,
+                      "help": "Just kept, and first under English: the next new project speaks with it." if draft.get("kept") == v
+                              else "Copied " + _day(time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(engine.clones[v])))),
+                      "playing": previewing == v, "button": "Remove", "button_key": f"forget.{v}"})
+    found.append({**button("clone.open", CLONE_PAGE, "Copy a voice from your recordings, made and kept on this computer.", "Start"),
                   "page": CLONE_PAGE, "primary": not yours})
     return found
 
 
+def _sentence(text: str) -> str:
+    """An error from the hub (written for the command line) as the window's sentences are."""
+    return text[:1].upper() + text[1:]
+
+
 def _clone_page(hub) -> list:
     """Clone a Voice in three steps: the recordings with how much speech they hold, a sample to
-    hear, a name and Keep. Only the next step's button is blue. Before Pocket TTS is installed:
-    its Install."""
-    found = []
+    hear, a name and Keep. Only the next step's button is blue; the steps behind it show a
+    check. Before Pocket TTS is installed: its Install, and the steps it leads to, dimmed."""
     previewing = getattr(hub, "_previewing", "")
     draft = _draft(hub)
+    names = ("Choose the Recordings", "Listen", "Name and Keep")
     if not clone.has_pocket():
         heading = {"kind": "heading", "key": "heading.pocket", "name": "Pocket TTS", "help": "", "fold": True, "summary": "",
                    "last": False}
         _pocket_heading(hub, heading)
         return [{"kind": "intro", "key": "intro.clone", "name": "",
-                 "help": "Voices are copied by Pocket TTS, which runs on this computer."}, heading]
-    found.append({"kind": "intro", "key": "intro.clone", "name": "",
-                  "help": "A voice copied from recordings, made and kept on this computer. English only for now."})
+                 "help": "Voices are copied by Pocket TTS, which runs on this computer. Install it first."}, heading,
+                {"kind": "heading", "key": "heading.then", "name": "Then", "fold": False, "help": ""}] + [
+                {"key": f"clone.later{n}", "kind": "step", "step": n, "now": False, "name": name,
+                 "help": ("Recordings with only your voice in them." if n == 1 else
+                          "A sentence in the copied voice." if n == 2 else "It goes in Your Voices and the English voices.")}
+                for n, name in enumerate(names, 1)]
+    found = [{"kind": "intro", "key": "intro.clone", "name": "", "help": "Three steps, a minute or two. English only for now."}]
     candidates = _candidates(hub)
     ticked = sorted(r["path"] for r in candidates if r["ticked"])
     seconds = sum(_speech_seconds(p) for p in ticked)
     heard = draft.get("heard") == ticked
     now = 1 if seconds < clone.MIN_SECONDS else 3 if heard else 2
-    error = draft["error"]
-    found.append({"key": "clone.step1", "kind": "step", "step": 1, "now": now == 1, "name": "Choose the Recordings",
-                  "help": (f"Too little speech: tick recordings with {clone.MIN_SECONDS} seconds at least." if now == 1 and ticked
-                           else "Tick recordings with only your voice in them, about 15 seconds in all."),
+    error = _sentence(draft["error"])
+    failed = draft.get("failed")
+    found.append({"key": "clone.step1", "kind": "step", "step": 1, "now": now == 1, "done": now > 1, "name": names[0],
+                  "help": ("No recordings kept yet. Turn on Keep My Recordings, then talk to a session for a minute." if not candidates else
+                           f"Too little speech: tick recordings with {clone.MIN_SECONDS} seconds at least." if now == 1 and ticked else
+                           f"Tick recordings with only your voice in them: {clone.MIN_SECONDS} seconds at least, "
+                           f"{clone.MAX_SECONDS} is best."),
                   "warn": now == 1 and bool(ticked), "meter": min(1.0, seconds / clone.MAX_SECONDS),
-                  "meter_text": f"{seconds:.0f} s of speech"})
+                  "meter_text": f"{min(seconds, clone.MAX_SECONDS):.0f} of {clone.MAX_SECONDS} s"})
+    if not hub.cfg.keep_recordings:
+        found.append({**switch("keep_recordings", "Keep My Recordings", "New recordings are kept with their words, on this computer."),
+                      "value": False, "indent": True})
     for r in candidates:
         words = r["text"] if len(r["text"]) <= 64 else r["text"][:61].rstrip(" ,.;") + "..."
         found.append({"key": f"clone.use.{r['path']}", "kind": "switch", "value": r["ticked"], "indent": True,
-                      "name": words if r.get("added") else f"\u201c{words}\u201d",
+                      "name": words if r.get("added") else f"“{words}”",
                       "help": "Added file" if r.get("added") else f"{float(r['seconds']):.0f} s, {_day(r.get('time', ''))}",
                       "voice": "rec:" + r["path"], "playing": previewing == "rec:" + r["path"]})
     found.append({"key": "clone.files", "kind": "file", "name": "Someone Else's Voice", "button": "Add Files", "filter": CLONE_FILES,
-                  "indent": True, "help": "Their recordings, only with their agreement."})
+                  "indent": True, "help": "Their recordings, only with their agreement. Adding them unticks yours."})
     hearing = draft["busy"] == "hear"
-    found.append({"key": "clone.hear", "kind": "step", "step": 2, "now": now == 2, "name": "Listen",
+    found.append({"key": "clone.hear", "kind": "step", "step": 2, "now": now == 2, "done": now > 2, "name": names[1],
                   "help": "About 5 seconds the first time." if hearing else
-                          error if error and draft.get("failed") == "hear" else
+                          error if error and failed == "hear" else
                           "Heard it. Not like you? Tick others and make it again." if heard else
                           "A sentence in the copied voice, from what is ticked.",
-                  "warn": bool(error) and draft.get("failed") == "hear",
+                  "warn": bool(error) and failed == "hear", "busy": hearing, "widest": "Make a Sample",
                   "button": "Making It..." if hearing else "Play Again" if heard else "Make a Sample", "primary": now == 2})
-    found.append({"key": "clone.name", "kind": "step", "step": 3, "now": now == 3, "name": "Name and Keep",
-                  "help": error if error and draft.get("failed") == "keep" else "It goes in Your Voices and the English voices.",
-                  "warn": bool(error) and draft.get("failed") == "keep",
-                  "field": True, "value": draft["name"], "placeholder": "My Voice",
-                  "button": "Keeping..." if draft["busy"] == "keep" else "Keep", "button_key": "clone.keep", "primary": now == 3})
-    if draft.get("refused"):
-        found.append(button("clone.terms", "Kyutai's Terms", "Pocket TTS copies voices once its terms are accepted on Hugging Face.", "Open the Page"))
-        found.append(button("clone.login", "Hugging Face", draft["login"] or "Then log in there, from this computer.", "Log In"))
-    return found
+    asked = [{**button("clone.terms", "Kyutai's Terms", "Pocket TTS copies voices once its terms are accepted on Hugging Face.",
+                       "Open the Page"), "indent": True},
+             {**button("clone.login", "Hugging Face", draft["login"] or "Then log in there, from this computer.", "Log In"),
+              "indent": True}] if draft.get("refused") else []
+    if failed != "keep":  # under the step whose error sends you there
+        found += asked
+    keeping = draft["busy"] == "keep"
+    found.append({"key": "clone.name", "kind": "step", "step": 3, "now": now == 3, "name": names[2],
+                  "help": error if error and failed == "keep" else "It goes in Your Voices and first under English.",
+                  "warn": bool(error) and failed == "keep",
+                  "field": True, "value": draft["name"], "placeholder": "My Voice", "busy": keeping, "widest": "Keeping...",
+                  "button": "Keeping..." if keeping else "Keep", "button_key": "clone.keep", "primary": now == 3})
+    return found + (asked if failed == "keep" else [])
 
 
 _speech_cache: dict = {}
@@ -1042,7 +1059,7 @@ def _clone_job(hub, what: str) -> str | None:
     if draft["busy"]:
         return None
     paths = [r["path"] for r in _candidates(hub) if r["ticked"]]
-    name = draft["name"].strip()
+    name = draft["name"].strip() or "My Voice"  # the name the box shows greyed
     error = ("Tick at least one recording." if not paths else
              "Give it a name first: letters, digits and spaces." if what == "keep" and not clone.NAME.fullmatch(name) else "")
     draft.update(error=error, refused=False, failed=what if error else "", kept="")
@@ -1059,10 +1076,14 @@ def _clone_job(hub, what: str) -> str | None:
                 preview(hub, voice)
                 draft["heard"] = sorted(paths)
             else:
-                draft["error"] = hub.clone_voice(name, paths) or ""
+                # The sample heard, when it was made from what is ticked now: the voice liked, at once.
+                draft["error"] = hub.clone_voice(name, paths, draft="clone:.draft" if draft.get("heard") == sorted(paths) else "") or ""
                 if not draft["error"]:
                     engine.remove_custom("clone:.draft")
-                    draft.update(name="", added=[], ticked={}, heard=None, kept=clone.PREFIX + name)
+                    voice = clone.PREFIX + name
+                    hub.cfg.voice_pool[:] = [voice] + [v for v in hub.cfg.voice_pool if v != voice]  # in place: sessions hold it
+                    _save(hub.cfg, ["voice_pool"], list(hub.cfg.voice_pool))
+                    draft.update(name="", added=[], ticked={}, heard=None, kept=voice)
             draft["refused"] = "huggingface" in draft["error"]
             draft["failed"] = what if draft["error"] else ""
         except Exception as e:  # noqa: BLE001 - said in the window, the hub goes on
@@ -1097,7 +1118,7 @@ def _hf_login(hub) -> str | None:
                 draft["login"] = f"In the page that opened, enter {code.group(1)}."
                 _open_url("https://hf.co/oauth/device")
                 _show(hub)
-        draft["login"] = "Logged in. Try Hear It again." if proc.wait() == 0 else "Not logged in. Try again."
+        draft["login"] = "Logged in. Make a Sample again." if proc.wait() == 0 else "Not logged in. Try again."
         _show(hub)
 
     draft["login"] = "Starting..."
@@ -1128,6 +1149,8 @@ def apply_clone(hub, key: str, value) -> str | None:
         for path in value if isinstance(value, list) else []:
             path = _linux_path(str(path)) if re.match(r"[A-Za-z]:\\", str(path)) else str(path)
             if os.path.isfile(path) and path not in draft["added"]:
+                if not draft["added"]:  # someone else's voice: yours would be mixed into it
+                    draft["ticked"].update({r["path"]: False for r in _candidates(hub)})
                 draft["added"].insert(0, path)
                 draft["ticked"][path] = True
     elif key in ("clone.hear", "clone.keep"):

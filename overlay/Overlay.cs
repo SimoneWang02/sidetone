@@ -2052,7 +2052,8 @@ namespace ClaudeSpeaks
                         folded++;
                         if (!unfolded.Contains(Overlay.Str(item, "group"))) { hidden++; continue; }
                     }
-                    if (lines.Children.Count > 0) lines.Children.Add(new Border { Height = 1, Background = Ui.Paint("#14FFFFFF"), Margin = new Thickness(16, 0, 0, 0) });
+                    // Before a row under a step, the line starts where its words do: the step's rows read as one.
+                    if (lines.Children.Count > 0) lines.Children.Add(new Border { Height = 1, Background = Ui.Paint("#14FFFFFF"), Margin = new Thickness(item.ContainsKey("indent") ? 50 : 16, 0, 0, 0) });
                     lines.Children.Add(Line(item, lines));
                 }
                 endCard();
@@ -2083,13 +2084,19 @@ namespace ClaudeSpeaks
             button.MouseLeftButtonUp += delegate
             {
                 if (confirming == section) { confirming = ""; choose("reset", section); return; }
-                confirming = section;
-                var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-                wait.Tick += delegate { wait.Stop(); if (confirming == section) { confirming = ""; Fill(); } };
-                wait.Start();
-                Fill();
+                Confirm(section);
             };
             return button;
+        }
+
+        // A first click that asks: the second within 4 s does it.
+        void Confirm(string what)
+        {
+            confirming = what;
+            var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            wait.Tick += delegate { wait.Stop(); if (confirming == what) { confirming = ""; Fill(); } };
+            wait.Start();
+            Fill();
         }
 
         // Voices: which groups show what they keep folded, and the ticked voices of each in order.
@@ -2430,11 +2437,15 @@ namespace ClaudeSpeaks
             if (step)  // a step of a few: its number in a circle, blue on the one to do now
             {
                 bool now = item.ContainsKey("now") && Convert.ToBoolean(item["now"], CultureInfo.InvariantCulture);
+                bool done = item.ContainsKey("done") && Convert.ToBoolean(item["done"], CultureInfo.InvariantCulture);
                 line.ColumnDefinitions.Insert(0, new ColumnDefinition { Width = GridLength.Auto });
+                UIElement mark = done  // a step behind you: a check in place of its number
+                    ? (UIElement)new System.Windows.Shapes.Path { Data = Geometry.Parse("M0,4 L3.2,7.2 L9,1"), Stroke = Brushes.White, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                        Width = 10, Height = 9, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                    : new TextBlock { Text = Overlay.Str(item, "step"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = now ? Brushes.White : Ui.Dim,
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 var number = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Background = now ? Ui.Alpha(Accent, 0.95) : Ui.Paint("#1FFFFFFF"),
-                    Child = new TextBlock { Text = Overlay.Str(item, "step"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = now ? Brushes.White : Ui.Dim,
-                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                    Background = now ? Ui.Alpha(Accent, 0.95) : done ? Ui.Alpha(Accent, 0.35) : Ui.Paint("#1FFFFFFF"), Child = mark };
                 line.Children.Add(number);
                 Grid.SetColumn(words, 1);
             }
@@ -2480,7 +2491,10 @@ namespace ClaudeSpeaks
                 var rename = WordButton("Rename", delegate { renaming = key; Fill(); });
                 rename.Margin = new Thickness(0, 0, 6, 0);
                 both.Children.Add(rename);
-                both.Children.Add(RowButton(Overlay.Str(item, "button_key"), Overlay.Str(item, "button")));
+                string forget = Overlay.Str(item, "button_key");  // nothing brings a removed voice back: the first click asks
+                bool asking = confirming == forget;
+                both.Children.Add(WordButton(asking ? "Click Again to Remove" : Overlay.Str(item, "button"),
+                    delegate { if (confirming == forget) { confirming = ""; choose(forget, true); } else Confirm(forget); }, asking));
                 control = both;
             }
             else if (kind == "text") control = TextField(key, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", Overlay.Str(item, "placeholder"));
@@ -2562,7 +2576,7 @@ namespace ClaudeSpeaks
             var inside = new Grid();
             inside.Children.Add(box);
             inside.Children.Add(hint);
-            var frame = new Border { CornerRadius = new CornerRadius(6), Width = 190, Padding = new Thickness(7, 4, 7, 5), Background = Ui.Paint("#14FFFFFF"),
+            var frame = new Border { CornerRadius = new CornerRadius(6), Width = 190, Padding = new Thickness(7, 3, 7, 4), VerticalAlignment = VerticalAlignment.Center, Background = Ui.Paint("#14FFFFFF"),
                 BorderBrush = Ui.Paint("#30FFFFFF"), BorderThickness = new Thickness(1), Child = inside, Cursor = Cursors.IBeam };
             frame.MouseLeftButtonUp += delegate { box.Focus(); };
             box.PreviewMouseLeftButtonDown += delegate { Window.Activate(); };
@@ -2604,7 +2618,7 @@ namespace ClaudeSpeaks
 
         FrameworkElement WordButton(string label, Action pressed, bool primary = false)
         {
-            var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand,
+            var button = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 4, 11, 5), Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = label, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, Foreground = Brushes.White } };
             if (primary)
             {
@@ -2631,7 +2645,7 @@ namespace ClaudeSpeaks
                 var track = new Grid { Width = 110, Height = 6, VerticalAlignment = VerticalAlignment.Center };
                 track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Ui.Paint("#26FFFFFF") });
                 if (done > 0) track.Children.Add(new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(6, 110 * Math.Min(1, done)),
-                    Background = low ? Ui.Paint("#FFE8A0A0") : Ui.Alpha(Accent, 0.95) });
+                    Background = low ? Ui.Paint("#FFE8A0A0") : Ui.Paint("#A6FFFFFF") });  // not blue: blue is the next button
                 row.Children.Add(track);
             }
             if (item.ContainsKey("field"))
@@ -2641,8 +2655,20 @@ namespace ClaudeSpeaks
                 row.Children.Add(field);
             }
             if (item.ContainsKey("button"))
-                row.Children.Add(RowButton(item.ContainsKey("button_key") ? Overlay.Str(item, "button_key") : key, Overlay.Str(item, "button"),
-                    item.ContainsKey("primary") && Convert.ToBoolean(item["primary"], CultureInfo.InvariantCulture)));
+            {
+                bool primary = item.ContainsKey("primary") && Convert.ToBoolean(item["primary"], CultureInfo.InvariantCulture);
+                var button = (Border)RowButton(item.ContainsKey("button_key") ? Overlay.Str(item, "button_key") : key, Overlay.Str(item, "button"), primary);
+                string widest = Overlay.Str(item, "widest");
+                if (widest.Length > 0)  // as wide as its widest word, so it does not jump as its word changes
+                {
+                    var label = (TextBlock)button.Child;
+                    label.HorizontalAlignment = HorizontalAlignment.Center;
+                    button.Child = null;
+                    button.Child = new Grid { Children = { new TextBlock { Text = widest, FontSize = 12, FontWeight = FontWeights.SemiBold, Visibility = Visibility.Hidden }, label } };
+                }
+                if (item.ContainsKey("busy") && Convert.ToBoolean(item["busy"], CultureInfo.InvariantCulture)) { button.Opacity = 0.55; button.IsHitTestVisible = false; }
+                row.Children.Add(button);
+            }
             return row;
         }
 

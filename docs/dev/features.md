@@ -265,6 +265,20 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   (`SettingsWindow.Open`). Keep sends `section: "Voices"`, so the new voice is seen where it
   went. Before Pocket is installed, the page holds its Install under the heading "Pocket TTS".
   Pictures: `settings-clone-voices`, `-none`, `-opened` (Start clicked), the rest on the page.
+  The same day, two critic agents (look, and use) and the author's questions led to: Start as
+  the last row of the Your Voices fold (always shown, "None yet"), no heading of its own; the
+  lines between a step's rows starting where their words do (50) and a check on the steps
+  behind; the speech bar white ("15 of 15 s"), so the next button is the one blue thing; a
+  busy step button dimmed and as wide as its widest word (`widest`, `busy`); buttons centred,
+  not stretched to the name box; Remove asking "Click Again to Remove" as Reset does
+  (`SettingsWindow.Confirm`); before Pocket, the three steps dimmed under "Then". Use: with no
+  kept recording step 1 says how to get them, and Keep My Recordings shows on the page while it
+  is off; Add Files unticks your own recordings (a copy mixes all that is ticked); an empty name
+  is "My Voice"; Keep takes the sample just heard (`Hub.clone_voice(draft=)`, renamed, not made
+  again) and puts the voice first in the English pool, so the next new project gets it (the
+  author asked how copied voices get priority: the pool's order is it, and a ticked voice went
+  last); copied voices come first under More Voices with the tag "Clone" (the author chose the
+  word over "Yours"). Left for later: a voice chosen per session from the panel.
 - Short recordings lean to the last language (`whisper_lean`, on; 2026-11-19, the author:
   "you can fix this issue, just let me know [the] downside [and] upside"). Four of their
   short Italian recordings in a row had come back as English or Chinese. Measured on 18
