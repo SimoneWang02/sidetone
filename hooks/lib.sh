@@ -4,6 +4,9 @@ CS_ROOT=${CS_ROOT:-$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)}
 if [ -z "${CS_RUN:-}" ]; then
   if [ -n "${XDG_RUNTIME_DIR:-}" ]; then CS_RUN=$XDG_RUNTIME_DIR/sidetone; else CS_RUN=/tmp/sidetone-$UID; fi
 fi
+# /tmp/sidetone-UID is a name any other user of the machine can make first. A run folder that
+# is not ours holds no hub of ours: the hooks then go on as with no hub, and none is started in it.
+[ ! -e "$CS_RUN" ] || [ -O "$CS_RUN" ] || CS_RUN=/dev/null/sidetone
 CS_STATE=${CS_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/sidetone}
 CS_SOCK=$CS_RUN/hub.sock
 KOKORO_DIR=${KOKORO_DIR:-$HOME/.local/share/kokoro}
