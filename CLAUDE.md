@@ -100,11 +100,13 @@ Where the code is:
   `sounds.py` short signals; `packs.py` languages as packs to install (Chinese's model and
   voices, Piper's), with `samples/` to hear a voice before its download (`sndfile.py`); `overlay.py` starts and feeds the overlay; `terminal.py` tints terminals; `claude_sessions.py` reads `~/.claude/sessions/*.json`; `usage.py` plan usage and
   context; `settings.py` the settings window's sections; `stale.py` notices outdated code;
-  `demo.py` made-up sessions.
+  `demo.py` made-up sessions; `characters.py` and `sketch.py` figures beside the bubble (off by
+  default); `clone.py` voices copied from recordings (Pocket TTS); `gpu.py` NVIDIA's libraries
+  for the graphics card; `language.py` a line's language when its tag has none.
 - `overlay/Overlay.cs`: the Windows overlay (bar, panel, bubble, settings window), compiled by
   the hub with Windows' own `csc.exe` (C# 5 only, ASCII source); `overlay.ps1` is the fallback.
   It only draws; all logic is in the hub so it can be tested. JSON lines over stdin and stdout.
-- `vscode/`: the VS Code extension (0.8.0): the focus follows the terminal in front, and the
+- `vscode/`: the VS Code extension (0.9.0): the focus follows the terminal in front, and the
   hub can have it type Escape (stop), `/clear`, show a terminal, or bring up another
   of its windows. `sidetone vscode install`.
 - `bin/sidetone` (`st`): every command (`sidetone` with no arguments lists them).
@@ -118,9 +120,10 @@ Where the code is:
 
 - `~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests` (silent engine,
   fake microphone, the real hook scripts over a socket, a real hub killed and restarted).
-- `.githooks/` runs the quick tests on each commit (4 s) and all of them on each push (52 s), on a
-  clean copy of what is committed, not the shared folder; documentation alone skips them. Never
-  use `--no-verify`. A new clone turns it on with `git config core.hooksPath .githooks`.
+- `.githooks/` runs the quick tests on each commit (about 52 s) and all of them on each push
+  (about 115 s), on a clean copy of what is committed, not the shared folder; documentation
+  alone skips them. Never use `--no-verify`. A new clone turns it on with
+  `git config core.hooksPath .githooks`.
 - `tests/overlay_check.py OUT_DIR [--glass] [--only=NAME]`: a picture of every overlay view,
   taken from the overlay's own windows. `tests/keys_check.py`: the keyboard hook with a spare key.
 - A real session without the author: `claude --model haiku` in a detached tmux session (unset
@@ -132,6 +135,9 @@ Where the code is:
   `XDG_CONFIG_HOME` (its `sidetone/config.json`), `SIDETONE_OVERLAY=off`, `SIDETONE_TTS=null`
   and `SIDETONE_TERMINAL=off`; `sidetone follow-up -s NAME TEXT` under the same variables
   speaks to it. `CS_RUN` must be short: a socket's path ends at 108 characters.
+  The scratch project's `settings.json` needs `"theme": "dark"` (else the theme picker comes
+  up), and while `~/.claude/voice-off` exists its hooks need a stand-in home (`HOME=...` before
+  each hook command, not for `claude` itself).
 - `sidetone hub stop` and `uninstall.sh` act on the real hub of this `XDG_RUNTIME_DIR` even
   with a fake `HOME`; a test that runs `uninstall.sh` needs `--keep-vscode` or a stand-in `code`.
 - Keep `hooks/display.sh` fast: Claude Code holds each streamed batch until it returns
@@ -145,4 +151,5 @@ Where the code is:
 - `pulseaudio-utils` also provides `parec` for the microphone
 - Models: `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the kokoro-onnx GitHub release `model-files-v1.0`.
   Piper 2023.11.14-2 binary plus `en_US-lessac-medium` from Hugging Face (fallback).
-- An NVIDIA RTX 5070 (12 GB) that WSL sees; nothing in the project uses it yet.
+- An NVIDIA RTX 5070 (12 GB) that WSL sees; push-to-talk and the voice run on it when its
+  libraries are installed (`hub/gpu.py`).

@@ -17,6 +17,12 @@ Measured facts about Claude Code, Windows, WPF, sound, speech models and this ma
 - `display.sh` reading `lib.sh` before its fast path costs 0.8 ms a batch (4.75 ms to 5.55 ms,
   300 runs each, taken in turn, 2026-11-26; it is the `cd … && pwd` for `CS_ROOT`). Asking
   whether a folder holds a file (`compgen -G`) costs nothing that could be measured.
+- A MessageDisplay payload of a real session (measured 2026-12-07, Claude Code 2.1.337, haiku):
+  median 591 bytes, largest 1191, over 19 batches including a 400-word answer. Its keys:
+  `cwd`, `delta`, `final`, `hook_event_name`, `index`, `message_id`, `prompt_id`,
+  `scratchpad_dir`, `session_id`, `transcript_path`, `turn_id`. bash's `read -d ''` reads a
+  pipe one byte at a time (13 ms for 100 KB); `read -N` on bash 5.3 reads in blocks (3.2 ms
+  for 100 KB), which is what `display.sh` uses.
 - Latency, line written → first audio handed to the player: about 0.2 s with the warm hub,
   about 1.2 s without it (model reloaded per call). Measured on the sink's monitor
   (2026-11-17), real sound followed 0.4 s later for a labelled line, because `paplay` waits for
@@ -62,7 +68,9 @@ Measured facts about Claude Code, Windows, WPF, sound, speech models and this ma
   the inherited `CLAUDE*` variables), drive it with `tmux send-keys`, read it with `capture-pane`.
   A new folder first shows a trust dialog (Down, Enter). To wait between steps use
   `python3 -c "import time; time.sleep(2)"`: `read -t 1 < /dev/null` returns at once, and
-  keys sent without a real wait land in the wrong dialog.
+  keys sent without a real wait land in the wrong dialog. With `--setting-sources project`
+  Claude Code does not see the user's `theme` and shows the theme picker at start; `"theme"`
+  in the project's settings avoids it (2026-12-07, 2.1.337).
 - Stopping a session from outside (measured 2026-11-17 with a throwaway session in tmux,
   Claude Code 2.1.327; nothing built): `kill -INT` on its pid ends the whole session. A
   `PreToolUse` hook that prints `{"continue": false, "stopReason": ...}` stops the turn after
@@ -852,6 +860,35 @@ that outlived a /clear).
   `SubagentStop` too.
 - `agent_type` is the type asked for: `general-purpose`, `Explore`.
 
+Measured again on 2026-12-07 (Claude Code 2.1.337, a lab of haiku sessions, the night review):
+
+- Claude Code's session file says `busy` for as long as a background agent of the session
+  runs, also after the session's turn has ended and it sits at its prompt (polled twice a
+  second: `busy` from the prompt at 00:33:01 to 00:33:32; the turn ended at 00:33:03, the
+  agent at 00:33:30). Such a session takes spoken words at once all the same: listener woken,
+  `UserPromptSubmit` ("Stop hook feedback") 0.15 s later, its reply two seconds later, the
+  agent still in `sleep`.
+- One background agent: `PreToolUse` Agent, then `PostToolUse` Agent and `SubagentStart`
+  within 60 ms (those two in either order), `Stop` a second later with the agent in
+  `background_tasks`, the agent's first `PreToolUse` 0.15 to 0.6 s after that `Stop`.
+- `continue: false` from a hook of an agent's step ends that agent and nothing else. The
+  reason is kept in the agent's record (`hook_stopped_continuation`); the session is told
+  the agent "completed", with its count of tool calls, and is then woken as after any agent's
+  end, by a `UserPromptSubmit` whose prompt is a `<task-notification>`.
+- A background agent can ask no question and show no plan: told to use `AskUserQuestion`, it
+  searched its tools and found none; the same for `ExitPlanMode`, also when started in plan
+  mode. No event of either kind reached the hub. So of an agent in the background only a
+  permission prompt can be open.
+- Esc in a turn while a background agent of the session runs: the session's record ends with
+  a `user` line, "[Request interrupted by user]", stamped 60 ms after the key, and nothing is
+  written after it while the agent works; Claude Code's session file says `busy` throughout.
+  None of Sidetone's hooks reports the Esc (Claude Code's `Interrupt` event does, since
+  2.1.335; Sidetone does not listen for it). Finding the record among 98 project folders and
+  reading its last 64 KB: 0.34 ms, whatever its size.
+- An agent asked for with `run_in_background: false` ran in the background all the same (seen
+  once). A bare `sleep 25` by the session itself is refused by the shell tool; an agent's is
+  not.
+
 ## Subagents' permission prompts (measured 2026-11-22, Claude Code 2.1.330, a lab of haiku sessions)
 
 - A subagent's PermissionRequest carries `agent_id` and `agent_type` (the session's own has
@@ -864,6 +901,13 @@ that outlived a /clear).
   terminal to show it.
 - The main turn usually ends (Stop) while the background agent runs on, so a subagent's request
   can still be open when its session's turn ends.
+- Second by second (measured 2026-12-07, Claude Code 2.1.337, the same lab): request at 0 s,
+  the hub holds it and Claude Code's file still says `busy`; the hub lets go at 9 s and the
+  file says `waiting`, `permission prompt` within the same second, the prompt on screen; the
+  notice (`permission_prompt`, no `agent_id`) at 15 s. Words sent to the session with the
+  prompt open: `UserPromptSubmit` ("Stop hook feedback") 0.03 s later, the reply 2 s later,
+  the prompt still up. After "Yes": the agent's `PostToolUse`, `SubagentStop` 0.9 s later,
+  and 0.02 s after that a `UserPromptSubmit` whose prompt is a `<task-notification>`.
 
 ## VS Code types late while its window is hidden (read from its logs, 2026-11-24)
 
@@ -1052,3 +1096,53 @@ Started from this repo with `claude --bg -w NAME --model haiku "task"`, against 
   sessions in terminals.
 - Messages reach it: `SendMessage`, `sidetone follow-up -s NAME` (through `listen.sh`, shown as
   "Stop hook feedback"), and typing after `claude attach ID` in a terminal.
+
+## Claude Code 2.1.337 (2026-12-07; "seen live" in a throwaway haiku session, "read" in Claude Code's program)
+
+- `Interrupt` hook event (2.1.335), seen live: Escape on a streaming reply sends the common
+  fields plus `"source": "user", "reason": "stop", "via": "terminal"`, and no `Stop`. Read
+  in the program: `reason` can also be `rewind`, `permission_denied`, `other`; `source`
+  `system`; `via` `client`. Not sent for a shutdown or a turn sent to the background.
+  Sidetone does not listen for it.
+- `asyncRewake` cap (2.1.333, read): `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, default 8, summed over
+  hooks; a wake from a hook that ran 2 s or more resets that hook's count, one that ran
+  60 s or more always wakes, and any tool call clears the counts. Over the cap the output
+  waits for the next turn ("started no turn: hook wake limit reached").
+- `rewakeSummary`, `rewakeMessage` (internal): a hook's own settings, the line shown in the
+  terminal in place of "Stop hook feedback" (seen live) and the prefix Claude sees (read).
+  Printed as JSON by the hook they count only for plugins from an official marketplace.
+- Session files have `name`, `nameSource` (`auto`, `user`, `derived`), `nameSince` and
+  `statusUpdatedAt`.
+- Auto-compact near 400K on 1M models (2.1.334): the author's sessions compacted at 332K,
+  383K and 250K (`compactMetadata.preTokens`, 2026-12-03 to 07).
+
+## From a speak tag to the first sound (measured 2026-12-07, the author's machine, the RTX 5070)
+
+| Step | Time (median) | How measured |
+|---|---|---|
+| `hooks/display.sh` with a tag, to a silent hub | 7.4 ms (p90 7.9) | 60 runs of the real hook against a private silent hub (`SIDETONE_TTS=null`) |
+| Hub: tag in to `engine.speak` | 0.3 ms one session; 0.65 ms six sessions with a stand-in overlay (p90 0.74) | 200 lines in process, `NullEngine` timed |
+| Synthesis of the first part, graphics card | 75 ms first sentence (p90 120); 36 ms for a label | real Kokoro, 40 real first sentences from `voice.log` (median 14 words), best of 2, written to memory |
+| Synthesis of the first part, processor | 641 ms first sentence (p90 1,118); 190 ms for a label | same |
+| Player: sound handed over to sound at the speakers' monitor | about 260 ms | the author's `voice.log` since Dec 1 (157 streamed lines): `heard` p50 373 ms minus `first_audio` p50 114 ms |
+
+So about 380 ms from tag to sound, and two thirds of it is the player, not the voice: 100 ms
+is the silence written before each line on purpose (`LEAD`, so WSL's link to the speakers is
+awake), the other ~160 ms the speakers' buffer under WSL and starting `paplay` (the split is
+inferred, not measured apart). Without an NVIDIA card the first sentence dominates (0.64 s).
+
+The other voices (one model per process under a 4 GB cap, nothing played; the time to make
+the first sentence, which is when its sound can start):
+
+| Voice | Load | First line after load | Label | First sentence p50 (p90, max) | Work per second of sound |
+|---|---|---|---|---|---|
+| Kokoro Chinese, graphics card | 2.9 s | 1.35 s (word lists) | 35 ms | 99 ms (158, 259) | 0.024 |
+| Kokoro Chinese, processor | 2.0 s | 0.58 s | 317 ms | 645 ms (883, 1,206) | 0.166 |
+| Pocket TTS (copied voice), processor | 0.5 s | 2.1 s (the voice's state, once per voice) | 276 ms | 1,036 ms (1,813, 2,615) | 0.222 |
+| Pocket TTS, streamed (not how the hub uses it) | | | | first piece 79 ms (p90 98) | |
+
+The Chinese lines: the 10 of `voice.log` guessed Chinese plus 8 made-up ones (18, best of 2).
+Pocket: 20 real English first sentences, a voice copied from 13.6 s of Kokoro's `am_michael`,
+peak 1.2 GB. `voice.log`'s older figure for copied voices (440 ms) is for the short preview
+line, not a real first sentence. The live hub's Chinese lines show `first_audio` p50 361 ms
+(28 lines), between the card's and the processor's numbers.

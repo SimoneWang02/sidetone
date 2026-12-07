@@ -25,8 +25,8 @@ its own spoken line as the first line of its reply.
   0.3 s after the line is written (measured on the speakers' own output), often before the
   rest of the reply has finished printing.
 - **Several sessions take turns.** One line at a time. "Needs you" goes before "done". Each
-  project has its own voice. The overlay shows who is talking; without an overlay the
-  project's name is spoken first when more than one session is active.
+  project has its own voice. The overlay shows who is talking; with `"label": "always"` the
+  project's name is also said before each line (off by default).
 - **Other sound steps back** (Windows). While a line is spoken, music, videos and calls go down
   to 30% of their own level and come back after it (`other_volume`, 0 to 100; 100 leaves them
   alone).
@@ -310,7 +310,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python) ──stdin─�
 
 ## Costs and limits
 
-- A few dozen extra tokens per prompt (the instruction and Claude's spoken line).
+- About 180 extra tokens per prompt for the instruction (more in plan mode), plus Claude's
+  spoken line; both stay in the conversation.
 - The hub uses about 0.5 GB of memory with the voice loaded, and about 1.2 GB while the Whisper
   model is loaded (from the first push-to-talk until ten minutes after the last one). Each spoken
   line is a short burst of CPU.
@@ -324,8 +325,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python) ──stdin─�
   command writes `whisper_model` and `whisper_language` in the settings, which you can also
   set by hand, for example to a larger model. Claude gets your words in the language you
   spoke; its spoken summaries stay in English.
-- Own voices are Kokoro voice files or blends of existing voices. Cloning a voice from a
-  recording is not something Kokoro can do.
+- Own voices are Kokoro voice files, blends of existing voices, or a voice copied from your
+  recordings (`sidetone voice clone NAME [FILE...]`, through Pocket TTS: English only).
+  Kokoro itself cannot clone.
 - Without Kokoro the hub falls back to the system voice (macOS `say`, speech-dispatcher or
   espeak-ng): one voice for every session, everything else the same.
 - The overlay does not show over games in exclusive fullscreen; use borderless windowed mode.
@@ -346,7 +348,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python) ──stdin─�
 ~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests
 ```
 
-128 tests with a silent voice and a fake microphone. They include the real hook scripts talking
+659 tests with a silent voice and a fake microphone. They include the real hook scripts talking
 to a hub over its socket, and a hub process that is killed and restarted.
 `python3 tests/overlay_check.py OUT_DIR --glass` (Windows/WSL) saves a picture of each overlay
 view. It captures only the overlay's own rectangles, and shows the see-through glass over a

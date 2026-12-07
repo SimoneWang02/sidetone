@@ -18,7 +18,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
 | PermissionRequest | `hooks/permission.sh` | Holds a request open on the hub until the prompt is answered. Prints the hub's allow/deny, or nothing if it was answered in the terminal |
 | PreToolUse, PostToolUse | `hooks/stop.sh` | Ends the turn when the hub was asked to stop this session (a file named after it in `$CS_RUN/stop`). About 2.5 ms when nobody asked |
 | Stop, SessionStart, UserPromptSubmit (`asyncRewake`) | `hooks/listen.sh` | Background listener: waits on the hub for a spoken follow-up for this session, prints it for Claude and exits 2, which wakes the session |
-| SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse(Failure), TaskCreated, TaskCompleted, StopFailure | `hooks/report.sh` (async) | Forwards the payload so the hub knows what each session is doing. `--start` also starts the hub |
+| SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse(Failure), TaskCreated, TaskCompleted, SubagentStart, SubagentStop, StopFailure | `hooks/report.sh` (async) | Forwards the payload so the hub knows what each session is doing. `--start` also starts the hub |
 
 - The hub's code is in five files since 2026-11-17 (it was one of 2,100 lines; sections
   were moved whole): `hub/hub.py` has the `Hub` itself (hook events, who is who across a
@@ -58,6 +58,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   unless the key was held to answer that very session (`SpeechQueue.resume(answering)`); and
   time spent holding the key does not count towards the 60 s. `voice.log` now says `cut`
   for a line that was stopped, and such a line stays "not heard" for catching up.
+- A turn with no line (measured 2026-12-07 from 14 days of the author's transcripts, each turn
+  cut at Claude Code's own `Stop` record): 892 of 899 turns after a reminded prompt were
+  spoken (99.2%); turns that woke by themselves with the voice on, 37 of 37; a session that
+  never had a typed prompt never gets the reminder (5 of 18 spoken). The misses after a prompt
+  are replies that wait on background work ("I'll wait for it to finish"), which Claude does
+  not take for its final message. With no line, `Stop` only flashes "done" at the light
+  (`Hub._flash`); nothing is said.
 - Replies in your language (2026-11-19, `reply_language`, `Hub._voice_for`, `tts.voice_lang`,
   `state.tag_lang`). The author, by voice, on being offered it as the next thing: "yes
   proceed". The reminder asks for the spoken line "in the language of my last message", with
@@ -92,11 +99,15 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `config.json` names another). After hearing Pocket TTS and Chatterbox on the graphics
   card too, they kept three: Paola, Sara and Nicola. So a language has a list, best first,
   shared out like the English voices (`Hub._share`): the first session gets Paola, the
-  next one no other open session uses, kept per session name.
+  next one no other open session uses, kept per session name. Since 2026-11-21 the list is
+  Sara, Nicola, Paola (`tts.PREFERRED_VOICE`: Kokoro's two before Piper's quicker but less
+  natural Paola), so the first Italian session gets Sara.
   Chinese (same evening): Kokoro 1.0's Chinese goes through espeak; the author preferred
   Qwen3's speakers but not their wait, then took four voices of Kokoro's Chinese model
   v1.1-zh ("preferisco questi quattro"): `zh:zf_001`, `zh:zm_009`, `zh:zf_002`,
-  `zh:zm_010`. The engine loads that model on its first Chinese line (`KokoroEngine.zh`,
+  `zh:zm_010` (since 2026-11-21 the four are `zf_049`, `zf_006`, `zm_056`, `zm_057`, the four
+  clearest as measured, `settings.CHINESE_CLARITY`).
+  The engine loads that model on its first Chinese line (`KokoroEngine.zh`,
   files `kokoro-v1.1-zh.onnx`, `voices-v1.1-zh.bin`, `config-v1.1-zh.json` beside Kokoro's
   own, phonemes from `misaki-fork[zh]`, `is_phonemes=True`); without them `zh_voices()` is
   empty and Kokoro 1.0's Chinese voices are used. 0.5 to 0.7 s for 5 s of speech on the
@@ -187,6 +198,12 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `hub.log` ("a line with no lang, guessed it"). Not from the language Whisper heard last:
   Whisper is the part that already goes wrong. Side answers are guessed too when Whisper gave
   no language.
+  Since 2026-12-07 words English or its shorthand shares (per, non, CI, AI, plus, OS, con, y,
+  era, dove, del, des, du, em, sim) are not counted, and Chinese, Japanese or Hindi characters
+  decide only when there are at least half as many of them as words in Latin letters, and
+  more than twice as many as English's own small words (the, to, now): "Renamed the label to
+  设置." stays English, a Chinese line full of code words stays Chinese. Over the 2,032
+  distinct lines of the author's `voice.log` one guess changed: an English line quoting 已发送.
 - Recordings kept (`keep_recordings`, "Keep My Recordings" under Talking; off for new installs,
   on for the author). 2026-11-22, the author: "register every message I send and create a voice
   model based on my messages, my speaking". `Hub._keep_recording` writes each recording that was
@@ -209,7 +226,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `<voices_dir>/<Name>.wav`, named `clone:<Name>`: `clone.example` takes the speech of each
   file (`clone.speech`: the first 0.35 s and last 0.5 s and anything under 0.25 s cut, the rule
   `clone/build_voice.py` found by ear on 2026-11-22), each part evened out, up to 15 s, at 24
-  kHz. Without files, `clone.recordings` picks the newest kept English recordings of 6 to 15 s
+  kHz; a file in stereo has its channels averaged (`sndfile.read`, 2026-12-07).
+  Without files, `clone.recordings` picks the newest kept English recordings of 6 to 15 s
   until 15 s. `KokoroEngine` lists the `.wav` files beside the `.npy` ones and sends `clone:`
   voices to Pocket TTS (`pocket-tts` 4.0.1 with torch's CPU build, in the Kokoro venv, about
   750 MB), a sentence at a time like Kokoro; Pocket and each voice load on first use, and
@@ -320,7 +338,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   at 0.66 sure: Whisper takes one language per half minute and dropped or translated the
   rest. The author on building it: "sure, go on". Now, when a recording is 4 s or longer and
   the model is under 0.9 sure of its language, the voice filter cuts it at pauses of 0.3 s,
-  the language of every stretch is found in one batched pass, a stretch under 1 s or under
+  the language of every stretch is found (one stretch at a time since 2026-12-07: all
+  at once took 2.7 GB more for a minute's take on the processor's `small`),
+  a stretch under 1 s or under
   0.6 sure goes with the one before it, and if two or more languages remain each run is
   written in its own and the parts joined; `heard` is the language with the most speech. The
   same recording then gave "Va bene, io inizierò a parlare in italiano da qui. and then I'll
@@ -363,8 +383,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   since it costs about 3.4 GB of downloads. `stt.gpu_ready` says why not (no card, no
   libraries, one that would not load); `Transcriber.load` then falls back to `whisper_model`
   on the processor, and also when the card fails to take the model (out of memory). NVIDIA's
-  cuBLAS 12 and cuDNN 9 come from their pip packages (`stt.GPU_PACKAGES`, the versions the
-  voice clone already runs with) and are loaded by full path, shared, before the model goes
+  cuBLAS 12 and cuDNN 9 come from their pip packages (`gpu.WHISPER_PACKAGES`, the versions the
+  voice clone already runs with; the voice's are `gpu.VOICE_PACKAGES`) and are loaded by full
+  path, shared (`gpu.load`), before the model goes
   on the card (`ctypes.CDLL(..., RTLD_GLOBAL)`, retried in rounds since one needs another);
   ctranslate2 opens them by name only then, so no `LD_LIBRARY_PATH`. Measured that way: 2.0 s
   for the first recording with loading, 0.17 s after. `install.sh` asks where `nvidia-smi`
@@ -372,7 +393,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   logs "talk: speech model large-v3-turbo on the graphics card" (or the processor, and why)
   once each time it changes; `list.jsonl` names the model each recording was heard with.
   Choosing it in the window unloads the model, which loads where it now belongs at the next
-  press of the talk key.
+  press of the talk key. Recordings are written down one at a time (`Transcriber._busy`,
+  2026-12-07): a second hold can end while the first is being written down, and the language
+  heard is kept between steps. Freeing the model after `whisper_unload_minutes` waits for a
+  recording being written down.
 - Overlay size (2026-11-22, `overlay.size`, percent, 100; "Size" in the Overlay section, 75 to
   150 in steps of 5). The author, told Windows' display scale already sizes it: "we could let
   the user pick ... You decide"; a percentage like Windows' own. `Glass.Zoom` puts a
@@ -673,11 +697,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   (`--reinstall-package`), tried in a scratch venv. faster-whisper's silence filter asks for
   the processor itself, so it is unchanged. Loading on the card takes longer at the hub's
   start (6.8 s with the Chinese model, in the background).
-- `hub/state.py`: session registry. Label = folder name, spoken only when more than one session
-  was active in the last 15 min and no overlay is on screen (the author, 2026-11-17: "i dont
+- `hub/state.py`: session registry. Label = folder name, spoken before each line only with
+  `label: always` (`never` by default since 2026-11-20; the automatic choice, said only with
+  several sessions and no overlay, was dropped then). The author, 2026-11-17: "i dont
   think it's necessary to say the project folder whenever it speaks"; the bubble and the voice
-  already say who it is). `label: always` brings it back. Voice = stable hash of the name over a pool of 13 clearer
-  English Kokoro voices, never one a live session already uses.
+  already say who it is. Voice = the first of the pool (`voice_pool`, 7 by default,
+  `state.VOICE_POOL`) that no open session and no other project has, kept per project
+  (`Sessions._voice_for`).
 - `hub/overlay.py` + `overlay/Overlay.cs` (+ `overlay/overlay.ps1` as fallback): the on-screen
   overlay, a child process of the hub (only where `powershell.exe` exists). `overlay.build()`
   compiles `Overlay.cs` with `csc.exe` of .NET Framework 4 (ships with Windows; about 0.2 s)
@@ -688,6 +714,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   seconds, sent when it starts being spoken, or instead of speech when the voice is off) and
   `wave` (loudness values while a line plays); the program sends `ready`, `hotkey`, `mode`,
   `moved`, `bounds`, `error`. All logic lives in the hub so it can be tested; the C# only draws.
+  `publish` works the rows out and sends them as one step (`Hub._feeding`, 2026-12-07): two
+  threads at once could send them in the wrong order, and the older rows stayed.
 - What it draws: three glass windows (`Glass`). The **bar** is a column of status lights
   (`Orb`: spinner = working, pulsing amber "!" = needs you, check = done, cross = failed, small
   ring = idle, five voice bars = speaking). The **panel** unfolds beside the bar, each row level
@@ -735,6 +763,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   on a state change, send out a ring, draw their check stroke by stroke, grow under the mouse.
   `still: true` in `config` turns motion off for pictures. `bounds` replies carry `clock` and
   `frames`, so the frame rate can be measured from outside.
+  With the display asleep nothing paces `CompositionTarget.Rendering`: WPF called it over
+  2,000 times a second and a working session cost a whole core (found the night of
+  2026-12-07, the live overlay at 99.4%). A step now waits at least 3 ms after the last
+  (`Frame`): 0.3% with the display off, no frame skipped on a screen up to 240 Hz. With the
+  display on (200 steps a second on the author's 200 Hz screen), one working session costs
+  14.5% of a core and nothing working 0.5%; Reduce Motion does not change it (13.6%), as the
+  arc still turns.
 - Dragging (asked for the same day: "i just want it to be drag and move"): while the mouse is
   on the bar, the bar takes the mouse (move cursor, brighter edge). Left button down starts a
   drag that follows the cursor frame by frame until the button is up; a press that did not
@@ -927,6 +962,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   its default 100 %. The glass follows the slider while it moves (`SettingsWindow.Previewing`;
   the hub is told on release); the author: "it updates only on release. Can you make it more
   responsive".
+  Over a light window the glass at 50 % turns mid-grey: measured on 2026-12-07 over the
+  test card, web-app's violet name 2.2 to 1 and sidetone's blue 2.7; worked out for a plain
+  white page, the violet 1.0 and the faint figures 1.9 (`night/design`'s report, F1). Over
+  a dark editor all text passes.
 - The status lights' colors and the glass's color (2026-11-23, while the author was away, from
   "Make more of the overlay a setting" in `TODO.md`): `overlay.working_color`, `needs_you_color`,
   `done_color`, `failed_color`, `idle_color` (`Ui.Working` ... `Ui.Idle`, `Ui.Amber` for needs
@@ -1134,7 +1173,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   as more to go on and refused the request; the author: "even if I use the voice, I can still
   say yes or no", then "I can just say yes or no to approve or refuse". "Okay" is left out, as
   one says it to oneself.
-- Permission prompts (`Request` in `hub/hub.py`): the overlay shows the oldest open request at once
+- Permission prompts (`Request` in `hub/base.py`): the overlay shows the oldest open request at once
   (what, the exact command, the keys) and keeps it solid until answered. The voice waits for
   Claude Code's own "still waiting" notification (about 6 s) so it does not nag someone answering
   in the terminal, then says "Permission needed: …". A request with no notification after
@@ -1163,7 +1202,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   with paths). Haiku ignored a first wording ("When you present a plan with ExitPlanMode, put
   one line…") and followed "PLAN FILE: in the plan you write, the line right after the first
   heading must be…". The keys read "approve" and "refuse" for a plan. Picture: `plan`.
-- Push-to-talk (`hub/stt.py` and the talk methods in `hub/hub.py`): while the talk key is held
+- Push-to-talk (`hub/stt.py` and the talk methods in `hub/talk.py`): while the talk key is held
   the voice goes quiet and `parec` records the default microphone; on release (plus a 0.4 s tail)
   `faster-whisper` `small.en` transcribes it. It is sent at once (the author, 2026-11-17: "too many
   clicks ... it's ctrl+alt+space and then again to confirm", and chose "send at once" over a
@@ -1172,10 +1211,11 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   "un'opzione nei settings per la gente che vuole la conferma"): "Confirm before sending"
   (Never, Acting alone = `"auto"`, Always; a switch since 2026-11-21, the author finding "Acting
   alone" unclear and then taking it out, `"auto"` still read from config.json) and "Time to cancel before sending" (0 to 5 s; out of the window on 2026-11-21, the author:
-  "if it's unsure ... they could just toggle the confirmation before sending"). The hub hands it to that session's listener, shows "sent → name: text" for 2.5 s and
-  plays a short sound (see the next point). Target: the session that spoke last; a quick tap of the talk key picks the next one.
+  "if it's unsure ... they could just toggle the confirmation before sending"). The hub hands it to that session's listener, shows "sent → name: text" for `max(2.5, unsend_seconds)` s (4 by default) and
+  plays a short sound (see the next point). Target: the session that spoke last; a quick tap of the talk key does nothing by default
+  (`talk_tap`: `none`; `next` moves the focus to the next session, as a tap once did).
   A busy session gets the follow-up right after its current reply. Since 2026-11-21 it gets it
-  after the step it is on (`followup_when`, "step"; "A Busy Session Hears You" under Talking):
+  after the step it is on (`followup_when`, "step"; "Talking to a Busy Session" under Talking):
   the hub leaves the words in `$CS_RUN/steer/<session>` (`_leave_for_step`, worded as `STEER`),
   and `hooks/stop.sh` at the next PostToolUse takes the file by renaming it and gives it to
   Claude as `additionalContext`, which Claude reads within the same turn (tried with a haiku
@@ -1189,6 +1229,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   audios, I'm putting more info into the request". The research also found accidental
   interrupts a top complaint, so this steers without interrupting. With no listener yet, the
   text waits in the hub until the session next stops. The cancel key also cuts the line being spoken.
+  Words for a session that only shows an agent's step after its own turn has ended go to it
+  at once (`Session.resting`, `Talk._in_turn`, 2026-12-07): it takes words at its prompt
+  then. Before, they were left for the next step, which was the agent's, and the agent got
+  them (seen in a lab session); `stop.sh` now hands words only to the session's own steps.
+  A "needs you" line of the session you spoke to that came while the key was held is not
+  started until the words are dealt with (`Talk._resume_once_answered`, at most
+  `base.ANSWER_WAIT`): it began and was cut by the answer.
 - Your words in the terminal (2026-11-26, `words_in_terminal`, "Your Words in the Terminal" under
   Talking, off; `Talk._handed`, `_shown_said`, `Hub.on_display`, `hooks/display.sh`). The author:
   "whenever I say something, the transcript gets displayed only on the overlay, but not in the
@@ -1233,8 +1280,17 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   lines are not spoken, its row says "Stopping at its next step" and its light shows a
   stop sign (`talk` step `stopped`). The asking is called off when the turn ends by
   itself, when a prompt is typed, when the session is handed new words, and when a hub
-  starts. `cancel_stops`: `always` (default), `sent` (only when taking words back) or
-  `never` (told to ignore, as below). Tried with the real hook on a throwaway session;
+  starts. `cancel_stops`: true (default) or false (told to ignore, as below), "Cancel Key
+  Interrupts Claude" under Talking. The old `always`, `sent` and `never` are still read:
+  `never` is off, and an old `sent` still keeps the key from ending the turn of the session in
+  focus (`Talk._stoppable`), though the window shows it as on. An agent's step under the
+  session's id is stopped by the stop file too, but leaves the file: the session's own next
+  step takes it (`hooks/stop.sh`, 2026-12-07). Before, the agent's step took it, the hub said
+  "Stopped", and the session ran on (seen in a lab session: it ran its next command 20 s
+  after the key). With "Clear X?" or "End X?" on screen the cancel key takes the question back
+  and does nothing else (`Talk._asked`, 2026-12-07); it is claimed while the question is up.
+  Before, it stopped X's turn and the question stayed armed.
+  Tried with the real hook on a throwaway session;
   The author pressed it the same night on a session working in small steps ("its turn was
   ended 1.8 s after the key"). A turn that only writes text has no step to stop at.
 - Stopping at once through the editor (2026-11-17, `stop_at_once`, `Hub._press`, `/editor`,
@@ -1243,8 +1299,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   held for `EDITOR_WAIT` 25 s and asked again; anew when a terminal opens or closes); the
   hub keeps it as an `Editor` with terminal → process id, and `_stop_turn` hands the one
   that holds the session's terminal `{"pid", "key": "escape"}`, which the extension types
-  with `Terminal.sendText(text, false)`. It knows no other key, so the hub cannot have
-  anything else typed. Measured with tmux on a throwaway session: one Escape or one Ctrl+C
+  with `Terminal.sendText(text, false)`. It knew no other key then; it now types a fixed
+  table of five (`KEYS` in `vscode/extension.js`: `escape`, `clear`, `exit`, `confirm`,
+  `mode`) and `claude` into a terminal it opens, so the hub still cannot have any other text
+  typed. Measured with tmux on a throwaway session: one Escape or one Ctrl+C
   interrupts a working session; a second Ctrl+C at the prompt closes the session, a second
   Escape there opens its rewind list. So Escape is asked for once (`Stopping.pressed`) and
   only of a session in a turn; if it had not begun yet or no editor was waiting, `reconcile`
@@ -1253,6 +1311,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   by Claude Code itself now; a small script that counts stands in for it. Tested with the
   real extension code, a stand-in editor and a real hub. **Not tried in the author's VS
   Code: it runs 0.1.0 until its extension host is restarted.**
+  Only the latest call of `listen()` sends its request (2026-12-07,
+  `tests/test_vscode_extension.py`): two terminals opening close together each started one,
+  and the one that waited on fewer shells was the one the hub kept, without the newer
+  terminal, for up to half a minute.
 - Side questions (2026-11-17; the author, by voice: "I was wondering if you could do a slash,
   by the way, BTW ... it lets me skip the queue and ask a by the way question", meaning Claude
   Code's `/btw`). Spoken words for a session in the middle of a turn that open with "by the
@@ -1382,7 +1444,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   step puts no sign in the light. Seen by them on 2026-11-18: asked to speak twice to a
   session kept busy for it, they did, and said in a third message while two waited:
   "Looks good." Above nine
-  messages the disc is a shocked face (`Orb.Shocked`, drawn, since WPF here has no color
+  messages the disc is a shocked face (drawn, since WPF here has no color
   emoji; `overlay.waiting_many`: `face` or `number` for "9+"), the author's idea on
   seeing "9+": "very dense in that circle". That face was first a shocked one in white on
   red, which they found "kind of scary ... not funny", then yellow with its tongue out, which
@@ -1907,9 +1969,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `clear_words` and nothing more (a greeting before, a "please" after and small words such
   as "the" or "your" count for nothing; "Claude" is also taken as "cloud", which is what the
   speech model writes) are not handed to the session: the hub gives the editor that holds
-  its terminal the key `clear`, and the extension types Ctrl+C, and 150 ms later `/clear`
-  with Enter. It knows these two by name, `escape` and `clear`, so the hub still cannot
-  have anything else typed. Only for a session at its prompt, since that Enter would answer
+  its terminal the key `clear`, and the extension types Escape, Ctrl+C and `/clear` with
+  Enter, 150 ms apart. Its keys are a fixed table (`KEYS`), so the hub still cannot have
+  anything else typed. Only for a session at its prompt, since that Enter would answer
   a dialog that is open: not while it is working, needs you, is being stopped or has a
   request open, and not while Claude Code's own session file says busy. Then, and with no
   editor that says it can (`"clear"` in `can`), the light shows the struck-out microphone
@@ -1937,7 +1999,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   proof is Claude Code's own `SessionEnd` with `reason: "clear"` for that session
   (`Talk._cleared`; `/clear` ends the conversation and starts one with a new id in the
   same terminal): the two notes of "sent", or "Chat cleared." with `talk_feedback:
-  voice`. No such end within `base.CLEAR_CONFIRM` (10 s): the struck-out microphone,
+  voice`. No such end within `base.CLEAR_CONFIRM` (75 s): the struck-out microphone,
   "Not cleared: the chat is still there", and the low notes. Nothing sounds when the
   order goes out. A run of four notes for "cleared" was played to them first; their
   word: "keep a positive tune and a negative one", the positive being the one for sent.
@@ -2000,7 +2062,12 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
 - `hub/claude_sessions.py`: reads `~/.claude/sessions/<pid>.json` (pid, sessionId, status
   busy/idle). `Hub.reconcile()` runs every second: idle there but working here means the turn
   was interrupted; a session that had a file and lost it is gone. Undocumented files, so
-  sessions that never had one are left alone.
+  sessions that never had one are left alone. A session Claude Code still has a file for is
+  never dropped for being quiet (`Sessions.touch`); `FORGET_AFTER` is only for one with no
+  file (2026-12-07). Esc in a turn while an agent of the session runs in the background:
+  Claude Code's file says `busy` until the agent ends, so the hub reads the end of the
+  session's record instead (`usage.interrupted`, `Hub._interrupted_beside_an_agent`,
+  2026-12-07). Before, words for the session waited until the agent was done.
 - Voices: `voices.json` remembers project → voice; own voices are `.npy` style arrays of shape
   (510, 1, 256) in `~/.local/share/sidetone/voices/`, passed to Kokoro as arrays.
 - Overlay placement: `monitor`, `corner`, `offset_x`, `offset_y` of the bar. Dragging it reports
@@ -2080,9 +2147,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   it had been named twice as the next piece and not turned down. **What it is, how it
   looks and its key are not agreed with them; they have it on screen and have not said
   anything yet.** `Ctrl+Alt+S` (`settings` under `hotkeys`) or `sidetone settings`
-  opens it, the same key, Esc or its cross closes it. A dark glass window of 780 by 560 in
-  the middle of the overlay's monitor, moved by its head: sections down the left (Voice,
-  Voices, Talking, Overlay, Figures, Terminal, Keys), the settings of one section in a
+  opens it, the same key, Esc or its cross closes it. A dark glass window of 790 by 560 in
+  the middle of the overlay's monitor, moved by its head: sections down the left (Speech,
+  Voices, Talking, Overlay, Colors, Terminal, Keys; Voice and Figures at first),
+  the settings of one section in a
   card at the right, each a name, a sentence, and what sets it: a few choices side by
   side, a switch, a slider with its figure, a hotkey as key caps, or a list that drops
   down (voices). It is the one window of the overlay that takes the mouse and keyboard
@@ -2117,8 +2185,9 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   intuitive, then "do them all"): grouped under small titles (`heading(...)` in `SECTIONS`,
   drawn like the language titles on the Voices page; `items` leaves them out, they are not
   settings): Speaking (Talk, Cancel or Stop, Mute, Say It Again), Answering (Allow, Deny,
-  Answer 1 to 4), Moving Between Sessions, Window (Details, Switch Layout, Settings, Clear the
-  Chat). Every key got a line, all written as what it does ("Repeats ...", not "Repeat ...").
+  Answer 1 to 4), Moving Between Sessions, Window (Details, Switch Layout, Settings); Clear the Chat is now
+  under Sessions with New Session and End Session. Every key got a line, all written as
+  what it does ("Repeats ...", not "Repeat ...").
   The four Focus keys are now Previous / Next Session (Bar) and (Island), since "focus" was a
   programmer's word and only the first of each pair said which layout it served.
   A hotkey is changed by clicking its caps and pressing the new keys (Esc keeps the old,
@@ -2194,6 +2263,11 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   leaves it shut. Checked with the real mouse 2026-11-22: with a press and release at the same
   instant (a quick tap) the list opened again, because the moment it shut was taken from
   `Closed`, which comes after the release; it is now taken when `IsOpen` turns false.
+  The lists (`Pick`, and the color picker's) are a `Popup` of their own, `Drop`, which says
+  when it opens or shuts from `OnPropertyChanged` (2026-12-07). They used
+  `DependencyPropertyDescriptor.AddValueChanged`, which WPF keeps in a static table: every
+  refresh of the window (every setting, preview, and three a second during a download) kept
+  about 200 KB for good, 125 MB to 421 MB over 1,500 refreshes.
   Removed the same night: the spoken progress in long turns ("3 of 5 steps done" once a
   task list had 3 or more steps, after 45 s of work, at most once a minute; `progress`,
   `progress_after`, `progress_interval`, `Hub._maybe_say_progress`). It had never spoken in
@@ -2309,13 +2383,22 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
 - `hub/demo.py`: three made-up sessions that go through every state (`sidetone demo`).
 - **Fallback**: every hook still works with no hub (`hooks/tts-lib.sh`, engine order macOS `say`,
   Kokoro, Piper, `spd-say`, `espeak-ng`). `display.sh` then leaves a marker so the Stop event
-  does not repeat the line once the hub is back.
+  does not repeat the line once the hub is back. `$CS_STATE/.tts.pid` holds the speaker's
+  process number and, on a second line, when that process started; `tts_stop` stops only a
+  process with both (2026-12-07): the file outlives the speaker and a restart, and the number
+  alone was once another program's.
+  A run folder that is not owned by the user, or that is a link, is not believed
+  (`hooks/lib.sh`): the hooks go on as with no hub. One not there yet is made by the hook
+  itself (0700). It matters only without `XDG_RUNTIME_DIR`, where the folder is
+  `/tmp/sidetone-UID`, a name another user of the machine can take first (2026-12-07).
+  `display.sh` reads its batch with bash's own `read -N` on bash 5 (2.0 ms a batch; `cat`
+  made it 3.4 ms) and with `cat` on an older bash.
 - `bin/sidetone` (linked by `install.sh` into `~/.local/bin` as `sidetone` and `st`;
   on the author's machine since 2026-11-16): `status`, `say [-v VOICE] TEXT`, `stop`, `on`/`off`, `allow`/`deny`, `answer N`, `repeat`, `sound NAME`, `languages [CODES]`, `voices`, `voice …`, `target [PROJECT]`,
   `follow-up [-s PROJECT] TEXT`, `talk start|stop|cancel`,
   `overlay dots|list|toggle|restart|move|monitor N|corner NAME`, `terminal [tint focus|all|off | find [PROJECT] | show [PROJECT] | strength N | background COLOR | pulse on|off|N | title on|off | follow on|off]`, `vscode install|uninstall`,
   `settings [close | list | KEY VALUE]`, `demo`, `hub start|stop|restart`, `log`.
-- `tests/test_hub.py`: 301 tests in all with a silent engine and fake microphone, including the real hook
+- `tests/`: 659 tests in all (2026-12-07) with a silent engine and fake microphone, including the real hook
   scripts over a socket and a hub process that is killed and restarted.
   Run: `~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests`
 - Config (optional): `~/.config/sidetone/config.json` with `voices` (project name → voice),
@@ -2333,6 +2416,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
 - Runtime files live outside the repo: `~/.local/state/sidetone/` (`voice.log` contains
   spoken summaries, `hub.log`, `.state/`, `.tts.pid`).
 - `hooks/settings-snippet.json`: the `hooks` block as registered in settings.json.
+- Writing `settings.json` (2026-12-07): `install.sh`, `uninstall.sh` and `sidetone mode-events`
+  go through `hooks/settings-lib.sh`. `settings_backup` copies it beside itself first
+  (`settings.json.bak-sidetone-DATE-TIME`, with a `+` at the end when that name is taken, as
+  when `--mode-events` makes two in one second), and `settings_write` puts the new text in
+  its place in one move, with the old file's permissions, onto the file a link points at.
+  A checkout path with a space or a shell sign in it is written quoted in each hook command
+  (`'/home/me/My Projects/sidetone'/hooks/report.sh --start`); `uninstall.sh` knows that form.
 
 - The Voices page of the settings window (2026-11-21; `settings._voices`, `catalog`, `in_use`,
   `set_in_use`, `preview`, `voice_label`; `Folded`, `PlayButton`, `Grip`, `Drag` in
@@ -2360,17 +2450,18 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   The same morning, "the English models are too many ... just keep the best ones, the fastest
   ones, the most clear": the pool is now eight (`state.VOICE_POOL`: Heart, Michael, Bella,
   George, Nicole, Fenrir, Emma, Puck) by Kokoro's own grades (VOICES.md of
-  hexgrad/Kokoro-82M, `settings.ENGLISH_GRADES`), and the window leaves out the English
+  hexgrad/Kokoro-82M, `settings.KOKORO_GRADES`), and the window leaves out the English
   voices graded D or F and Piper's English (kept for when Kokoro is missing); the other seven
   graded C or better wait under More Voices. On 2026-11-22 Nicole left the default pool, now
   seven ("I don't like it ... I'll disable it myself on my end, but for other people, don't put
-  it in the default selected"); the author's own `voice_pool` still has her. Each card line says the grade ("American woman,
+  it in the default selected"); the author's own `voice_pool` still has her. The default seven
+  are best first by those grades: Heart, Bella, Emma, Michael, Fenrir, Puck, George. Each card line says the grade ("American woman,
   quality A", first written "grade A"; the author: "quality is much more intuitive"). Then one
   word for every language (`quality`, `QUALITY_WORDS`; the author: "in English, I see quality A,
   B, C+ ... in Chinese, I see clarity, X out of Y. Can you make a standard?"): Kokoro's A and A-
   Excellent, the Bs Good, the Cs Okay (Italian's two voices are graded C too); Chinese by thirds
   of the measured clarity, Good, Okay, Basic; Piper's Okay, and after it a small "Faster" with an i in a circle that says why when the mouse
-  rests on it (`voice_tag`, `FASTER`; `Tag` in `Overlay.cs`; the author: "make that title case
+  rests on it (`voice_tag`; `Tag` in `Overlay.cs`; the author: "make that title case
   and faster might not be very explaining ... an info icon on why"; picture
   `settings-voices-italian.png`). The same day the tag became seconds on every voice ("give the
   seconds for each model"; "It could change on different devices, no?"): each computer times
@@ -2404,7 +2495,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   while it is in the pool, as before); a voice given by hand with `sidetone voice PROJECT
   VOICE` is pinned instead (`Hub.set_voice` writes it to config.json's `voices`).
   Then "for Chinese there are too many models": the Chinese card lists only the four the author
-  picked on 2026-11-19 (`settings.CHINESE_SHOWN`, from `tts.PREFERRED_VOICE`), any other ticked
+  picked on 2026-11-19 (then `settings.CHINESE_SHOWN`, now gone: the window lists
+  `tts.PREFERRED_VOICE["zh"]` and `CHINESE_CLARITY[:MOST_VOICES]`, see the Chinese order below), any other ticked
   in `language_voices`, and Piper's Chinese voices if installed; the other 99 of the Chinese
   model and Kokoro 1.0's eight (espeak, graded D) are left out and still work by name.
   Then "for each language making a drop-down list so I can quickly scroll between the
