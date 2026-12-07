@@ -7,7 +7,9 @@ The point first. The overlay held up against odd messages, and sessions coming a
 leak nothing. Three real faults, fixed: with the display asleep, one working session made the
 overlay use a whole CPU core (it was doing it tonight); the settings window never let go of
 its lists, 200 KB a refresh; and the VS Code extension could leave a new terminal unknown to
-the hub for half a minute. One cost is for you to decide: with the display on, a working
+the hub for half a minute. Late in the night, also fixed: the extension took a run folder
+that is a link, or another user's, for the hub's (a Mac risk, not reachable here), and the
+Reset and Remove second click. One cost is for you to decide: with the display on, a working
 session costs 14.5% of a core, because the light is redrawn 200 times a second.
 
 The overlay fixes need `sidetone overlay restart`; the extension fix needs
@@ -384,3 +386,22 @@ and `build()` deletes the other overlay programs there; the live one, running, c
 was not (checked at 05:40: it still runs from its own program, since 00:27). I removed the
 test program my run left there. Harmless, but `overlay_check.py` could pass `build()` a
 folder of its own, as the compile test does.
+
+## Where I stopped
+
+At 07:20, at the orchestrator's end of the night, with nothing in hand. Every job in my inbox
+is done: my brief's list, the cross-reviews of voice and of the hub's last fixes, the design
+session's picture-tool clicks, research's two settings tests, voice's notes on my fixes, and
+the extension's run folder. All committed and pushed on `night/overlay`.
+
+What is left, for the morning:
+
+- With the display on, measure the steps a second after `407d49c` (`night-notes/overlay-measure/fps.py`):
+  if clearly under 200, a 2 ms floor (see "Cross-review of my fixes, by voice").
+- Decide the two items in section 4 (the frame rate of slow motion; Reduce Motion and the
+  working arc).
+- After the merge: `sidetone overlay restart`, then `sidetone vscode install` and a reload of
+  the VS Code window. At the merge with `mac-overlay`, give its `runDir()` the same run folder check.
+- Not built, only proposed: finding 5 (a hotkey set to another of Sidetone's own),
+  finding 4 (the bar and a moved taskbar), and `overlay_check.py` building into a folder of
+  its own.
