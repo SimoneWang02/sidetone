@@ -863,7 +863,8 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
         shot("settings-clone-opened", 0.7)  # Start clicked: the page, with no word from the hub
     with unittest.mock.patch.object(clone, "has_pocket", lambda: False):
         clone_shot("settings-clone-install", CloneHub(yours=True))
-    send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[1366, 24])  # back to its size
+    wide = max(bounds()["pieces"], key=lambda p: p[2] * p[3])[2]  # maximized: as wide as this screen
+    send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[round(wide / scale) - 58, 24])  # back to its size
 CHANGED =[{**s, "changed": s["name"] == "Speech"} for s in SETTINGS]  # one setting of Speech moved: its reset button lit
 send(type="settings", open=True, quiet=True, sections=CHANGED, section="Speech")
 shot("settings-voice-changed", 0.7)
@@ -879,7 +880,8 @@ def click(section, x, y, expect):
 
 clicks = [click("Overlay", 716, 117, ("overlay.layout", "island")),
           click("Talking", 735, 117, ("followup_when", "end"))]
-send(type="settings", open=True, quiet=True, sections=SETTINGS, section="Speech", click=[46, 245])  # "Keys" at the left
+KEYS_AT = 70 + 35 * [s["name"] for s in SETTINGS if not s.get("under")].index("Keys")  # the sections at the left, 35 apart
+send(type="settings", open=True, quiet=True, sections=SETTINGS, section="Speech", click=[46, KEYS_AT])  # "Keys" at the left
 shot("settings-clicked-keys", 0.5)
 send(type="settings", open=True, quiet=True, sections=SETTINGS, click=[690, 230])  # the hotkey of "Details"
 shot("settings-typing-key", 0.5)
