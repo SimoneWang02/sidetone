@@ -309,7 +309,7 @@ rarely gets the words. The hub logged 3 tracebacks in three weeks, none since 20
    same text from a `SessionStart` hook (once per session and after each compaction, so also
    about 180 fewer tokens per prompt), or an output style. Output styles are exclusive, and
    the author already runs one (Holdup), so a Sidetone style would push out the user's own:
-   the `SessionStart` way is the one that fits, and `TODO.md:441` already plans it for
+   the `SessionStart` way is the one that fits, and `TODO.md:440` already plans it for
    background sessions (`claude --bg`), which never get the reminder at all.
 2. **It leans on Claude Code's insides, which change every few days.** 2.1.327 was measured
    on 2026-11-17 and 2.1.337 arrived on 2026-12-04: ten versions in 17 days. The hub reads the undocumented `~/.claude/sessions/*.json` (its `status`
@@ -468,7 +468,7 @@ Ranked by how much waiting it removes, times how often. Sizes are rough.
    press Esc or deny a prompt, instead of about 3 s later, and the hub knows who stopped it.
    Small, but needs a version check first (see section 7, point 2), which is worth having
    anyway.
-5. **Roll call** (`TODO.md:446`, from Happy): one key says one line for every session ("hub
+5. **Roll call** (`TODO.md:447`, from Happy): one key says one line for every session ("hub
    needs you, docs is working, tests finished four minutes ago"). Today the eyes-free way to
    learn where everything stands is to look at the overlay. Small: the hub has every state
    and note already.
