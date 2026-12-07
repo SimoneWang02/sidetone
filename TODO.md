@@ -118,7 +118,9 @@ these come before anything new.
          and "Stopped" come when it has.
       3. Press the clear key on a session, then the cancel key while "Clear X?" is up: the
          question goes and the session's work goes on (a key that changed that night,
-         b82ac3f; one commit to take back if it should stay as before).
+         b82ac3f). **Tried by the author** on 2026-12-07 at 11:45, twice on a working
+         session: the question went and the turn went on; the clear key pressed twice
+         then waited for the turn's end and cleared, as before.
       4. Let one agent ask a permission while another agent of the same session works: the
          session stays at "needs you" until you answer.
       5. Answer a permission prompt by voice just as it appears: its line should not start
