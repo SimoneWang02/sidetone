@@ -301,6 +301,29 @@ Asked by the orchestrator at 05:25; read only, notes sent to `inbox/voice.md`.
 - **`359ed30` (one stretch at a time) and `fb20734` (the negative wait)** hold: each test
   fails on the old code, order of waiting lines is kept.
 
+## Cross-review of hub (the last fixes)
+
+Asked by the orchestrator at 06:42; read only, on a `git archive` copy; notes sent to
+`inbox/hub.md`. **No fix is wrong, and each test fails without its fix.**
+
+- **A session id with a path in it (`f5bf0c3`, `bf5f4d3`)**: every file the hub names after a
+  session (the stop file, the words to show, the words for the next step, display.sh's
+  marker) now asks the one id check the hub already had. Each half alone makes the test fail.
+  The hooks refuse such an id on `night/hooks` (`2e9f25a`), so the commit's claim holds once
+  both branches merge. Only a program of the author's own could send such an id.
+- **Esc while an agent works on, read from Claude Code's record (`cb91fdd`)**: checked against
+  the 45 interrupts in this machine's own records. Nothing else is written after one until the
+  next prompt or task notice, and an agent's records are separate files, so an agent's own Esc
+  cannot end the session's turn. Without the fix the test shows "working" where it should be
+  "interrupted".
+- **The stop left for the agent (`9df8eb1`)**: right, with a trade-off for the author. After
+  the cancel key with an agent running, words said to the session wait until the agent's next
+  step. That is the 54-second wait `cb91fdd` removed for a plain Esc, and minutes for an agent
+  in a long command. Settling the turn there would let those words start a turn that the stop
+  file then ends, so it is a real choice; I left it to the hub session's report.
+- **The flaky test (`1e1e7c1`)**: on one core with three busy loops, 24 of 200 failed before,
+  0 of 200 after.
+
 ## Cross-review of my fixes, by voice
 
 - **The 3 ms floor (`407d49c`)** can skip a frame that comes right after a late one (a frame
