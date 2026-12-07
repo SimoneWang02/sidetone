@@ -181,6 +181,29 @@ class Installing(unittest.TestCase):
             wanted = [hook["command"].replace("$HOME", self.tmp) for group in snippet["hooks"][event] for hook in group["hooks"]]
             self.assertEqual(commands, wanted, event)
 
+    def test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run(self):
+        # Claude Code hands a hook's command to a shell. Written as it was, a path with a space
+        # was two words to it ("/home/me/My: not found"), and no hook ran.
+        checkout = os.path.join(self.tmp, "My Projects & it's (1)", "sidetone")
+        for part in ("hooks", "bin"):
+            shutil.copytree(os.path.join(ROOT, part), os.path.join(checkout, part))
+        for script in ("install.sh", "uninstall.sh"):
+            shutil.copy(os.path.join(ROOT, script), checkout)
+        run = lambda script, *args: subprocess.run([os.path.join(checkout, script), *args], env=self.env,  # noqa: E731
+                                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        done = run("install.sh", "--hooks-only")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        commands = [hook["command"] for groups in self.hooks().values() for group in groups for hook in group["hooks"]]
+        self.assertGreater(len(commands), 10)
+        for command in commands:  # the first word, as a shell reads the command, is one of the checkout's scripts
+            word = subprocess.run(["sh", "-c", f"set -- {command}\nprintf %s \"$1\""], cwd=self.tmp, capture_output=True, text=True).stdout
+            self.assertEqual(os.path.dirname(word), os.path.join(checkout, "hooks"), command)
+            self.assertTrue(os.access(word, os.X_OK), command)
+        self.assertEqual(run("install.sh", "--hooks-only").returncode, 0)  # known as ours in that form too: not added twice
+        self.assertEqual(len([hook for groups in self.hooks().values() for group in groups for hook in group["hooks"]]), len(commands))
+        self.assertEqual(run("uninstall.sh").returncode, 0)
+        self.assertEqual(self.hooks(), {})
+
     def test_with_only_our_hooks_nothing_of_them_is_left(self):
         self.assertEqual(self.run_it("install.sh", "--hooks-only").returncode, 0)
         with open(os.path.join(ROOT, "hooks", "settings-snippet.json")) as f:

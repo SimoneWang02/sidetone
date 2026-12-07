@@ -27,7 +27,8 @@ SETTINGS=$HOME/.claude/settings.json
 backup=$SETTINGS.bak-sidetone-$(date +%Y%m%d-%H%M%S)
 cp -p "$SETTINGS" "$backup"
 jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" '
-  def ours: (.command // "") as $c | ($c | startswith($ours)) or ($c | startswith($home_form));
+  def ours: (.command // "") as $c
+    | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));
   if .hooks then .hooks |= (map_values(map(.hooks |= map(select(ours | not)) | select(.hooks | length > 0)))
                             | with_entries(select(.value | length > 0))) else . end
   | if .hooks == {} then del(.hooks) else . end' "$backup" > "$SETTINGS.tmp"
