@@ -3,8 +3,9 @@
 Branch `night/research`. No code changed: this session reads, runs and reports. Bugs found in
 other sessions' files are also in their inboxes.
 
-Status: in progress (started 00:15). Sections 1 to 6 are the ones the rules ask for; 7 to 10 are
-what the brief asks for (evaluation, outward, what to build next, test health).
+Status: done at 01:35 (started 00:15), but for one crowded test run (section 10).
+Sections 1 to 6 are the ones the rules ask for; 7 to 10 are what the brief asks for
+(evaluation, outward, what to build next, test health).
 
 **The point, first.** The core works: 99.2% of prompted turns are spoken, and 97% of lines
 are said while the reply still streams. The weak spots: a turn that ends without its line is
