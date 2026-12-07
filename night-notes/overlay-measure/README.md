@@ -11,6 +11,7 @@ Run each under the shared lock: `flock ~/personal/sidetone-night/overlay-picture
 - `soak.py N EVERY`: N sessions come and go; memory, handles, GDI and USER objects.
 - `soak2.py N`: config, layout, mode and character changes.
 - `settings_soak.py N EVERY`: the settings window refreshed N times.
+- `reset_twice.py [X Y]`: Reset asked, done, asked again, clicked at 4.6 s; PASS when that click resets (finds the button when X Y are not given).
 - `fuzz.py`: 45 kinds of odd messages; reports any error the overlay sends back.
 
 `OVERLAY_SRC=path/Overlay.cs OVERLAY_TAG=name` builds and runs another copy instead.

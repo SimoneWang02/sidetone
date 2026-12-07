@@ -2102,11 +2102,14 @@ namespace ClaudeSpeaks
             return button;
         }
 
-        // A first click that asks: the second within 4 s does it.
+        // A first click that asks: the second within 4 s does it. One wait at a time: an earlier
+        // ask's would end a later ask of the same thing early.
+        DispatcherTimer confirmWait;
         void Confirm(string what)
         {
             confirming = what;
-            var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            if (confirmWait != null) confirmWait.Stop();
+            var wait = confirmWait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             wait.Tick += delegate { wait.Stop(); if (confirming == what) { confirming = ""; Fill(); } };
             wait.Start();
             Fill();
@@ -2312,11 +2315,7 @@ namespace ClaudeSpeaks
             button.MouseLeftButtonUp += delegate
             {
                 if (confirming == key) { confirming = ""; choose(key, true); return; }
-                confirming = key;
-                var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-                wait.Tick += delegate { wait.Stop(); if (confirming == key) { confirming = ""; Fill(); } };
-                wait.Start();
-                Fill();
+                Confirm(key);
             };
             row.Children.Add(button);
             row.Children.Add(new TextBlock { Text = help, FontSize = 11.5, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
