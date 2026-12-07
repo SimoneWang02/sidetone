@@ -10,7 +10,7 @@ and the orchestrator's try at 05:28 was refused too. The commits are on the loca
 them. One bug is proven and left for you (finding 2): a background agent's permission prompt
 can sit open for minutes while its session's light says "done".
 
-Since the usage window reset at 05:10: findings 11 to 13 below (11 would rank second), four
+Since the usage window reset at 05:10: findings 11 to 13 below (11 would rank second), six
 commits, the cross-review of the hooks session's fixes (section 7), and the lab run that was
 left over (a background agent can ask no question and show no plan, section 3).
 
@@ -161,7 +161,7 @@ nothing could be pushed.
 | 0e03b2d "A session left open and quiet for hours keeps its place" | 4 | `test_long_day.py` (new file, two tests) |
 | 79b65ad "A prompt that is still open keeps the session at "needs you"" | 5 | `test_hub.py`: `test_another_step_does_not_hide_a_prompt_that_is_still_open` |
 | 7289918 "A recording written down meanwhile does not lend its words to the one before" | 6 | `test_talk_order.py` (new file) |
-| cb91fdd "Esc in a turn while an agent of the session works on is read from its record" | 11 | `test_hub.py`: `test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record` |
+| cb91fdd "Esc in a turn while an agent of the session works on is read from its record", 9df8eb1 | 11 | `test_hub.py`: `test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record` |
 | f5bf0c3, bf5f4d3 "A session id with a path in it named the hub's files outside their folder" | 12 | `test_hub.py`: `test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder` |
 | 1e1e7c1 "A test looked for a command's line before Linux showed it" | 13 | the two tests themselves, 1000 runs each under load |
 | d5a32eb "A test that an agent's notice does not call off a stop" | none: it holds what `night/hooks` 9c0c8eb relies on | `test_hub.py`: `test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off` |
@@ -182,6 +182,12 @@ Re-checked afterwards, as someone trying to break them:
   One gap left, not built: a prompt of yours (or the session being woken) while an agent's
   request is held sets "working" for that turn; the request stays on the overlay with its
   keys, and the end of the turn sets "needs you" again.
+- The Escape fix (finding 11), re-checked the same way. It took a stop asked with the cancel
+  key away within a second, before the agent's next step could meet it (the editor types the
+  Escape, the record says interrupted): the agent would have run on. 9df8eb1 leaves a session
+  that was asked to stop to the stop's own handling; the test holds it. Where the record
+  cannot tell (Escape within a moment of the prompt, a Claude Code that writes agents' lines
+  into the session's record) nothing is settled and it is as before the fix.
 - The six hours fix leans on `Session.seen_file`. A Claude Code that writes no session files
   gets the old six hours, as before.
 
