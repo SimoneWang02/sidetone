@@ -210,6 +210,9 @@ class Transcriber:
         self._model = None
         self._named = None  # Named, when the language is found in the same pass as the words
         self._lock = threading.Lock()
+        # One recording at a time: a second hold can end while the first is being written down,
+        # and the language and marks are kept on this object (and on Named) between steps.
+        self._busy = threading.Lock()
 
     @staticmethod
     def available() -> bool:
@@ -239,12 +242,17 @@ class Transcriber:
                 self._model = model
 
     def unload(self) -> None:
-        """Give the model's memory back; the next use loads it again."""
-        with self._lock:
+        """Give the model's memory back; the next use loads it again. A recording being written
+        down keeps it until it is done."""
+        with self._busy, self._lock:
             self._model = self._named = None
         gc.collect()
 
     def transcribe(self, pcm: bytes) -> str:
+        with self._busy:
+            return self._transcribe(pcm)
+
+    def _transcribe(self, pcm: bytes) -> str:
         import numpy as np
 
         self.load()
@@ -293,8 +301,7 @@ class Transcriber:
 
     def _runs(self, audio) -> list:
         """[(language, start, end)] in samples: the recording cut at its pauses, each stretch's
-        language found (all in one pass through the model), and neighbours in one language joined."""
-        import numpy as np
+        language found, and neighbours in one language joined."""
         from faster_whisper.audio import pad_or_trim
         from faster_whisper.vad import VadOptions, get_speech_timestamps
 
@@ -302,9 +309,13 @@ class Transcriber:
         if len(spans) < 2:
             return []
         model = self._model
-        features = np.stack([pad_or_trim(model.feature_extractor(audio[s["start"]:s["end"]])) for s in spans])
         inner = getattr(model.model, "_model", model.model)  # past Named, which would reorder them
-        found = inner.detect_language(model.encode(features))
+        found = []
+        # One stretch at a time: each is taken as 30 s of sound, and all of a minute's take at once
+        # needed 2.7 GB more on the processor's `small` (one at a time 0.14 GB, and quicker).
+        for span in spans:
+            features = pad_or_trim(model.feature_extractor(audio[span["start"]:span["end"]]))[None]
+            found += inner.detect_language(model.encode(features))
         return runs([({token[2:-2]: p for token, p in likely}, span["start"], span["end"]) for span, likely in zip(spans, found)],
                     self.languages, self.MIXED_SURE, int(self.MIXED_LONG * RATE))
 

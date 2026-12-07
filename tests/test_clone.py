@@ -76,6 +76,43 @@ class Example(unittest.TestCase):
         self.assertEqual(len(pcm) / 2 / clone.RATE, clone.MAX_SECONDS)
         self.assertAlmostEqual(np.abs(np.frombuffer(pcm, "<i2")).max() / 32767, 0.9, delta=0.01)  # evened out
 
+    def test_an_uploaded_stereo_recording_is_heard_as_one_channel(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        mono = np.concatenate([quiet(0.5), tone(6), quiet(0.7)])
+        path = os.path.join(tmp, "phone.wav")
+        with wave.open(path, "wb") as w:  # most recordings made elsewhere have two channels
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            both = np.repeat(np.interp(np.arange(0, len(mono), RATE / 44100), np.arange(len(mono)), mono), 2)
+            w.writeframes((both * 32767).astype("<i2").tobytes())
+        self.assertAlmostEqual(clone.speech_seconds(path), 6.24, delta=0.1)
+        self.assertAlmostEqual(len(clone.example([path])) / 2 / clone.RATE, 6.24, delta=0.1)
+
+    def test_a_long_stereo_upload_is_read_in_little_more_memory_than_its_samples(self):
+        # An upload is read whole; averaging its channels in float64 needed 3.5 times its samples
+        # (a 10-minute 48 kHz stereo file: 416 MB at the peak, more than the speech cut after it).
+        import shutil
+        import tracemalloc
+
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        path = os.path.join(tmp, "talk.wav")
+        samples = (np.sin(np.arange(48000 * 20) / 30) * 8000).astype("<i2").repeat(2)
+        with wave.open(path, "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(48000)
+            w.writeframes(samples.tobytes())
+        tracemalloc.start()
+        try:
+            one, _ = clone.sndfile.read(path)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(len(one), 48000 * 20)
+        self.assertLess(peak, 3 * samples.nbytes)
+
     def test_too_little_speech_is_said_so(self):
         tmp = tempfile.mkdtemp(prefix="cs-test-")
         short = write(os.path.join(tmp, "a.wav"), np.concatenate([quiet(0.5), tone(2), quiet(0.7)]))

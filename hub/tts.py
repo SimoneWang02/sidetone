@@ -691,9 +691,9 @@ class SpeechQueue:
                 cut, self._cut = self._cut, None
                 if cut and not (answering and cut.session == answering):
                     self.queued.append(cut)
-                quiet = time.monotonic() - self._paused_at
-                for q in self.queued:
-                    q.created += quiet
+                now = time.monotonic()
+                for q in self.queued:  # only the quiet time it spent waiting: some came during it
+                    q.created += max(0.0, now - max(q.created, self._paused_at))
             self._paused = False
             self._cond.notify_all()
 

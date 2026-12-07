@@ -8,8 +8,12 @@ themselves, only for lines with no mark, and says "" (English) whenever it is no
 Chinese, Japanese and Hindi show in their script. The languages written in Latin letters with a
 Kokoro voice (Italian, Spanish, French, Portuguese) are told apart from English by their small
 everyday words and accents: a two-sentence line has a dozen of them. Words two languages share
-with English ("come", "no", "a", "in") are left out, so an English line that names an Italian
-word or two stays English.
+with English ("come", "no", "a", "in", "per", "plus") or with its shorthand ("CI", "AI", "OS")
+are left out, so an English line that names an Italian word or two stays English. A script
+counts only when it has at least half as many characters as the line has words in Latin letters
+(a character is about a syllable), and more than twice as many as English's own small words
+(code words are never among them): "Renamed the label to 设置." stays English, a Chinese line
+full of code words ("修好 overlay settings bug。") stays Chinese.
 """
 from __future__ import annotations
 
@@ -19,23 +23,24 @@ _HAN = re.compile(r"[㐀-䶿一-鿿]")
 _KANA = re.compile(r"[぀-ヿ]")
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _WORD = re.compile(r"[^\W\d_]+")  # "c'è" and "don't" are two words each: the apostrophe parts them
+_LATIN = re.compile(r"[A-Za-z\u00c0-\u024f]+")
 
 EN = set("""the and is are was were be been to of you your it its that this these with for have
 has had what which on not can will would should could we they them their there from at or an i my
 me now just done next also than then all if but by about want need yes""".split())
 
 WORDS = {
-    "it": set("""il lo gli di del della dello delle dei degli che non sono è ho hai abbiamo hanno per
+    "it": set("""il lo gli di della dello delle dei degli che sono è ho hai abbiamo hanno
 questo questa questi quello quella perché anche ancora già più fatto fatta adesso vuoi posso puoi
-devo nel nella sul sulla alla alle allo cosa tutto tutti bene sì ecco poi mi ti ci si va fa era
-molto ora prima dopo quando dove sei siamo funziona provato aggiunto messo detto""".split()),
-    "es": set("""el los las del que es está están son por para pero muy también ya más hecho ahora
-quieres puedo puedes tengo hay cómo qué sí esto este esta eso todo bien y lo una con se mi te
-nos fue era donde cuando""".split()),
-    "fr": set("""le les des du est sont je tu nous vous et une pas que qui pour dans avec sur ce cette
-mais plus fait maintenant veux peux oui très aussi déjà à ça été était où quand ai avez avons""".split()),
-    "pt": set("""os das dos da não é são está para por com uma um que mas também já mais feito agora
-quer posso pode sim isso isto este esta tudo bem você eu em na nos nas foi era onde quando""".split()),
+devo nel nella sul sulla alla alle allo cosa tutto tutti bene sì ecco poi mi ti si va fa
+molto ora prima dopo quando sei siamo funziona provato aggiunto messo detto""".split()),
+    "es": set("""el los las que es está están son por para pero muy también ya más hecho ahora
+quieres puedo puedes tengo hay cómo qué sí esto este esta eso todo bien lo una se mi te
+nos fue donde cuando""".split()),
+    "fr": set("""le les est sont je tu nous vous et une pas que qui pour dans avec sur ce cette
+mais fait maintenant veux peux oui très aussi déjà à ça été était où quand avez avons""".split()),
+    "pt": set("""das dos da não é são está para por com uma um que mas também já mais feito agora
+quer posso pode isso isto este esta tudo bem você eu na nos nas foi onde quando""".split()),
 }
 # Letters one language has and the others mostly do not: each word with one is one more vote.
 LETTERS = {"it": "èìòù", "es": "ñ¿¡", "fr": "êâîûœë", "pt": "ãõ"}
@@ -48,12 +53,12 @@ def guess(text: str, spoken: list | tuple = ()) -> str:
     named there, only those are guessed among the Latin-letter ones, which keeps Italian
     apart from Spanish. With none named (English only, or "auto"), all four are."""
     text = str(text or "")
-    if len(_KANA.findall(text)) >= 2:
-        return "ja"
-    if len(_HAN.findall(text)) >= 2:
-        return "zh"
-    if len(_DEVANAGARI.findall(text)) >= 2:
-        return "hi"
+    latin = _LATIN.findall(text)
+    small = sum(w.lower() in EN for w in latin)
+    for script, code in ((_KANA, "ja"), (_HAN, "zh"), (_DEVANAGARI, "hi")):
+        found = len(script.findall(text))
+        if found >= 2 and 2 * found >= len(latin) and found > 2 * small:
+            return code
     words = [w.lower() for w in _WORD.findall(text)]
     if not words:
         return ""

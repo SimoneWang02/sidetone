@@ -1,0 +1,235 @@
+"""Speech in and out where things meet: two recordings at once, lines cut and stopped."""
+import os
+import sys
+import threading
+import time
+import types
+import unittest
+import unittest.mock
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "hub"))
+import stt  # noqa: E402
+import tts  # noqa: E402
+import base  # noqa: E402
+from test_hub import FakeOverlay, FakeRecorder, FakeSounds, FakeTranscriber, HubCase, ask, ev, tag, wait_for  # noqa: E402
+
+
+class TwoRecordingsAtOnce(unittest.TestCase):
+    """A second hold of the talk key can end while the first recording is still being written down."""
+
+    def test_each_recording_keeps_its_own_language(self):
+        listener = stt.Transcriber("small", "en,it")
+        named = listener._named = stt.Named(None, listener.languages)
+        inside = {"Ciao.": threading.Event(), "Hello.": threading.Event()}
+        go = {"Ciao.": threading.Event(), "Hello.": threading.Event()}
+
+        class Whisper:
+            def transcribe(self, audio, language, **options):
+                text = "Ciao." if len(audio) > 20000 else "Hello."
+                named.heard, named.sure = ("it" if text == "Ciao." else "en"), 0.99  # as detect_language does
+                inside[text].set()
+                go[text].wait(5)
+                return [types.SimpleNamespace(text=text, avg_logprob=-0.2, tokens=[1])], types.SimpleNamespace(language=language)
+
+        listener._model = Whisper()
+        got = {}
+
+        def run(seconds):
+            text = listener.transcribe(bytes(int(stt.RATE * 2 * seconds)))
+            got[text] = listener.heard
+
+        first = threading.Thread(target=run, args=(3,))
+        first.start()
+        self.assertTrue(inside["Ciao."].wait(5))
+        second = threading.Thread(target=run, args=(1,))
+        second.start()
+        inside["Hello."].wait(0.5)  # where nothing keeps them apart, the second is in the model by now
+        go["Ciao."].set()
+        first.join(5)
+        go["Hello."].set()
+        second.join(5)
+        self.assertEqual(got, {"Ciao.": "it", "Hello.": "en"})
+
+
+class FreeingTheModelWhileItWorks(unittest.TestCase):
+    """The model is let go 10 minutes after the last recording (`whisper_unload_minutes`); that
+    timer ends only when the next recording is written down, so it can fire during one."""
+
+    def test_a_recording_being_written_down_keeps_its_model(self):
+        listener = stt.Transcriber("small", "en,it")
+        inside, go = threading.Event(), threading.Event()
+
+        class Whisper:
+            def detect_language(self, audio):  # the first look: which of the two languages
+                inside.set()
+                go.wait(5)
+                return "it", 0.95, [("it", 0.95), ("en", 0.05)]
+
+            def transcribe(self, audio, language, **options):
+                return [types.SimpleNamespace(text="Ciao.", avg_logprob=-0.2, tokens=[1])], types.SimpleNamespace(language=language)
+
+        listener._model = Whisper()
+        got = []
+        writing = threading.Thread(target=lambda: got.append(listener.transcribe(bytes(stt.RATE * 2))))
+        writing.start()
+        self.assertTrue(inside.wait(5))
+        timer = threading.Thread(target=listener.unload)
+        timer.start()
+        timer.join(0.3)  # where nothing holds it back, the model is gone by now
+        go.set()
+        writing.join(5)
+        timer.join(5)
+        self.assertEqual(got, ["Ciao."])
+        self.assertIsNone(listener._model)  # and let go once the recording is done
+
+
+class ALongMixedRecording(unittest.TestCase):
+    """Each stretch of speech is looked at as 30 s of sound: the model's working memory for one is
+    about 100 MB on `small`, so a long take with many pauses must not go through all at once."""
+
+    def test_its_stretches_go_through_the_model_one_at_a_time(self):
+        listener = stt.Transcriber("small", "en,it")
+        batches = []
+
+        class Inside:
+            seen = 0
+
+            def detect_language(self, encoded):  # the stretches alternate between Italian and English
+                Inside.seen += len(encoded)
+                return [[("<|it|>" if i % 2 else "<|en|>", 0.99)] for i in range(Inside.seen - len(encoded), Inside.seen)]
+
+        listener._model = types.SimpleNamespace(
+            feature_extractor=lambda audio: np.zeros((80, 100), dtype=np.float32),
+            encode=lambda features: batches.append(len(features)) or list(features),
+            model=Inside())
+        spans = [{"start": i * 32000, "end": i * 32000 + 24000} for i in range(60)]  # 60 stretches, 2 s apart
+        with unittest.mock.patch("faster_whisper.vad.get_speech_timestamps", return_value=spans):
+            found = listener._runs(np.zeros(60 * 32000, dtype=np.float32))
+        self.assertEqual(sum(batches), 60)  # every stretch was looked at
+        self.assertEqual(max(batches), 1, batches)
+        self.assertEqual(len(found), 60)  # one language after the other: no run joined
+
+
+class TalkingWhileLinesWait(unittest.TestCase):
+    def test_a_line_that_came_while_you_talked_has_not_waited_less_than_nothing(self):
+        waited = {}
+        queue = tts.SpeechQueue(tts.NullEngine(), on_done=lambda u, label, w, first, outcome: waited.update({u.text: w}))
+        self.addCleanup(queue.close)
+        queue.pause()
+        before = time.monotonic()
+        while time.monotonic() - before < 0.3:  # talking
+            time.sleep(0.01)
+        queue.put(tts.Utterance(text="Came while you talked.", voice="af_heart", session="b"))
+        time.sleep(0.05)
+        queue.resume()
+        self.assertTrue(queue.wait_idle(5))
+        self.assertGreaterEqual(waited["Came while you talked."], 0.0)
+
+
+class WhereTalkingMeetsTheRest(HubCase):
+    """The talk key held while something else is under way: a line, a prompt, the mute key."""
+
+    def make(self, duration=0.0, **kw):
+        hub = super().make(duration, followup_delay=0.0, talk_tail=0, label="never", **kw)
+        hub.overlay = self.overlay = FakeOverlay()
+        hub.recorder, hub.transcriber = FakeRecorder(), FakeTranscriber()
+        self.addCleanup(setattr, base, "TAP", base.TAP)
+        self.addCleanup(setattr, base, "MIN_SHOWN", base.MIN_SHOWN)
+        base.TAP = base.MIN_SHOWN = 0
+        hub.on_event(ev("SessionStart", sid="a", cwd="/w/a"))
+        hub.on_event(ev("SessionStart", sid="b", cwd="/w/b"))
+        return hub
+
+    def test_a_tap_that_moves_the_focus_between_the_two_presses_of_clear_only_asks_again(self):
+        hub = self.make(talk_tap="next")
+        base.TAP = 10  # every press here is a tap
+        hub.talk_target = "a"
+        hub.clear_key()
+        self.assertEqual(self.overlay.of("banner")[-1]["text"], "Clear a?")
+        self.assertTrue(hub.talk_start())
+        hub.talk_end()
+        self.assertEqual(hub.talk_target, "b")
+        hub.clear_key()  # within the 3 s, but the focus is on b now
+        self.assertEqual(self.overlay.of("banner")[-1]["text"], "Clear b?")
+        self.assertEqual(hub._clearing, {})
+
+    def test_a_prompt_of_another_session_is_still_said_after_you_talked(self):
+        hub = self.make()
+        hub.request_permission(ask(sid="a", cwd="/w/a"))
+        hub.listen("b")
+        hub.talk_target = "b"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Notification", sid="a", cwd="/w/a", notification_type="permission_prompt"))
+        hub.transcriber.text = "Run the linter too."
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: not hub._transcribing))
+        self.assertIn("Permission needed: Run tests", self.spoken())
+
+    def test_the_mute_key_while_you_talk_silences_what_waited_and_the_words_still_go(self):
+        hub = self.make(duration=0.3)
+        hub.sounds = FakeSounds()
+        listener = hub.listen("a")
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
+        time.sleep(0.05)
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())  # cuts A's line
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
+        hub.toggle_mute()
+        hub.transcriber.text = "Add a test."
+        hub.talk_end()
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "Add a test.")
+        self.assertEqual(self.spoken(), ["A is talking."])  # only the part before the key: nothing after it
+        hub.toggle_mute()
+        time.sleep(0.1)
+        self.assertEqual(self.spoken(), ["A is talking."])  # turned on again, nothing old comes back
+
+    def test_the_cancel_key_while_you_talk_brings_back_every_line_that_waited(self):
+        hub = self.make(duration=0.2)
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
+        time.sleep(0.05)
+        hub.talk_target = "b"
+        self.assertTrue(hub.talk_start())
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
+        hub.on_event(ev("SessionStart", sid="c", cwd="/w/c"))
+        hub.on_display(ev("MessageDisplay", sid="c", cwd="/w/c", delta=tag("C failed.")))
+        hub.cancel()
+        self.assertFalse(hub.recorder.recording)
+        self.assertEqual(sorted(self.spoken()), sorted(["A is talking.", "A is talking.", "B finished.", "C failed."]))
+
+    def test_words_for_a_session_whose_turn_ends_while_you_talk_reach_it_once(self):
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        listener = hub.listen("a")
+        hub.talk_target = "a"
+        self.assertTrue(hub.talk_start())
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("A is done.")))
+        hub.transcriber.text = "Now the docs."
+        hub.talk_end()
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "Now the docs.")
+        self.assertEqual(hub.followups.get("a", []), [])
+        self.assertEqual(self.spoken(), ["A is done.", "Sent."])
+
+    def test_words_for_a_session_whose_turn_ends_while_they_are_written_down_reach_it_once(self):
+        hub = self.make()
+        hub.transcriber.seconds = 0.3
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        listener = hub.listen("a")
+        hub.talk_target = "a"
+        hub.transcriber.text = "Now the docs."
+        self.assertTrue(hub.talk_start())
+        hub.talk_end()
+        time.sleep(0.1)
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("A is done.")))
+        self.assertTrue(listener.wake.wait(3))
+        self.assertEqual(hub.collect(listener), "Now the docs.")
+        self.assertTrue(wait_for(lambda: not hub._transcribing))
+        self.assertEqual(hub.followups.get("a", []), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
