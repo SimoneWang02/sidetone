@@ -210,6 +210,9 @@ class Transcriber:
         self._model = None
         self._named = None  # Named, when the language is found in the same pass as the words
         self._lock = threading.Lock()
+        # One recording at a time: a second hold can end while the first is being written down,
+        # and the language and marks are kept on this object (and on Named) between steps.
+        self._busy = threading.Lock()
 
     @staticmethod
     def available() -> bool:
@@ -245,6 +248,10 @@ class Transcriber:
         gc.collect()
 
     def transcribe(self, pcm: bytes) -> str:
+        with self._busy:
+            return self._transcribe(pcm)
+
+    def _transcribe(self, pcm: bytes) -> str:
         import numpy as np
 
         self.load()
