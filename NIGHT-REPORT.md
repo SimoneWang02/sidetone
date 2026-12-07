@@ -9,7 +9,11 @@ push-to-talk recording could take gigabytes of memory, and English lines could b
 another language's voice or replaced by a notice. The speech queue itself held up. From speak
 tag to sound takes about 380 ms here, and two thirds of that is the audio player, not the
 voice or the hub. The slowest voice is a copied one: a first sentence takes 1.0 s to make,
-and streaming it would start the sound after 0.08 s (section 4).
+and streaming it would start the sound after 0.08 s (section 4). Of nine tests of push-to-talk
+against other features, four fail, on three problems. Two are in the hub's code and went to the
+hub session: a prompt answered by voice can be asked again, and the cancel key stops a
+session's work while "Clear?" is on screen. One is in mine: a feedback word said twice, for
+you to decide (section 8).
 
 ## 1. Found
 
@@ -204,6 +208,14 @@ f0bf178).
    times faster than it plays, so the rest keeps ahead. I recommend it: about a second sooner
    on every line in a copied voice. It changes how `speak` feeds the player, and the joins
    between pieces must be checked by ear, so it was not built tonight.
+6. **Should a cut feedback word come back?** (section 8.3) A line cut by the talk key is said
+   again afterwards. For "Sent.", "Queued.", "Allowed." and "Denied." that repeats an answer
+   to something already done: three "Sent." for two recordings. I recommend not bringing back
+   a cut line of the kinds "allowed" and "denied" (`tts.FEEDBACK` without "notice": a side
+   question's answer is a notice and must come back). The hints said the same way ("It has
+   background work. Press the end key again to end it.") would then not come back either,
+   but they stay on the banner. A one-line change in `SpeechQueue.resume`, with the test
+   ready in `night-notes/where-features-meet.py`.
 
 ## 5. Proposed text for TODO.md / features.md
 
@@ -260,3 +272,39 @@ ran them on a `git archive` copy in my scratchpad. **No fix is wrong.** The deta
 - Found on the way, older than tonight: in the settings window, a Reset or Remove asked a
   second time can be cancelled early by the first ask's 4 s timer (`Overlay.cs:2109`,
   `:2316`). Then one more click is needed, so it fails safe.
+
+## 8. Where push-to-talk meets the rest
+
+The orchestrator asked at 06:16 for tests of push-to-talk against the other features, in a
+silent hub with the fake microphone. I wrote nine tests. **Five hold** (committed, 7df59ef,
+`tests/test_voice_edges.py` `WhereTalkingMeetsTheRest`):
+- another session's prompt is still said after you talked;
+- the mute key during a recording silences what waited, and the words still go;
+- the cancel key during a recording brings back every line that waited;
+- words for a session whose turn ends while you talk, or while they are written down,
+  reach it once.
+
+**Four fail.** They are in `night-notes/where-features-meet.py`, outside the suite so the
+hooks still pass:
+
+1. **Answering a prompt by voice can say the prompt again.** (`hub/talk.py:789-797`, the hub
+   session's file; sent to it.) A's permission prompt is open and you hold the talk key to
+   answer it; Claude Code's notification comes meanwhile, so "Permission needed: Run tests"
+   waits. If you give more details, the request is refused for now as designed, but the
+   waiting line is never dropped: it is said in full after your words, about a prompt that is
+   gone. A yes or no drops it, but only once the words are known. The queue starts again
+   before that, so on the processor the line can begin and then be cut.
+2. **The cancel key while "Clear a?" is up stops a's work.** (`hub/talk.py:1303-1338`; sent
+   to the hub session.) With nothing else to cancel, the key ends the turn of the session in
+   focus, and the clear question stays armed: a clear press within 3 s still clears. The
+   end key's question works the same way, by the code. Pressing cancel there most likely
+   means "no". Suggested: with a question up, the cancel key takes it back and does nothing
+   else. That is a behaviour change, so it is for you or the hub session to agree.
+3. **A cut "Sent." comes back after the next recording** (`hub/tts.py:692-693`, mine; for you,
+   section 4.6). Only with spoken feedback (`talk_feedback` "words"); the default plays a
+   sound. You talk to A, "Sent." starts, you talk to B at once: afterwards you hear "Sent.
+   Sent.", A's again, then B's. "Allowed." and "Denied." are always spoken, so they come back
+   the same way.
+
+Not tested: the end key's question (needs an editor stand-in; read in the code); the mute
+key's "voice off" sound plays while the microphone records, so it may end up in the words.
