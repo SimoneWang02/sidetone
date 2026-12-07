@@ -324,8 +324,9 @@ EOF
     case ${2:-} in
       on)
         mkdir -p "$(dirname "$config")" "$(dirname "$settings")"
-        [ -s "$settings" ] || echo '{}' > "$settings"
-        [ -s "$config" ] || echo '{}' > "$config"
+        # One made here is about to hold the secret: the owner's alone.
+        [ -s "$settings" ] || (umask 077; echo '{}' > "$settings")
+        [ -s "$config" ] || (umask 077; echo '{}' > "$config")
         if ! jq -e "$ours" "$settings" >/dev/null && jq -e '(.env // {}) | [.CLAUDE_CODE_ENABLE_TELEMETRY, .OTEL_LOGS_EXPORTER, .OTEL_EXPORTER_OTLP_ENDPOINT, .OTEL_EXPORTER_OTLP_LOGS_ENDPOINT] | any(. != null)' "$settings" >/dev/null; then
           echo "Claude Code's telemetry already goes somewhere else (env in $settings); left as it is." >&2; exit 1
         fi

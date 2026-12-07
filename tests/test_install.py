@@ -226,6 +226,14 @@ class Installing(unittest.TestCase):
         with open(kept) as f:
             self.assertEqual(json.load(f), mine)
 
+    def test_files_made_to_hold_the_secret_are_the_owners_alone(self):
+        # With no settings.json or config.json yet, both were made as any file is, readable
+        # by every user of the machine, and then given the secret the hub asks of telemetry.
+        done = self.run_it("bin/sidetone", "mode-events", "on")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for made in (self.settings, os.path.join(self.tmp, "cfg", "sidetone", "config.json")):
+            self.assertEqual(os.stat(made).st_mode & 0o777, 0o600, made)
+
     def test_two_backups_in_the_same_second_are_both_kept(self):
         # install.sh --mode-events makes two within a moment. Named by the second alone, the
         # later one took the place of the earlier, and the settings as they were were gone.
