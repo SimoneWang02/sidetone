@@ -3066,11 +3066,15 @@ class ClaudeCodesOwnRecords(HubCase):
     def a_session_that_runs(self, *commands):
         """A stand-in for a session's process: for each line it is sent, it starts the next of
         `commands` the way Claude Code starts a Bash tool's command, in a shell of its own."""
-        code = ("import subprocess, sys\n"
+        code = ("import subprocess, sys, time\n"
                 "for command in sys.argv[1:]:\n"
                 "    sys.stdin.readline()\n"
-                "    subprocess.Popen(['/bin/sh', '-c', 'true /home/x/.claude/shell-snapshots/snap.sh"
+                "    shell = subprocess.Popen(['/bin/sh', '-c', 'true /home/x/.claude/shell-snapshots/snap.sh"
                 " && : eval ' + repr(command) + ' ; sleep 30; true'])\n"  # named, not run
+                # Linux shows a new process's command line as empty until it is loaded: 401 of 2000
+                # read at once here, and the hub looks once in these tests, not every second.
+                "    while 'snap.sh' not in open(f'/proc/{shell.pid}/cmdline').read():\n"
+                "        time.sleep(0.001)\n"
                 "    print('started', flush=True)\n"
                 "sys.stdin.readline()\n")
         proc = subprocess.Popen([sys.executable, "-c", code, *commands], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
