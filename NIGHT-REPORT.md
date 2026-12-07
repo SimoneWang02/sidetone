@@ -3,11 +3,13 @@
 Branch `night/voice`. Files: `hub/tts.py`, `hub/stt.py`, `hub/sounds.py`, `hub/sndfile.py`,
 `hub/packs.py`, `hub/language.py`, `hub/clone.py`, `hub/gpu.py`, `clone/`.
 
-The point first: six bugs fixed, each with a test that fails without the fix. The worst for a
-user: a long push-to-talk recording could take gigabytes of memory, and English lines could
-be spoken in another language's voice or replaced by a notice. The speech queue itself held
-up. From speak tag to sound takes about 380 ms here, and two thirds of that is the audio
-player, not the voice or the hub.
+The point first: nine bugs fixed, each with a test that fails without the fix. Three of them
+came from the overlay session's review of this branch. The worst for a user: a long
+push-to-talk recording could take gigabytes of memory, and English lines could be spoken in
+another language's voice or replaced by a notice. The speech queue itself held up. From speak
+tag to sound takes about 380 ms here, and two thirds of that is the audio player, not the
+voice or the hub. The slowest voice is a copied one: a first sentence takes 1.0 s to make,
+and streaming it would start the sound after 0.08 s (section 4).
 
 ## 1. Found
 
@@ -32,7 +34,12 @@ Ranked by how much it would hurt a user.
    English-only user the hub then said "Answered in French, which is not installed." in place
    of the line. An English line quoting a Chinese word (已发送, seen in `voice.log` on
    2026-11-20) was guessed Chinese. **Fixed.** Checked for Italian and Chinese (the
-   orchestrator's review): see section 3.
+   orchestrator's review): see section 3. The overlay session's review then found short ones
+   still guessed Chinese: "Renamed the label to 设置." (two characters, four words).
+   **Fixed** (0035cde): English's own small words (the, to, now) now count against a script.
+   One made-up line goes the other way: "提示写的是 "Do you want to allow this?"" (a Chinese
+   lead-in to a quoted English question) is now read in English. None of the real lines
+   changes.
 3. **Push-to-talk: two recordings close together could mix up their language.**
    `hub/stt.py:250` (`transcribe`). A second hold can end while the first is still being
    written down (`talk_start` does not wait for `_transcribing`). The language heard lives on
@@ -43,10 +50,23 @@ Ranked by how much it would hurt a user.
    after `transcribe` returns, so a second recording finishing inside that gap would hand its
    words to the first session. Very unlikely now, but reading the results into locals at once
    closes it.
+   - Same place, older than tonight (from the overlay session's review): the model is freed
+     10 minutes after the last recording (`whisper_unload_minutes`). That timer is cancelled
+     only when the next recording has been written down, so it could fire during one, and
+     `unload` (`hub/stt.py:244`) set the model to None mid-pass. The words were lost: "'NoneType'
+     object has no attribute 'transcribe'", then "Didn't catch that". **Fixed** (32d3d41):
+     `unload` waits for the recording in hand. Its other caller, a change of `whisper_device`
+     in the window, now waits too, at most for one pass; told to the hub session.
 4. **Clone a Voice: an uploaded stereo recording could not be used.** `hub/sndfile.py:52` (before the fix)
    refused any file with two channels ("... is not mono"). Upload offers .wav, .flac and .ogg,
    and most recordings made on a phone or another program are stereo: the file showed 0 s of
    speech, its ▶ was silent, Hear It failed with "is not mono". **Fixed** (channels averaged).
+   The overlay session's review noted the averaging ran in float64: reading a 10-minute 48 kHz
+   stereo file then peaked at 416 MB, more than the speech cut after it (306 MB). An hour
+   would be about 2.3 GB (scaled from 10 minutes), in the hub. **Fixed** (6500ab8): float32 gives the same samples,
+   and the peak is now 306 MB, as for mono. Any long upload is still read whole: an hour of
+   mono needs about 1.7 GB in the clone steps, as before tonight. Capping what is read would
+   change what the meter shows, so it is left for the author.
 5. **A line heard to the end can be said again.** `hub/tts.py:461-464` and `:682`. After the
    last word, `KokoroEngine.speak` still writes 0.3 s of silence (TAIL) and waits for the
    player, so the line stays "current" for about 0.4 s after it is heard. A press of the talk
@@ -81,6 +101,12 @@ Ranked by how much it would hurt a user.
 | 698f4aa | Stereo files read as one channel | `tests/test_clone.py` `test_an_uploaded_stereo_recording_is_heard_as_one_channel`: `OSError: ... is not mono` |
 | 359ed30 | A long take's stretches go through Whisper one at a time | `tests/test_voice_edges.py` `ALongMixedRecording`: `60 != 1 : [60]` |
 | fb20734 | After talking, a queued line gets only the quiet time it waited | `tests/test_voice_edges.py` `TalkingWhileLinesWait`: `-0.30 not greater than or equal to 0.0` |
+| 0035cde | Language guess: English's small words count against a script, so a short English line quoting 设置 stays English | `tests/test_languages.py` `GuessingALineWithNoMark`: `'zh' != ''` |
+| 32d3d41 | Freeing the Whisper model waits for a recording being written down | `tests/test_voice_edges.py` `FreeingTheModelWhileItWorks`: `'NoneType' object has no attribute 'transcribe'` |
+| 6500ab8 | Stereo uploads averaged in float32: half the memory, the same samples | `tests/test_clone.py` `test_a_long_stereo_upload_is_read_in_little_more_memory_than_its_samples`: peak 3.5 times the samples, under 3 wanted |
+
+f0bf178's message says a character "counts as half a word"; the code weighs it as two words,
+as its docstring says. The message can't be corrected without rewriting a pushed commit.
 
 ## 3. Measured
 
@@ -93,6 +119,24 @@ Ranked by how much it would hurt a user.
 | Synthesis of the first part, graphics card | 75 ms first sentence (p90 120); 36 ms for a label | real Kokoro, 40 real first sentences from `voice.log` (median 14 words), best of 2, written to memory |
 | Synthesis of the first part, processor | 641 ms first sentence (p90 1,118); 190 ms for a label | same |
 | Player: sound handed over to sound at the speakers' monitor | about 260 ms | the author's `voice.log` since Dec 1 (157 streamed lines): `heard` p50 373 ms minus `first_audio` p50 114 ms |
+
+**The other voices** (measured at 05:45, one model per process under a 4 GB cap, nothing
+played; the time to make the first sentence, which is when its sound can start):
+
+| Voice | Load | First line after load | Label | First sentence p50 (p90, max) | Work per second of sound |
+|---|---|---|---|---|---|
+| Kokoro Chinese, graphics card | 2.9 s | 1.35 s (word lists) | 35 ms | 99 ms (158, 259) | 0.024 |
+| Kokoro Chinese, processor | 2.0 s | 0.58 s | 317 ms | 645 ms (883, 1,206) | 0.166 |
+| Pocket TTS (copied voice), processor | 0.5 s | 2.1 s (the voice's state, once per voice) | 276 ms | 1,036 ms (1,813, 2,615) | 0.222 |
+| Pocket TTS, streamed (not how the hub uses it) | | | | first piece 79 ms (p90 98) | |
+
+The Chinese lines: the 10 of `voice.log` guessed Chinese plus 8 made-up ones (18, best of 2).
+Pocket: 20 real English first sentences, a voice copied from 13.6 s of Kokoro's `am_michael`
+(not the author's voice), peak 1.2 GB. The text-to-sounds step of the Chinese voice
+(misaki, with English words in it) costs about 1 ms. `voice.log`'s older figure for copied
+voices (440 ms) is for the short preview line "Hello, ...", not a real first sentence. The live
+hub's Chinese lines show `first_audio` p50 361 ms (28 lines): between the card's and the
+processor's numbers. Which one each line ran on is not logged.
 
 So on this machine, about 380 ms from tag to sound, and **two thirds of it is the player**, not
 the voice. 100 ms of it is the silence written before each line on purpose (`LEAD`, so WSL's
@@ -152,30 +196,38 @@ f0bf178).
    processor for takes over a minute, or cut each stretch to the length Whisper needs
    instead of 30 s (needs checking that CTranslate2 accepts shorter input). I recommend the
    first as a setting's default; the second only if it is measured to work.
+5. **Stream copied voices.** A copied voice makes its whole first sentence before any sound:
+   1.0 s typically, 1.8 s for a long one. Pocket can hand over its sound in pieces
+   (`generate_audio_stream`): the first piece comes after 79 ms, and it makes sound four
+   times faster than it plays, so the rest keeps ahead. I recommend it: about a second sooner
+   on every line in a copied voice. It changes how `speak` feeds the player, and the joins
+   between pieces must be checked by ear, so it was not built tonight.
 
 ## 5. Proposed text for TODO.md / features.md
 
 - features.md, language guess: "Words English shares (per, non, CI, AI, plus, OS, con, y,
   era, dove, del, des, du, em, sim) are not counted. Chinese, Japanese or Hindi characters
-  decide only when there are at least half as many of them as words in Latin letters: an
-  English line quoting 已发送 stays English, a Chinese line full of code words stays Chinese
-  (2026-12-07)."
+  decide only when there are at least half as many of them as words in Latin letters, and
+  more than twice as many as English's own small words (the, to, now): "Renamed the label to
+  设置." stays English, a Chinese line full of code words stays Chinese (2026-12-07)."
 - features.md, push-to-talk: "Recordings are written down one at a time (`Transcriber._busy`):
   the language heard is kept between steps. The mixed-language check puts each stretch through
-  the model on its own: all at once took 2.7 GB more for a minute's take (2026-12-07)."
+  the model on its own: all at once took 2.7 GB more for a minute's take. Freeing the model
+  after `whisper_unload_minutes` waits for a recording being written down (2026-12-07)."
 - features.md, Clone a Voice: "Uploaded recordings may be stereo: the channels are averaged
   (2026-12-07)."
 - TODO.md, step "try what is built": "Tap the talk key right after a line ends: is the line
   said again? (night report, voice, finding 5)."
-- docs/dev/facts.md, latency: the table in section 3.
+- docs/dev/facts.md, latency: the two tables in section 3 (tag to sound; the other voices).
+- TODO.md, step "small extras" (if the author agrees, section 4.5): "Stream copied voices:
+  Pocket's first piece after 79 ms in place of the whole first sentence after 1.0 s."
 
 ## 6. Not checked
 
 - The queue with a real overlay and real sound: tonight nothing could play aloud, so the
   player's share is read from `voice.log`, not measured fresh.
-- Kokoro's Chinese model and Pocket TTS (cloned voices) timings: one model at a time and the
-  memory limit; their numbers in `voice.log` (Piper 493 ms first audio, clone 440 ms) are
-  older.
+- Kokoro's Chinese model and Pocket TTS were timed (section 3) but not heard. Piper was not
+  re-timed: its older `voice.log` figure is 493 ms to first audio.
 - A download cut halfway or a full disk against a real server: read through instead
   (`fetch` catches `OSError` and checks size and hash; the window catches the rest).
 - `hub/gpu.py`, `hub/sounds.py` and `clone/` were read, not tested further: nothing found.
