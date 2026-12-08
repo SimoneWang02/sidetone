@@ -1765,6 +1765,7 @@ class PushToTalk(HubCase):
 
     def test_the_cancel_key_ends_the_turn_of_the_session_in_focus(self):
         hub = self.make()
+        hub.sounds = FakeSounds()  # without them "Stopping." is said, and the key stays claimed to cut that
         hub.talk_target = "a"
         hub.publish()
         self.assertNotIn("cancel", self.overlay.of("keys")[-1]["live"])  # idle: nothing for the key to do
