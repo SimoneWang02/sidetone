@@ -311,6 +311,9 @@ moves the hooks out of the checkout.
       before it is kept (is the digit readable at real size?).
 - [ ] Settings that do nothing are drawn like the rest (five Character settings while
       Character is None). — Draw them faint, "With Character on".
+      **Agreed by the author, 2026-12-07, by voice,** with each setting's description kept
+      and "With Character on." added under it (the design's picture replaced the
+      description). Picture: https://claude.ai/artifact/PHmjNyAui5uppp3fhyss18
 - [ ] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
       "Speech" renamed "Hearing".
 - [ ] Mode tags in alarm colors. — "Permission Mode Colors", Calm or Bright.
