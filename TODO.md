@@ -302,6 +302,13 @@ moves the hooks out of the checkout.
       default, At the Foot kept as the other choice.
 - [ ] The waiting-words number in alarm red. — Beside the light, in the blue that means you;
       a color line "Your Waiting Words".
+      **Decided otherwise by the author, 2026-12-07, by voice:** neither ("I don't like the
+      proposed"): the number goes in the middle of the light, in place of the dot, while the
+      arc turns round it. While the session needs you, its "!" stays and the number comes
+      back once the prompt is answered; ten or more show "9+". Today's corner badge stays as
+      the other choice of a setting (new looks are settings). Preview:
+      https://claude.ai/artifact/2ssLn5J5a6wv6TMpnsHSHa; a picture from the real overlay
+      before it is kept (is the digit readable at real size?).
 - [ ] Settings that do nothing are drawn like the rest (five Character settings while
       Character is None). — Draw them faint, "With Character on".
 - [ ] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
