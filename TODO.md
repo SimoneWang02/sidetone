@@ -272,6 +272,8 @@ moves the hooks out of the checkout.
       on the banner). The test is ready in the night's `night-notes/where-features-meet.py`.
 - [ ] A line is said again when you tap on right after it ends. — Count a line as heard once
       its last part has had time to play; try by ear.
+      **Agreed by the author, 2026-12-07,** to be tried by ear before it is kept (a cut last
+      word must still come back).
 - [ ] What a session shows while only its background agent works. — Keep "working" for now;
       later a look of its own, and the clear key following the same rule as the words.
 - [ ] The 100 ms of silence before each line. — Try 50 ms by ear first.
