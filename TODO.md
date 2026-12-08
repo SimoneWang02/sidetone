@@ -251,6 +251,11 @@ moves the hooks out of the checkout.
       as the run folder above: it only matters on a computer shared with other users, and
       on Windows with WSL there are none.
 - [ ] Reduce Motion still spins the working arc. — A still arc and a steady needs-you light.
+      **Decided by the author, 2026-12-07, by voice:** a full still circle, not a piece of arc
+      ("it doesn't make any sense if there's a single arc ... a full circle would be better"),
+      with the dot inside, and a steady needs-you light; only with Reduce Motion on. Preview:
+      https://claude.ai/artifact/FcSvYj31VkJmr3viGBhDtN. Check in a picture that the full
+      circle does not read as the context gauge just outside it.
 - [ ] The bubble and the request shrink with twenty sessions. — Keep them full size; only
       the bar and rows shrink (a mend, no setting).
 - [ ] Copied voices wait a second before any sound. — Stream them: the first piece after 79
