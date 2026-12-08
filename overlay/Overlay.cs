@@ -4378,7 +4378,7 @@ namespace ClaudeSpeaks
             if (r.TalkKind != null && (talkState == "listening" || talkState == "transcribing" || talkState == "ready")) return "listen";
             if (r.TalkKind != null && talkState == "sent") return "working";
             if (r.Speaking) return "speaking";
-            return r.State == "needs_you" ? "needs" : r.State == "done" || r.State == "failed" || r.State == "working" ? r.State : "idle";
+            return r.State == "needs_you" ? "needs" : r.State == "background" ? "done" : r.State == "done" || r.State == "failed" || r.State == "working" ? r.State : "idle";
         }
 
         // The characters: on the bubble's top edge or inside it (the session it is about); with the
