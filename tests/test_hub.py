@@ -2362,6 +2362,50 @@ class PushToTalk(HubCase):
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="never mind, do this instead"))
         self.assertFalse(os.path.exists(flag), "a prompt of yours starts a turn that must run")
 
+    def stopped_beside_agents(self, *agents, **cfg):
+        """Session a in a turn of its own with these agents at work, and the cancel key
+        pressed on it. Returns the hub, the session's stop file and its agents'."""
+        hub = self.make(**cfg)
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        for agent in agents:
+            hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", agent_id=agent, agent_type="general-purpose"))
+        hub.talk_target = "a"
+        hub.cancel()
+        return hub, os.path.join(self.tmp, "stop", "a"), os.path.join(self.tmp, "stop", "a+agents")
+
+    def row(self, name="a"):
+        return next(r for r in self.overlay.of("state")[-1]["sessions"] if r["name"] == name)
+
+    def test_a_stop_stays_until_every_agent_of_the_session_has_ended(self):
+        """With several agents, one whose next step came after the session's own had taken
+        the stop ran on (the hooks session's lab, 2026-12-07). The agents are stopped by a
+        file of their own, which the hub keeps until the last of them has ended."""
+        hub, own, agents = self.stopped_beside_agents("a1", "a2")
+        self.assertTrue(os.path.exists(own) and os.path.exists(agents))
+        os.unlink(own)  # hooks/stop.sh, at the session's own next step
+        hub.reconcile()
+        self.assertTrue(os.path.exists(agents), "an agent whose next step comes now would run on")
+        self.assertNotIn(("stopped", "a", "Stopped"), self.talks())
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("working", "Stopping at its next step"))
+        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", agent_id="a1"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(agents), "one of the two is still at work")
+        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", agent_id="a2"))
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual(self.talks()[-1], ("stopped", "a", "Stopped"))
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+
+    def test_a_turn_that_ends_by_itself_leaves_the_stop_for_its_agents(self):
+        hub, own, agents = self.stopped_beside_agents("a1")
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it."),
+                        background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
+        self.assertTrue(os.path.exists(agents), "its agent would run on")
+        hub.reconcile()
+        self.assertTrue(os.path.exists(agents))
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [], "a prompt of yours calls all of it off")
+
     def test_the_cancel_key_can_be_kept_from_stopping_sessions(self):
         hub = self.make(cancel_stops="sent")
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))

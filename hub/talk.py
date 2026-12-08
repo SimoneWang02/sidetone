@@ -1124,20 +1124,25 @@ class Talk:
 
     # --- stopping a turn ---------------------------------------------------------------------
 
-    def _stop_file(self, sid: str) -> str:
-        return os.path.join(self.cfg.run, "stop", sid)
+    def _stop_file(self, sid: str, agents: bool = False) -> str:
+        """The file that ends a session's own turn at its next step, or the one that ends its
+        agents at theirs ("+" is in no session id)."""
+        return os.path.join(self.cfg.run, "stop", sid + "+agents" * agents)
 
     def _stop_turn(self, s) -> bool:
-        """Ask a session to end the turn it is in. Nothing outside a terminal can press Esc in
-        it, and a signal ends the whole session, so a file named after the session is left
-        for hooks/stop.sh, which ends the turn at the session's next tool call or as the one
-        that is running finishes. Until then the session is not spoken for: what it says
-        about that turn is not wanted. Call with the lock held."""
+        """Ask a session to end the turn it is in, and its agents to end. Nothing outside a
+        terminal can press Esc in it, and a signal ends the whole session, so a file named
+        after the session is left for hooks/stop.sh, which ends the turn at the session's next
+        tool call or as the one that is running finishes, and takes the file. A second file
+        ends each of its agents the same way; that one stays until `reconcile` has seen every
+        agent end. Until then the session is not spoken for: what it says about that turn is
+        not wanted. Call with the lock held."""
         if not SAFE_ID.match(s.id):
             return False
         try:
             os.makedirs(os.path.dirname(self._stop_file(s.id)), mode=0o700, exist_ok=True)
-            os.close(os.open(self._stop_file(s.id), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
+            for agents in (True, False):
+                os.close(os.open(self._stop_file(s.id, agents), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
         except OSError:
             return False
         self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY, s.state in BUSY and self._press(s))
@@ -1302,10 +1307,11 @@ class Talk:
         """The turn is over, or another one is wanted: nothing is to be stopped any more."""
         if self._stopping.pop(sid, None) is None:
             return
-        try:
-            os.unlink(self._stop_file(sid))
-        except OSError:
-            pass
+        for agents in (False, True):
+            try:
+                os.unlink(self._stop_file(sid, agents))
+            except OSError:
+                pass
         if why:
             log(self.cfg, "hub.log", f"stop [{sid[:8]}] not needed: {why}")
 

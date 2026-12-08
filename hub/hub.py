@@ -398,7 +398,8 @@ class Hub(Permissions, Talk):
                     self._say_line(s, speech, lang_from_message(message), "stop")
                 elif not speech:
                     self._flash(s, "done")  # nothing is spoken for this turn, so show it instead
-                self._unstop(sid, "its turn ended by itself")
+                if all(a.done for a in s.agents.values()):  # else they would run on: `reconcile` waits for them
+                    self._unstop(sid, "its turn ended by itself")
                 # Kept until the next turn starts: once, the streamed batch with the line reached
                 # the hub six seconds after Stop had already said it, and it was said again.
                 s.spoken = speech or None
@@ -627,22 +628,33 @@ class Hub(Permissions, Talk):
                     log(self.cfg, "hub.log", f"end [{sid[:8]}] not ended: its question was answered in its terminal, and it goes on")
                     changed = True
             # A session that was asked to stop: its hook takes the file away as it ends the turn.
+            # Its agents' file stays until every one of them has ended, so that none runs on.
             for sid, stopping in list(self._stopping.items()):
                 s = self.sessions.by_id.get(sid)
+                agents = bool(s) and any(not a.done for a in s.agents.values())
                 if not s:
                     self._unstop(sid)
                 elif not os.path.exists(self._stop_file(sid)):
-                    del self._stopping[sid]
-                    self._settle(sid, "stopped")
-                    s.state, s.activity, s.note, s.turn_started = "idle", "", "stopped", None
+                    if not stopping.taken:
+                        stopping.taken = True
+                        self._settle(sid, "stopped")
+                        s.resting, s.turn_started = True, None  # what it shows from here on is its agents' work
+                        log(self.cfg, "hub.log", f"stop [{sid[:8]}] its turn was ended {time.monotonic() - stopping.at:.1f} s after the key")
+                        changed = True
+                    if agents:
+                        continue
+                    self._unstop(sid)
+                    if not self._in_turn(s):  # else a notice of an agent's end has it at work again
+                        s.state, s.activity, s.note, s.resting = "idle", "", "stopped", False
                     if not (self._talking or self._transcribing or self._pending):
                         self._talk("stopped", s, "Stopped", seconds=2.5)
-                    log(self.cfg, "hub.log", f"stop [{sid[:8]}] its turn was ended {time.monotonic() - stopping.at:.1f} s after the key")
                     changed = True
                 elif s.state in BUSY:
                     stopping.busy = True
                     if not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
                         stopping.pressed = self._press(s)
+                elif agents:
+                    pass  # its own turn ended by itself: the stop is kept for them
                 elif stopping.busy or time.monotonic() - stopping.at > STOP_WAIT:
                     if stopping.pressed and stopping.busy:
                         s.note = "stopped"
