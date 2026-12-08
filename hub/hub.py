@@ -631,15 +631,20 @@ class Hub(Permissions, Talk):
                     self._not_ending(sid)
                     log(self.cfg, "hub.log", f"end [{sid[:8]}] not ended: its question was answered in its terminal, and it goes on")
                     changed = True
-            # A session that was asked to stop: its hook takes the file away as it ends the turn.
-            # Its agents' file stays until every one of them has ended, so that none runs on.
+            # A session that was asked to stop: its hook takes the file away as it ends the turn,
+            # and leaves one for each agent it ends. The stop stays until every one of them has
+            # ended, so that none runs on.
             for sid, stopping in list(self._stopping.items()):
                 s = self.sessions.by_id.get(sid)
-                agents = bool(s) and any(not a.done for a in s.agents.values())
-                ended = bool(s) and any(a.done >= stopping.at for a in s.agents.values())  # since the key
                 if not s:
                     self._unstop(sid)
-                elif not os.path.exists(self._stop_file(sid)):
+                    continue
+                for agent in self._stopped_agents(sid):
+                    if agent in s.agents and not s.agents[agent].done:
+                        s.agents[agent].done = time.monotonic() - base.AGENT_CHEER  # stopped: it goes without a cheer
+                agents = any(not a.done for a in s.agents.values())
+                stopping.agents = stopping.agents or agents
+                if not os.path.exists(self._stop_file(sid)):
                     if not stopping.taken:
                         stopping.taken = True
                         self._settle(sid, "stopped")
@@ -662,12 +667,12 @@ class Hub(Permissions, Talk):
                     if time.monotonic() - stopping.said > STOP_WAIT:
                         self._unstop(sid, "no turn of its own followed its agents' end")
                         changed = True
-                elif stopping.busy and (stopping.pressed or ended):
+                elif stopping.busy and (stopping.pressed or stopping.agents):
                     # Its own turn is over and so is every agent: stopped. Where agents ended, their
                     # notice now starts a turn that knows nothing of the key: the file stays for it.
                     s.state, s.activity, s.note, s.resting, s.turn_started = "idle", "", "stopped", False, None
                     self._stopped(s)
-                    if ended:
+                    if stopping.agents:
                         stopping.said = time.monotonic()
                         log(self.cfg, "hub.log", f"stop [{sid[:8]}] its agents ended {stopping.said - stopping.at:.1f} s after the key")
                     else:

@@ -1124,28 +1124,41 @@ class Talk:
 
     # --- stopping a turn ---------------------------------------------------------------------
 
-    def _stop_file(self, sid: str, agents: bool = False) -> str:
-        """The file that ends a session's own turn at its next step, or the one that ends its
-        agents at theirs ("+" is in no session id)."""
-        return os.path.join(self.cfg.run, "stop", sid + "+agents" * agents)
+    def _stop_file(self, sid: str, mark: str = "") -> str:
+        """A session's file for hooks/stop.sh, or with `mark` one of those beside it ("+" is in
+        no session id): "+all" refuses every step under its id for as long as it is there."""
+        return os.path.join(self.cfg.run, "stop", sid + mark)
+
+    def _stopped_agents(self, sid: str) -> set:
+        """The agents of a session that hooks/stop.sh has refused a step, which ends them. It
+        leaves a file for each: no event reports that end (measured, Claude Code 2.1.339)."""
+        try:
+            names = os.listdir(os.path.join(self.cfg.run, "stop"))
+        except OSError:
+            return set()
+        return {name[len(sid) + 1:-len(".ended")] for name in names if name.startswith(sid + "+") and name.endswith(".ended")}
 
     def _stop_turn(self, s) -> bool:
         """Ask a session to end the turn it is in, and its agents to end. Nothing outside a
-        terminal can press Esc in it, and a signal ends the whole session, so a file named
-        after the session is left for hooks/stop.sh, which ends the turn at the session's next
-        tool call or as the one that is running finishes, and takes the file. A second file
-        ends each of its agents the same way; that one stays until `reconcile` has seen every
-        agent end. Until then the session is not spoken for: what it says about that turn is
-        not wanted. Call with the lock held."""
+        terminal can press Esc in it, and a signal ends the whole session, so files named
+        after the session are left for hooks/stop.sh, which then refuses every step under
+        the session's id, at its next tool call or as the one that is running finishes: its
+        own, which ends the turn, and its agents', which ends them. The hook takes the
+        session's own file as it refuses a step of its own; "+all" stays until `reconcile`
+        has seen the turn and every agent end. Until then the session is not spoken for: what
+        it says about that turn is not wanted. Call with the lock held."""
         if not SAFE_ID.match(s.id):
             return False
         try:
             os.makedirs(os.path.dirname(self._stop_file(s.id)), mode=0o700, exist_ok=True)
-            for agents in (True, False):
-                os.close(os.open(self._stop_file(s.id, agents), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
+            for mark in ("", "+all"):  # in this order: without the first, "+all" says its own step was refused
+                os.close(os.open(self._stop_file(s.id, mark), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
         except OSError:
             return False
-        self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY, self._in_turn(s) and self._press(s))
+        # Escape ends a turn, and closes a dialog; at a prompt where nothing is asked it does neither.
+        self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY,
+                                        (self._in_turn(s) or s.state == "needs_you") and self._press(s),
+                                        agents=any(not a.done for a in s.agents.values()))
         self.speech.drop_session(s.id)
         return True
 
@@ -1319,9 +1332,9 @@ class Talk:
             return
         if self._stopping_shown == sid:
             self._talk(None)
-        for agents in (False, True):
+        for mark in ["+all", ""] + [f"+{agent}.ended" for agent in self._stopped_agents(sid)]:
             try:
-                os.unlink(self._stop_file(sid, agents))
+                os.unlink(self._stop_file(sid, mark))
             except OSError:
                 pass
         if why:

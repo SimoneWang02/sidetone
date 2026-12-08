@@ -137,34 +137,34 @@ class WordsLeftForASessionsNextStep(unittest.TestCase):
 
 
 class ASessionAskedToStop(unittest.TestCase):
-    def test_its_agents_are_stopped_too_and_do_not_take_the_stop_from_it(self):
+    def test_every_step_under_its_id_is_refused_until_the_hub_ends_the_stop(self):
         # An agent's step took the file away, so only the agent was stopped: the session's own
-        # turn ran on and made its next call, while the hub, seeing the file gone, said
-        # "Stopped". Then, with several agents, one whose next step came after the session's
-        # own ran on (a lab session, 2026-12-07). The agents have a file of their own, which
-        # only the hub takes away.
+        # turn ran on, while the hub, seeing the file gone, said "Stopped". Then, with several
+        # agents, one whose next step came after the session's own ran on, and so did a second
+        # command the session had asked for together with the one that was refused (lab
+        # sessions, 2026-12-07). Now "+all" refuses all of them, and only the hub takes it away.
         tmp = tempfile.mkdtemp(prefix="cs-test-")
-        os.mkdir(os.path.join(tmp, "stop"))
-        own, agents = os.path.join(tmp, "stop", "s1"), os.path.join(tmp, "stop", "s1+agents")
-        for asked in (own, agents):
-            open(asked, "w").close()
+        stop = os.path.join(tmp, "stop")
+        os.mkdir(stop)
+        for name in ("s1", "s1+all"):
+            open(os.path.join(stop, name), "w").close()
         step = lambda event, **more: subprocess.run(  # noqa: E731
             [os.path.join(ROOT, "hooks", "stop.sh")], capture_output=True, text=True, timeout=10,
             input=json.dumps({"hook_event_name": event, "session_id": "s1", "tool_name": "Bash", **more}),
             env={**os.environ, "CS_RUN": tmp, "CS_STATE": tmp, "HOME": tmp}).stdout
         for event in ("PostToolUse", "PreToolUse"):
             self.assertIs(json.loads(step(event, agent_id="a961", agent_type="general-purpose"))["continue"], False)
-        self.assertTrue(os.path.exists(own))
-        self.assertEqual(json.loads(step("PreToolUse"))["hookSpecificOutput"]["permissionDecision"], "deny")
-        self.assertFalse(os.path.exists(own))
-        self.assertEqual(step("PostToolUse"), "")  # the session's own turn is ended once
+        # The agent's step leaves the session's file, and says which agent has ended: no event does.
+        self.assertEqual(sorted(os.listdir(stop)), ["s1", "s1+a961.ended", "s1+all"])
+        self.assertIs(json.loads(step("PostToolUse"))["continue"], False)
+        self.assertEqual(sorted(os.listdir(stop)), ["s1+a961.ended", "s1+all"])  # its own step takes it: the hub sees its turn end
+        self.assertEqual(json.loads(step("PreToolUse"))["hookSpecificOutput"]["permissionDecision"], "deny", "the next call of the same batch ran")
         self.assertIs(json.loads(step("PreToolUse", agent_id="b17"))["continue"], False, "an agent that steps later ran on")
-        self.assertTrue(os.path.exists(agents))
-        os.unlink(agents)  # the hub, once every agent has ended
-        self.assertEqual(step("PostToolUse", agent_id="a961"), "")
-        open(own, "w").close()  # a hub that knows of no agents' file stops no agent
-        self.assertEqual(step("PreToolUse", agent_id="a961"), "")
-        self.assertTrue(os.path.exists(own), "an agent's step took the session's stop")
+        self.assertEqual(step("PreToolUse", session_id="s2"), "", "another session goes on")
+        self.assertEqual(json.loads(step("PreToolUse", agent_id="../x"))["continue"], False)
+        self.assertEqual(sorted(os.listdir(stop)), ["s1+a961.ended", "s1+all", "s1+b17.ended"])  # and no file outside the folder
+        os.unlink(os.path.join(stop, "s1+all"))  # the hub, once the turn and every agent have ended
+        self.assertEqual(step("PostToolUse", agent_id="a961") + step("PreToolUse"), "")
 
 
 class HooksThatWaitForHours(unittest.TestCase):

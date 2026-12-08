@@ -40,6 +40,7 @@ class Stopping:
     busy: bool  # it has been seen in the middle of a turn since it was asked
     pressed: bool = False  # stopped at once: Escape was typed into its terminal through the editor, or its request refused with `interrupt`
     taken: bool = False  # its own step took the file: its turn has ended, its agents are still to end
+    agents: bool = False  # agents of it were at work when it was asked, or since
     said: float = 0.0  # when "Stopped" was said with its file kept on, for the turn its agents' notice starts
 
 

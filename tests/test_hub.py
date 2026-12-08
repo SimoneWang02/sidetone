@@ -2385,25 +2385,31 @@ class PushToTalk(HubCase):
             hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", agent_id=agent, agent_type="general-purpose"))
         hub.talk_target = "a"
         hub.cancel()
-        return hub, os.path.join(self.tmp, "stop", "a"), os.path.join(self.tmp, "stop", "a+agents")
+        return hub, os.path.join(self.tmp, "stop", "a"), os.path.join(self.tmp, "stop", "a+all")
+
+    def refused(self, agent, sid="a"):
+        """hooks/stop.sh refuses a step of this agent, which ends it; no event says so."""
+        open(os.path.join(self.tmp, "stop", f"{sid}+{agent}.ended"), "w").close()
 
     def row(self, name="a"):
         return next(r for r in self.overlay.of("state")[-1]["sessions"] if r["name"] == name)
 
     def test_a_stop_stays_until_every_agent_of_the_session_has_ended(self):
         """With several agents, one whose next step came after the session's own had taken
-        the stop ran on (the hooks session's lab, 2026-12-07). The agents are stopped by a
-        file of their own, which the hub keeps until the last of them has ended."""
-        hub, own, agents = self.stopped_beside_agents("a1", "a2")
-        self.assertTrue(os.path.exists(own) and os.path.exists(agents))
+        the stop ran on (the hooks session's lab, 2026-12-07). The stop is on for as long as
+        "+all" is there, and the hub keeps that until the last agent has ended: one refused by
+        the hook, of which only the hook's file tells (no SubagentStop came in a lab session
+        with Claude Code 2.1.339), or one that ends by itself."""
+        hub, own, on = self.stopped_beside_agents("a1", "a2")
+        self.assertTrue(os.path.exists(own) and os.path.exists(on))
         os.unlink(own)  # hooks/stop.sh, at the session's own next step
         hub.reconcile()
-        self.assertTrue(os.path.exists(agents), "an agent whose next step comes now would run on")
+        self.assertTrue(os.path.exists(on), "an agent whose next step comes now would run on")
         self.assertNotIn(("stopped", "a", "Stopped"), self.talks())
         self.assertEqual((self.row()["state"], self.row()["text"]), ("working", "Stopping at its next step"))
-        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", agent_id="a1"))
+        self.refused("a1")
         hub.reconcile()
-        self.assertTrue(os.path.exists(agents), "one of the two is still at work")
+        self.assertTrue(os.path.exists(on), "one of the two is still at work")
         hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", agent_id="a2"))
         hub.reconcile()
         self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
@@ -2411,12 +2417,12 @@ class PushToTalk(HubCase):
         self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
 
     def test_a_turn_that_ends_by_itself_leaves_the_stop_for_its_agents(self):
-        hub, own, agents = self.stopped_beside_agents("a1")
+        hub, own, on = self.stopped_beside_agents("a1")
         hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it."),
                         background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
-        self.assertTrue(os.path.exists(agents), "its agent would run on")
+        self.assertTrue(os.path.exists(on), "its agent would run on")
         hub.reconcile()
-        self.assertTrue(os.path.exists(agents))
+        self.assertTrue(os.path.exists(on))
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
         self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [], "a prompt of yours calls all of it off")
 
@@ -2481,7 +2487,7 @@ class PushToTalk(HubCase):
         self.assertEqual(self.notice(), ("Stopping at its next step", 0))
         hub.reconcile()
         self.assertEqual(self.notice(), ("Stopping at its next step", 0))
-        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", **agent))
+        self.refused("a1")
         hub.reconcile()
         return hub, os.path.join(self.tmp, "stop", "a")
 
@@ -4004,9 +4010,10 @@ class ThroughTheHooks(HubCase):
         told = json.loads(self.hook("stop.sh", call).stdout)
         self.assertIs(told["continue"], False)
         self.assertEqual(told["hookSpecificOutput"]["permissionDecision"], "deny")  # this call is not made either
-        self.assertEqual(self.hook("stop.sh", call).stdout, "")  # once
+        self.assertIs(json.loads(self.hook("stop.sh", call).stdout)["continue"], False)  # nor another of the same batch
         hub.reconcile()
         self.assertEqual(self.session()["state"], "idle")
+        self.assertEqual(self.hook("stop.sh", call).stdout, "")  # the hub saw its turn end: the next one runs
         with hub.lock:
             hub._stop_turn(hub.sessions.by_id["s1"])
         told = json.loads(self.hook("stop.sh", ev("PostToolUse", tool_name="Bash")).stdout)
