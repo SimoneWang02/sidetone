@@ -258,6 +258,9 @@ moves the hooks out of the checkout.
       circle does not read as the context gauge just outside it.
 - [ ] The bubble and the request shrink with twenty sessions. — Keep them full size; only
       the bar and rows shrink (a mend, no setting).
+      **Agreed by the author, 2026-12-07, by voice** ("I would shrink only the bar"): the
+      rows beside the lights shrink with it to stay level; the bubble and the request card
+      keep full size. Pictures: https://claude.ai/artifact/BjmR6HDE1Sq4zh91C9zhea
 - [ ] Copied voices wait a second before any sound. — Stream them: the first piece after 79
       ms; the joins checked by ear.
 - [ ] A cut "Sent.", "Allowed." or "Denied." is said again (talk to two sessions quickly:
