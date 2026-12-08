@@ -206,6 +206,11 @@ moves the hooks out of the checkout.
       A soft dark halo behind every word, "Shadow Under Words", on. **Agreed by the author,
       2026-12-07, by voice, to try:** "don't make it too harsh"; measure its cost in frames
       first (WPF text effects), and show it before and after over a white and a dark window.
+      Built and merged the same evening (`overlay.shadow_words`, on). The author, seeing it in
+      pictures of the overlay at 23:50: "a dark shadow behind text which makes it, to be
+      honest, really weird. They seem blurred." A likely cause besides the halo itself: a WPF
+      effect on a text element draws it through a bitmap without ClearType, so every word
+      loses its sharp edges, halo or not.
       **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
 - [x] The cancel key and agents: since the night it stops the agent and the session. Open:
       should it stop the agents at all; "Stopped" comes late when the session's own step is
