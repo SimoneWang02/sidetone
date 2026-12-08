@@ -286,6 +286,8 @@ moves the hooks out of the checkout.
       sooner on about 380 ms from tag to sound is not heard, a scratch on every line is.
 - [ ] The next line is made only after this one ends. — Make it meanwhile: closes a gap of
       up to 640 ms on the processor.
+      **Agreed by the author, 2026-12-07:** for the first version, for those without an
+      NVIDIA card (75 ms on the author's card, 640 ms on the processor).
 - [ ] "Stop hook feedback" above your spoken words. — `rewakeSummary` in the settings
       snippet labels them "Your words, by voice" (a field internal to Claude Code).
 - [ ] Selected Session: the name sits by another session's light. — Draw the row level with
