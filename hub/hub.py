@@ -91,6 +91,9 @@ class Hub(Permissions, Talk):
         self._stopping: dict[str, Stopping] = {}  # sessions asked to end their turn, until they have
         self._clear_stops()  # what a hub before this one asked for is not wanted any more
         self.talk_target: str | None = None  # session a spoken follow-up goes to
+        # The session you are at: chosen, typed or spoken to, its terminal in front. Not moved by
+        # a session that speaks, unlike `talk_target`: a voice does not move your eyes.
+        self._chosen: str | None = None
         self._kept_sessions: dict | None = None  # what sessions.json last said (see _keep_sessions)
         self._front = ""  # the terminal the editor last said you were in (see terminal_in_front)
         self._shown_by: dict[str, float] = {}  # terminal -> when a request of an editor that can show it last ended
@@ -345,6 +348,7 @@ class Hub(Permissions, Talk):
                     s.tasks.clear()
                 if base.typed(prompt):
                     s.yours = True
+                    self._at(s)
                     # You typed: you have moved on and the old line is stale. A voice follow-up
                     # arrives as markup, often while you have not heard the reply yet, so that
                     # reply stays in the queue and is spoken in full.
@@ -390,6 +394,7 @@ class Hub(Permissions, Talk):
                         s.asking = ""
             elif event == "Stop":
                 s.state, s.activity, s.turn_started = "done", "", None
+                s.done_seen = s.id == self._chosen
                 message = str(ev.get("last_assistant_message") or "")
                 speech = speech_from_message(message)
                 s.note = speech or "done"
@@ -545,6 +550,8 @@ class Hub(Permissions, Talk):
         focus = kept.get("focus")
         if isinstance(focus, str) and focus in self.sessions.by_id:
             self.talk_target = focus
+        if isinstance(kept.get("chosen"), str):
+            self._chosen = kept["chosen"]
         log(self.cfg, "hub.log", f"sessions from before the restart: {len(self.sessions.by_id)} back, "
                                  f"{len(self.sessions.kept)} expected")
 
@@ -553,7 +560,7 @@ class Hub(Permissions, Talk):
         hold words from a prompt). Call with the lock held."""
         # The last lines said go along, so that repeat and the history have something after a
         # restart.
-        kept = {"sessions": self.sessions.identities(), "focus": self.talk_target,
+        kept = {"sessions": self.sessions.identities(), "focus": self.talk_target, "chosen": self._chosen,
                 "history": [dict(e) for e in list(self.history)[-KEPT_LINES:]]}
         if kept == self._kept_sessions:
             return
@@ -1061,6 +1068,7 @@ class Hub(Permissions, Talk):
                 "speaking": s.id == speaking,
                 "target": len(self.sessions.by_id) > 1 and self._target() is s,  # in focus: follow-ups go here
                 "muted": s.muted,  # its own voice is off: a struck-out speaker at its light and by its name
+                "seen": s.state == "done" and s.done_seen and bool(self.cfg.overlay.get("settle_seen", True)),  # its check settles to an outline
                 "mode": base.MODE_LABELS.get(s.permission_mode, "") if self.cfg.overlay.get("mode_label") else "",
                 "synth": not self.speech.meter,  # no real loudness to draw: the overlay makes up a motion
                 # Its character's sheet ("" for none, or while it is being drawn): the figure by

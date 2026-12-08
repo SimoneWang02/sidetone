@@ -230,6 +230,9 @@ class Session:
     # It has hit the usage limit and that was said or shown: not news until a turn of its own
     # has ended well (see `Hub._limit_known`).
     limited: bool = False
+    # How its last turn ended has been seen: you were at it when it ended, or have chosen it, or
+    # its terminal came to the front since (see `Talk._at`). Its check settles to an outline.
+    done_seen: bool = False
 
     def snapshot(self) -> dict:
         now = time.monotonic()
@@ -306,7 +309,8 @@ class Sessions:
                 s = Session(id=sid, cwd=cwd or was["cwd"], name=was["name"],
                             voice=self.pinned.get(was["name"], was["voice"]), color=was["color"],
                             title=was["title"], named=was["named"], settled=was["settled"], given=was["given"],
-                            state=was["state"], note=was["note"], order=was["order"], muted=was.get("muted", False))
+                            state=was["state"], note=was["note"], order=was["order"], muted=was.get("muted", False),
+                            done_seen=was.get("done_seen", False))
             else:
                 name = self._unique_name(os.path.basename(cwd.rstrip("/")) or "session")
                 s = Session(id=sid, cwd=cwd, name=name, voice=self._voice_for(name), color=self._color_for(name),
@@ -363,7 +367,7 @@ class Sessions:
         second restart soon after the first does not lose them."""
         back = [{"id": s.id, "cwd": s.cwd, "name": s.name, "voice": s.voice, "color": s.color,
                  "title": s.title, "named": s.named, "settled": s.settled, "given": s.given,
-                 "state": s.state, "note": s.note, "muted": s.muted,
+                 "state": s.state, "note": s.note, "muted": s.muted, "done_seen": s.done_seen,
                  "seen_file": s.seen_file, "order": s.order} for s in self.by_id.values() if not s.standin]
         return sorted(back + list(self.kept.values()), key=lambda entry: entry["order"])
 
@@ -389,6 +393,7 @@ class Sessions:
                     "note": str(entry.get("note") or "") if ended else "",
                     "seen_file": bool(entry.get("seen_file")), "order": order,
                     "muted": bool(entry.get("muted")),
+                    "done_seen": bool(entry.get("done_seen")) and ended,
                 }
                 if self.kept[sid]["color"] not in self.colors:  # a color that is no longer handed out
                     self.kept[sid]["color"] = ""

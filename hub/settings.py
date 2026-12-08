@@ -248,6 +248,8 @@ SECTIONS = [
                "when its subagent finishes. Rest the mouse on one to read its task."),
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
+        switch("overlay.settle_seen", "Settle Done Once Seen", "A finished session keeps its full check until you have seen it: "
+               "chosen it, gone to its terminal, or been at it as it finished. Then its check settles to a thin outline."),
         switch("overlay.mode_label", "Permission Mode by the Name", "A small tag after a session's name in the details and the bubble when it "
                "is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt."),
         switch("overlay.muted_session_mark", "Muted Sessions on the Bar", "A small struck-out speaker on the light of a session you muted by itself. "
