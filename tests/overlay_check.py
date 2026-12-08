@@ -655,6 +655,9 @@ for name, settle in (("done-seen-off", False), ("done-seen", True)):
     send(type="peek", on=True)
     shot(name + "-open", 0.6)
     send(type="peek", on=False)
+send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="island", **HERE)
+shot("done-seen-island", 1.2)
+send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="bar", **HERE)
 # A session's figures in a line of their own under the rows: of the session in focus, and
 # of the one the mouse is on (which has four of them).
 USAGE = [["5H", 41, "", "2:39 AM"], ["7D", 86, "warn", "Sun"]]  # the plan's usage, at the foot of the card
