@@ -36,8 +36,6 @@ DEFAULTS = {
     "list_opacity": 1.0,
     "glass_clear": 50,  # how see-through the glass is, 0 (plain dark, no blur) to 100; 50 is the look it had
     "glass": "blur",  # blur = Windows blurs what is behind | acrylic = its heavier blur (the same picture as blur on Windows 11, measured on build 26300) | none = plain dark glass
-    # A soft dark halo behind the words on the glass, so that they read over a white window too.
-    "shadow_words": True,
     "flash_seconds": 4,
     # Reduce motion (2026-11-22, for people who find it distracting): the panel and bubble change
     # at once, with no springs, slides, pops or glints; the live voice levels still move. Also on

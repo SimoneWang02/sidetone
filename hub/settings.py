@@ -224,8 +224,6 @@ SECTIONS = [
         # "Glass Effect", the author's name for it the same day: 0 % then reads as no effect.
         number("overlay.glass_clear", "Glass Effect", "How much of what is behind shows through, blurred. "
                "0 is plain dark glass.", 0, 100, 5, "%"),
-        switch("overlay.shadow_words", "Shadow Under Words", "A soft dark halo behind the words, so that they read over "
-               "a white window too."),
         # "Lines Per Session" (overlay.row_lines) left the window on 2026-11-22: All Sessions keeps
         # to one line so nothing shifts, and Selected Session shows the sentence in full. Rows that
         # grew pushed the lights apart; rows kept tall, a bubble, and a card floating over the rows

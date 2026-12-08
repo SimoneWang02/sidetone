@@ -1243,10 +1243,6 @@ if "--glass" in sys.argv:
         send(type="peek", on=True)
         time.sleep(0.8)
         glass_shot(f"glass-{kind}-open")
-        send(type="config", opaque=False, glass=kind, mode="dots", hotkeys=KEYS, shadow_words=False, **spot)  # the same without the halo
-        time.sleep(0.8)
-        glass_shot(f"glass-{kind}-open-no-shadow")
-        send(type="config", opaque=False, glass=kind, mode="dots", hotkeys=KEYS, shadow_words=True, **spot)
         send(type="peek", on=True, over="web-app")  # its figures and its history
         time.sleep(0.8)
         glass_shot(f"glass-{kind}-history")

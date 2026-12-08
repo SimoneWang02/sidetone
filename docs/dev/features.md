@@ -2678,7 +2678,8 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   What looks smooth is how far a thing moves in a frame: the calm arc 0.7 px at 32, Lively's
   2.4, which keeps every frame. The night's 5.76% for a timer at 32 did not come back: its
   program measured 0.47% the next evening.
-- Shadow Under Words (2026-12-07, `overlay.shadow_words`, on; `Ui.WordShadow`): a soft dark
+- Shadow Under Words (2026-12-07, `overlay.shadow_words`, on; `Ui.WordShadow`; **taken out the same night**: the author found
+  the words blurred, likely because a WPF effect draws text through a bitmap without ClearType): a soft dark
   halo behind every word on the glass, the decision on design's F1 (the author: "don't make it
   too harsh"). An implicit `TextBlock` style with a `DropShadowEffect` (no offset, blur 6,
   black), in the `Resources` of each glass window but the settings window, so new words get it

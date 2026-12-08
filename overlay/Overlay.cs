@@ -312,21 +312,6 @@ namespace ClaudeSpeaks
             AmberEdge = edge;
         }
 
-        // A soft dark halo behind every word on the glass (overlay.shadow_words): over a white
-        // window the glass turns mid-grey and a violet name was 1.0 to 1 against it. Set as the
-        // glass windows' own style for TextBlock, so no word is left out.
-        public static readonly Style WordShadow = Halo();
-
-        static Style Halo()
-        {
-            var halo = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 6, Color = Colors.Black, Opacity = 1 };
-            halo.Freeze();
-            var style = new Style(typeof(TextBlock));
-            style.Setters.Add(new Setter(UIElement.EffectProperty, halo));
-            style.Seal();
-            return style;
-        }
-
         public static readonly Brush GlassEdge = Gradient(new Point(0, 0), new Point(1, 1), "#99FFFFFF", "#2EFFFFFF", "#52FFFFFF");
         public static Brush AmberEdge = Paint("#FFFFB300");
         public static readonly Brush BrightEdge = Paint("#D0FFFFFF");
@@ -1247,7 +1232,6 @@ namespace ClaudeSpeaks
             Foreground = Brushes.White;
             Panel.BorderThickness = new Thickness(1);
             Panel.BorderBrush = Ui.GlassEdge;
-            if (!takesInput) Resources[typeof(TextBlock)] = Ui.WordShadow;
             Content = Panel;
             Handle = new WindowInteropHelper(this).EnsureHandle();
             // Click-through, no taskbar or Alt+Tab entry, never takes focus from the app in front.
@@ -3899,10 +3883,6 @@ namespace ClaudeSpeaks
                     SetZoom(Num(msg, "size", 100));
                     if (msg.ContainsKey("working_motion")) Ui.WorkingCalm = Str(msg, "working_motion") != "lively";
                     if (msg.ContainsKey("session_tick")) sessionTick = Convert.ToBoolean(msg["session_tick"]);
-                    if (msg.ContainsKey("shadow_words"))
-                        foreach (Glass g in new[] { rail, panel, bubble, muteChip, perch, tag })
-                            if (Convert.ToBoolean(msg["shadow_words"])) g.Resources[typeof(TextBlock)] = Ui.WordShadow;
-                            else g.Resources.Remove(typeof(TextBlock));
                     if (msg.ContainsKey("character")) character = Str(msg, "character");
                     if (msg.ContainsKey("character_details")) characterDetails = Convert.ToBoolean(msg["character_details"]);
                     if (msg.ContainsKey("character_place")) characterPlace = Str(msg, "character_place") == "inside" ? "inside" : "edge";
