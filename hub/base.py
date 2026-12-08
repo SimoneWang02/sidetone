@@ -88,6 +88,13 @@ END_SHOWN = 10.0
 AGENTS_SHOWN = 3
 AGENT_CHEER = 3.0
 EDITOR_GAP = 3.0  # seconds an editor counts as still there after a request of its ended: the next one is on its way
+# Seconds an editor's word on where the keyboard is holds: it says so again with each request,
+# and a terminal no request has named since belongs to no window of its any more.
+EDITOR_SEEN = EDITOR_WAIT + 2 * EDITOR_GAP
+# Seconds Claude Code's session file may lag what the hub has just learned about a prompt: one it
+# answered may still read `waiting`, and an agent's it let go reads `busy` until it is on screen
+# ("within the same second", measured 2026-12-07).
+PROMPT_LAG = 2.0
 NEVER = float("-inf")  # "has not happened", for times on the clock that counts from the boot
 RECOUNT = 1.5  # seconds after a turn ended until what it used is added up once more (its last reply may be written late)
 STOP_WAIT = 20.0  # seconds a session that was asked to stop may take to show that it is in a turn at all
@@ -243,6 +250,7 @@ class Request:
     created: float = field(default_factory=time.monotonic)
     shown: float | None = None  # when it became the one the hotkeys act on
     confirmed: bool = False  # Claude Code told us the prompt is still waiting
+    said: bool = False  # it was said aloud, or shown with the voice off: once is enough
     decision: str | None = None  # allow | deny | answer | None (answered elsewhere)
     questions: list = field(default_factory=list)  # for AskUserQuestion: the questions, each with options
     answers: dict = field(default_factory=dict)  # question text -> chosen option label
@@ -492,6 +500,16 @@ class Config:
     # question, a permission, "I need your input". Its other lines are only shown. Off: nothing
     # of it is said, and it waits until you look.
     muted_asks: bool = True
+    # When what a session asks (a permission, a question, a plan) is said. "away": the moment
+    # it asks, unless you are at its terminal, the one in front in an editor's window that has
+    # the keyboard (the VS Code extension says so from 0.10.0 on); there, and in a terminal no
+    # such editor has, only once Claude Code's own notice says it still waits, about 6 s later,
+    # as you may be answering it. "always": the moment it asks. "never": after that notice.
+    ask_at_once: str = "away"
+    # What a session asks starts with who it is (`name_to_say`): "Login page redesign.
+    # Permission needed: ...", or "Login page redesign needs you" when there is no more to
+    # say. Its other lines do not (`label`). Off: only its voice tells which session asks.
+    ask_name: bool = True
     # The usage limit is the account's: the first session that hits it says so; the others, and
     # that one when a background agent's end wakes it, only show it. A turn you began yourself
     # still says it. News again once a turn has ended well. Off: every session says it every
@@ -542,7 +560,7 @@ class Config:
         for key in ("voices", "voice_pool", "colors", "label", "max_age", "idle_exit", "default_voice", "speed",
                     "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "stop_at_once", "followup_when", "voice_at_prompt", "plan_approved_mode", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
                     "followup_confirm", "end_background", "end_progress", "words_in_terminal", "whisper_language", "whisper_lean", "whisper_mixed", "whisper_unsure", "keep_recordings", "push_to_mute", "push_to_mute_key", "whisper_unload_minutes", "talk_tap", "focus_reach_back", "focus_on_prompt", "titles", "reply_language", "language_voices",
-                    "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "limit_once", "unspoken_end", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
+                    "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "ask_at_once", "ask_name", "limit_once", "unspoken_end", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
             if key in user:
                 setattr(cfg, key, user[key])
         wanted = user.get("overlay") or {}

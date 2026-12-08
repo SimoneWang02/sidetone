@@ -101,6 +101,10 @@ SECTIONS = [
         choice("unspoken_end", "Turn Ends Without a Line", "When a reply has no spoken line (often one that waits on "
                "background work): a short sound, then its title, \"Login page is done\"; or the sound alone; or it is only shown.",
                ("title", "Sound and Title"), ("sound", "Sound Only"), ("off", "Off")),
+        choice("ask_at_once", "Say a Request at Once", "A permission, a question or a plan is said the moment it comes up when you "
+               "are not at its terminal. At its terminal you may be answering already, so it is said only if it still waits after "
+               "about six seconds, as in a terminal Sidetone cannot see (it sees those of VS Code, with its extension from 0.10.0 on).",
+               ("away", "When I Am Elsewhere"), ("always", "Always"), ("never", "Never")),
         switch("limit_once", "Say the Usage Limit Once", "At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time."),
         # One volume for the voice and the sounds; `sound_volume` stays in config.json as the
         # sounds' level beside the voice.
@@ -113,6 +117,8 @@ SECTIONS = [
          "options": [["spoken", "Match My Language"]] + [[code, base.LANGUAGE_NAMES.get(code, "English")] for code in SUMMARY_LANGUAGES]},
         choice("label", "Say the Session Name", "Its name as the overlay shows it, from its folder, said before each of its lines so you know who talks without looking.",
                ("always", "Always"), ("never", "Never")),
+        switch("ask_name", "Say the Name When Asking", "What a session asks starts with its title, so you hear which one needs you. "
+               "Its other lines stay as they are. Off: only its voice tells."),
         choice("voice_device", "Voice Made On", "Where the voice is made. The graphics card (NVIDIA) starts each line "
                "sooner; Automatic uses it when there is one.", ("auto", "Automatic"), ("cpu", "Processor"), ("gpu", "Graphics Card")),
         # "When Your Words Go Out" (talk_feedback: sound, voice, nothing) left the window on

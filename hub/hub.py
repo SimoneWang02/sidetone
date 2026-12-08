@@ -96,6 +96,10 @@ class Hub(Permissions, Talk):
         self._chosen: str | None = None
         self._kept_sessions: dict | None = None  # what sessions.json last said (see _keep_sessions)
         self._front = ""  # the terminal the editor last said you were in (see terminal_in_front)
+        self._at_terminal: dict[str, tuple[bool, float]] = {}  # terminal -> (you are at it, when its editor last said so), for editors that say both (see Permissions.editor_sees)
+        self._said_asking: set[str] = set()  # sessions whose open prompt was said and is held by no request: Claude Code's notice of it is not said
+        self._prompt_open: set[str] = set()  # sessions with a permission prompt open in their terminal that the hub holds no request for (see reconcile)
+        self._file_from: dict[str, float] = {}  # session id -> when its file's word on that is taken again (base.PROMPT_LAG)
         self._shown_by: dict[str, float] = {}  # terminal -> when a request of an editor that can show it last ended
         self._show_wanted: tuple[str, float] = ("", base.NEVER)  # a terminal asked to the front while its editor was between two requests
         self._shown_at: dict[str, float] = {}  # terminal -> when it was last asked to the front
@@ -334,6 +338,7 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "turn moved on")
             if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
                 s.asking = ""  # its dialog was answered, or the turn ended without it
+                self._said_asking.discard(sid)
             # An agent in the background reports its steps under the session's id, also after the
             # session's own turn has ended: its row shows them, and the session is at its prompt.
             resting = bool(ev.get("agent_id")) and (s.state not in BUSY or s.resting)
@@ -381,16 +386,14 @@ class Hub(Permissions, Talk):
                     waiting = [r for r in self.requests if r.session == sid and not r.confirmed]
                     if waiting:  # we know what it is asking for, so say that
                         waiting[0].confirmed = True
-                        if waiting[0].question:
-                            self._say(s, _read_out(waiting[0].question, waiting[0].place), "needs_you", "question")
-                        elif waiting[0].tool in OWN_DIALOG:
-                            self._say(s, _dialog_line(waiting[0].tool, waiting[0].tool_input), "needs_you", "question")
-                        else:
-                            self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
+                        self._say_asking(s, waiting[0])
                     else:
                         s.resting = s.resting or s.state not in BUSY  # outside a turn of its own it is an agent's prompt
                         s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
-                        self._say(s, s.asking or "I need your input", "needs_you", "notify")
+                        if sid in self._said_asking:
+                            self._said_asking.discard(sid)  # the notice of what was said as it asked
+                        else:
+                            self._say_asking(s)
                         s.asking = ""
             elif event == "Stop":
                 # Its reply waits on work left running: a command, an agent (`background_tasks`
@@ -427,6 +430,16 @@ class Hub(Permissions, Talk):
                 else:
                     line = f"I hit an error: {error}" if error != "unknown" else "My turn failed. The terminal says why."
                 self._say(s, line, "failed", "stop-failure", shown=known)
+            if sid in self._prompt_open:
+                self._prompt_stays(s)
+
+    def _prompt_stays(self, s) -> None:
+        """A permission prompt is open in the session's terminal (`_prompt_open`): it needs
+        you, whatever it has just reported. Outside a turn of its own the prompt is an
+        agent's. Call with the lock held."""
+        if s.state != "needs_you":
+            s.resting = s.resting or s.state not in BUSY
+            s.state, s.note = "needs_you", "needs your input"
 
     def _agent_event(self, s, ev: dict) -> None:
         """Which of a session's subagents run, for the small companions beside its character
@@ -506,6 +519,9 @@ class Hub(Permissions, Talk):
         self.followups.pop(sid, None)
         self._waiting.discard(sid)
         self._unstop(sid)
+        self._prompt_open.discard(sid)
+        self._file_from.pop(sid, None)
+        self._said_asking.discard(sid)
         self._clear_after.pop(sid, None)
         self._drop_aside(self._asides.get(sid))
         self._keep_followups()
@@ -606,6 +622,20 @@ class Hub(Permissions, Talk):
                         s.named = info["name"]
                         if not s.given:  # its own words for what it is doing say more than that name
                             s.title = short_title(info["name"])
+                    # A prompt the hub holds no request for: an agent's in the background, which
+                    # is on screen only once the hub has let go of it, and then for as long as
+                    # nobody answers. No hook says it is still open; the file does.
+                    if time.monotonic() >= self._file_from.get(s.id, base.NEVER):
+                        if claude_sessions.asks(info):
+                            self._prompt_open.add(s.id)
+                        elif s.id in self._prompt_open:
+                            self._prompt_open.discard(s.id)
+                            if s.state == "needs_you" and not any(r.session == s.id for r in self.requests):
+                                s.state, s.note = "working", ""
+                                changed = True
+                    if s.id in self._prompt_open and s.state != "needs_you":
+                        self._prompt_stays(s)
+                        changed = True
                     at_prompt = info["status"] in claude_sessions.AT_PROMPT and quiet > 3 and time.time() - info["status_at"] > 2
                     if (s.state in ("working", "needs_you") and (at_prompt or self._interrupted_beside_an_agent(s, info))
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks
@@ -1278,9 +1308,14 @@ class Hub(Permissions, Talk):
         else:
             self._flash(s, s.note)
 
-    def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False) -> None:
+    def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False,
+             label: str | None = None) -> None:
         """A line of a session: said in its voice, and kept in the history. `shown`: only
-        shown at its light, as with its voice off (you know it already)."""
+        shown at its light, as with its voice off (you know it already). `label`: what is
+        said before it; None leaves that to the settings: who it is before what it asks
+        (`ask_name`), else its name before every line or none (`label`)."""
+        if label is None and kind == "needs_you" and self.cfg.ask_name:
+            label = self._who(s)
         if s.id in self._stopping and kind in ("done", "progress"):
             log(self.cfg, "hub.log", f"stop [{s.id[:8]}] not spoken, its turn is being stopped: {text[:80]}")
             return
@@ -1295,7 +1330,13 @@ class Hub(Permissions, Talk):
             if entry:
                 entry["shown"] = True  # read, not heard: nothing was missed
         else:
-            self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry))
+            self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry, label=label))
+
+    def _who(self, s) -> str:
+        """Who asks, said before a line in English in the session's own voice: its title,
+        or its name when the title is in a script that voice does not read (Chinese)."""
+        who = base.name_to_say(s)
+        return _spoken_name(s.name) if language.guess(who) in ("zh", "ja", "hi") else who
 
     def _spoken_without_hub(self, sid: str, speech: str) -> bool:
         """True if display.sh spoke this line itself while the hub was down (it leaves a marker)."""

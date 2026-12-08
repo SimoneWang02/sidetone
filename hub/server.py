@@ -165,7 +165,14 @@ class Handler(BaseHTTPRequestHandler):
                     pid = int(body["front"])
                 except (TypeError, ValueError):
                     return self._reply({"error": "front is a process id"}, 400)
+                hub.at_terminal(pid, True)
                 return self._reply({"focus": hub.terminal_in_front(pid, body.get("why") != "window")})
+            if "away" in body:  # from the editor: its window lost the keyboard, with this terminal in front
+                try:
+                    hub.at_terminal(int(body["away"]), False)
+                except (TypeError, ValueError):
+                    return self._reply({"error": "away is a process id"}, 400)
+                return self._reply({})
             if "find" in body:  # light up one session's terminal, to see which it is
                 return self._reply({"found": hub.find_terminal(str(body["find"] or ""))})
             if "show" in body:  # have the editor bring one session's terminal to the front
@@ -199,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
             if self._client_gone():  # Claude Code killed the hook: you pressed Esc
                 hub.abandon(req, "hook ended", interrupted=True)
             elif not req.confirmed and time.monotonic() - req.created > hub.cfg.permission_grace:
-                hub.abandon(req, "answered in the terminal")
+                hub.let_go(req)
         if not req.decision:
             return self._reply(None)  # no output: Claude Code's own prompt stays in charge
         if req.decision == "answer":  # the chosen options go back as the tool's own answers field
@@ -240,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
         editor = hub.editor_waits(pids, shows="show" in can, clears="clear" in can, opens="open" in can,
                                   theme=str(body.get("theme") or ""), windows="window" in can,
                                   folder=str(body.get("folder") or ""), confirms="confirm" in can, modes="mode" in can)
+        if "front" in body:
+            hub.editor_sees(editor.ttys, body["front"])
         end = time.monotonic() + EDITOR_WAIT
         while not editor.wake.wait(0.5) and time.monotonic() < end and not self._client_gone():
             pass

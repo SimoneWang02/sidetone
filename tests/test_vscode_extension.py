@@ -19,6 +19,7 @@ exports.window = {
   onDidChangeActiveTerminal: on("active"), onDidChangeWindowState: on("state"), onDidOpenTerminal: on("open"),
   onDidCloseTerminal: on("close"), onDidChangeActiveColorTheme: on("theme"),
 };
+exports.fire = (name, arg) => handlers[name](arg);
 exports.opening = (pid, ms) => {
   exports.window.terminals.push({ processId: new Promise((done) => setTimeout(() => done(pid), ms)) });
   handlers.open();
@@ -50,6 +51,42 @@ class TheExtension(unittest.TestCase):
         done = subprocess.run(["node", "-e", go], cwd=self.tmp, capture_output=True, text=True, timeout=10,
                               env={**os.environ, "TMPRUN": self.tmp, "LINK": "1" if through_a_link else ""})
         return [json.loads(line) for line in done.stdout.splitlines()]
+
+    def told(self, script):
+        """Every request that reached the hub, in order: (its path, its body). Those about a
+        terminal are answered; the editor's own is held."""
+        go = """
+            const http = require('http'), path = require('path'), fs = require('fs'), vscode = require('vscode');
+            const run = fs.mkdtempSync(path.join(process.env.TMPRUN, 'run-'));
+            process.env.CS_RUN = run;
+            http.createServer((q, r) => { let b = ''; q.on('data', (c) => { b += c; });
+              q.on('end', () => { console.log(JSON.stringify([q.url, JSON.parse(b)])); if (q.url !== '/editor') r.end('{}'); }); })
+              .listen(path.join(run, 'hub.sock'), () => { %s; require('./extension.js').activate({ subscriptions: [] }); });
+            setTimeout(() => process.exit(0), 1500);""" % script
+        done = subprocess.run(["node", "-e", go], cwd=self.tmp, capture_output=True, text=True, timeout=10,
+                              env={**os.environ, "TMPRUN": self.tmp})
+        return [tuple(json.loads(line)) for line in done.stdout.splitlines()]
+
+    # A window with one terminal, which is the one in front; `keyboard(false)` takes the keyboard from the window.
+    ONE_TERMINAL = """
+        const one = { processId: Promise.resolve(101) };
+        vscode.window.terminals.push(one); vscode.window.activeTerminal = one;
+        const keyboard = (has) => { vscode.window.state.focused = has; vscode.fire('state', { focused: has }); };"""
+
+    def test_it_says_when_its_window_loses_the_keyboard_and_gets_it_back(self):
+        # The hub says a prompt at once unless you are at its terminal: for that it has to
+        # know when you went to another program, which before 0.10.0 nothing told it.
+        told = self.told(self.ONE_TERMINAL + "setTimeout(() => keyboard(false), 200); setTimeout(() => keyboard(true), 400);")
+        self.assertEqual([body for path, body in told if path == "/terminal"],
+                         [{"away": 101}, {"front": 101, "why": "window"}], told)
+
+    def test_each_request_says_which_terminal_you_are_at(self):
+        # So a hub that has just started knows without waiting for you to move, and a report
+        # that went missing is put right within half a minute.
+        editor = [body for path, body in self.told(self.ONE_TERMINAL) if path == "/editor"]
+        self.assertEqual([body.get("front") for body in editor], [101], editor)
+        away = [body for path, body in self.told(self.ONE_TERMINAL + "vscode.window.state.focused = false;") if path == "/editor"]
+        self.assertEqual([body.get("front") for body in away], [0], away)
 
     def test_the_hub_holds_every_terminal_when_two_open_close_together(self):
         # A window reloaded with several terminals opens them one after the other, and each

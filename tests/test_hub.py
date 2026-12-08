@@ -40,6 +40,7 @@ class HubCase(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="cs-test-")
         self.engine = NullEngine(duration)
         cfg.setdefault("usage_shown", False)  # or a hub with an overlay would ask the real Claude Code for the plan's usage
+        cfg.setdefault("ask_name", False)  # what a session asks is tested without its name before it, except in test_prompts_at_once.py
         self.cfg = Config(run=self.tmp, state=self.tmp, engine="null",
                           mute_file=os.path.join(self.tmp, "voice-off"),
                           sessions_dir=os.path.join(self.tmp, "claude-sessions"), **cfg)
