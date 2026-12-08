@@ -213,7 +213,7 @@ moves the hooks out of the checkout.
       loses its sharp edges, halo or not.
       **Decided by the author, 2026-12-07, by voice:** take it out ("I actually will remove
       it ... the blur effect is pretty annoying"). Words over a white window stay a problem
-      without a fix for now.
+      without a fix for now. **Taken out 2026-12-07** (setting, code and test).
       **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
 - [x] The cancel key and agents: since the night it stops the agent and the session. Open:
       should it stop the agents at all; "Stopped" comes late when the session's own step is
@@ -353,6 +353,11 @@ moves the hooks out of the checkout.
       yellow), which people already know; Auto in grey "doesn't do much", and a tag hidden
       for one's usual mode would make Auto and the default look alike.
 - [ ] Keys drawn three ways. — One way to draw a key.
+      **Agreed by the author, 2026-12-07, by voice,** as in the design's picture
+      (https://claude.ai/artifact/7Qe1KbokEpuQMTMD6GgYJ1): caps everywhere, the end and clear
+      lines too; `Ctrl Alt +` drawn once with a thin bracket round "Y allow  N deny" ("you're
+      grouping the options ... they look good"). Writing Ctrl Alt out twice was offered and
+      not taken.
 - [ ] The listening light looks like the speaking one. — "Listening Light", Bars or Meter.
 - [ ] The mixed-language check is slow on the processor for long takes. — Skip it on the
       processor for takes over a minute, as a setting's default.
