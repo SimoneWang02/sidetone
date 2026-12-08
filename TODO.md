@@ -276,6 +276,11 @@ moves the hooks out of the checkout.
       word must still come back).
 - [ ] What a session shows while only its background agent works. — Keep "working" for now;
       later a look of its own, and the clear key following the same rule as the words.
+      **Decided by the author, 2026-12-07, by voice:** it stays "working", for good, not as a
+      stopgap ("if this session is done and has an agent that's working, I think it should
+      be still labeled as working"); no look of its own. Unlike a command left running, which
+      gets "waiting on background work" (first item): an agent is doing work. The clear key
+      keeps waiting until the agent ends (clearing could throw away the agent's result).
 - [ ] The 100 ms of silence before each line. — Try 50 ms by ear first.
 - [ ] The next line is made only after this one ends. — Make it meanwhile: closes a gap of
       up to 640 ms on the processor.
