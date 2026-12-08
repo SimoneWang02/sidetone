@@ -339,6 +339,14 @@ class SaidAtOnce(PromptCase):
         hub.on_event(NOTICE)
         self.assertEqual(self.spoken(), [PERMISSION, "I need your input"])
 
+    def test_a_notice_that_follows_another_is_said_as_before(self):
+        """Only the notice of what was said as it asked is kept quiet, not the next dialog's."""
+        hub = self.make()
+        self.editor(front=0)
+        self.asked(ask_question(question("Which color?", "Red")))  # said at once; its notice is in `asked`
+        hub.on_event(ev("Notification", notification_type="elicitation_dialog"))
+        self.assertEqual(self.spoken(), ["Question: Which color?", "I need your input"])
+
     def test_with_the_voice_off_it_is_shown_at_once(self):
         hub = self.make()
         self.editor(front=0)
@@ -378,6 +386,15 @@ class TheNameWhenAsking(PromptCase):
         hub = super().make(ask_name=True, label="never")
         hub.on_event(ev("Notification", sid="b", cwd="/work/api-server", notification_type="permission_prompt"))
         self.assertEqual(self.spoken(), ["api server needs you"])
+
+    def test_a_title_its_english_voice_cannot_read_gives_way_to_the_name(self):
+        hub = self.make()
+        hub.on_event(ev("Stop", last_assistant_message='<speak title="\u767b\u5f55\u9875\u9762\u91cd\u8bbe\u8ba1" lang="zh">\u597d\u4e86\u3002</speak>'))
+        self.spoken()
+        self.engine.spoken.clear()
+        hub.request_permission(ask())
+        hub.on_event(NOTICE)
+        self.assertEqual(self.spoken(), [f"alpha. {PERMISSION}"])
 
     def test_the_folders_name_is_not_said_as_well(self):
         hub = self.make()

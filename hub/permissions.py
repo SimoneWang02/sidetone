@@ -60,12 +60,14 @@ class Permissions:
                 self._show_request()
             if self._said_at_once(s):
                 self._say_asking(s, req)
+                if not req:
+                    self._said_asking.add(sid)
         self.publish()
         return req
 
     def _say_asking(self, s, req: Request | None = None) -> None:
-        """Say what a session asks, once: the request the keys answer, else what its own
-        dialog is said as (`Session.asking`), else that it needs you. Call with the lock held."""
+        """Say what a session asks: the request the keys answer, once; with none, what its
+        own dialog is said as (`Session.asking`), else that it needs you. Call with the lock held."""
         if req and not req.said:
             req.said = True
             if req.question:
@@ -74,12 +76,10 @@ class Permissions:
                 self._say(s, _dialog_line(req.tool, req.tool_input), "needs_you", "question")
             else:
                 self._say(s, f"Permission needed: {req.summary}", "needs_you", "permission")
-        elif not req and s.id not in self._said_asking:
-            self._said_asking.add(s.id)
-            if s.asking or not self.cfg.ask_name:
-                self._say(s, s.asking or "I need your input", "needs_you", "notify")
-            else:  # who it is, is the line
-                self._say(s, f"{base.name_to_say(s)} needs you", "needs_you", "notify", label="")
+        elif not req and (s.asking or not self.cfg.ask_name):
+            self._say(s, s.asking or "I need your input", "needs_you", "notify")
+        elif not req:  # who it is, is the line
+            self._say(s, f"{self._who(s)} needs you", "needs_you", "notify", label="")
 
     def _said_at_once(self, s) -> bool:
         """Whether what this session asks is said the moment it asks (`Config.ask_at_once`):
