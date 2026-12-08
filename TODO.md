@@ -211,6 +211,9 @@ moves the hooks out of the checkout.
       honest, really weird. They seem blurred." A likely cause besides the halo itself: a WPF
       effect on a text element draws it through a bitmap without ClearType, so every word
       loses its sharp edges, halo or not.
+      **Decided by the author, 2026-12-07, by voice:** take it out ("I actually will remove
+      it ... the blur effect is pretty annoying"). Words over a white window stay a problem
+      without a fix for now.
       **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
 - [x] The cancel key and agents: since the night it stops the agent and the session. Open:
       should it stop the agents at all; "Stopped" comes late when the session's own step is
