@@ -301,8 +301,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python) ──stdin─�
   stdin and stdout. Windows itself blurs what is behind the glass. While a line plays, the hub
   listens to the speakers' own output and sends its loudness, which is what the wave draws.
 - A `PermissionRequest` hook holds each permission prompt open on the hub until you answer it
-  in either place. The voice only announces a prompt that has waited about six seconds, so it
-  stays quiet when you are answering in the terminal anyway.
+  in either place. The voice says a prompt the moment it comes up when you are somewhere else,
+  and at its terminal only once it has waited about six seconds, so it stays quiet when you are
+  answering there anyway (Say a Request at Once; it knows where you are from the VS Code
+  extension).
 - A background `asyncRewake` hook per session waits on the hub. When you send a follow-up it
   hands the text to Claude, which wakes the session.
 - If the hub is not running, every hook falls back to speaking directly, so the voice never

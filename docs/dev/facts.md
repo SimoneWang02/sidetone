@@ -898,6 +898,10 @@ Measured again on 2026-12-07 (Claude Code 2.1.337, a lab of haiku sessions, the 
 
 ## Subagents' permission prompts (measured 2026-11-22, Claude Code 2.1.330, a lab of haiku sessions)
 
+- Measured again 2026-12-07 on Claude Code 2.1.339: request at 0 s with the file `busy`; let
+  go at 9 s and `waiting`, `permission prompt` within half a second; the notice at 15 s; "Yes"
+  in the terminal and `busy` within 0.4 s. A session's own prompt reads `waiting`, `permission
+  prompt` in the same half second as its request, and its notice comes 5 to 6 s after.
 - A subagent's PermissionRequest carries `agent_id` and `agent_type` (the session's own has
   neither); its Notification (`permission_prompt`) does not say which agent.
 - For a subagent sent to the background, Claude Code shows its own dialog only once the

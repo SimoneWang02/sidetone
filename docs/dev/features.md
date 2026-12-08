@@ -2549,6 +2549,148 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   (`stop_preview`; `Hub._previewing` sends the window again when a preview starts or ends).
   The author asked for it ("then there's the square to stop it"), and said "yeah" to it.
 
+- The night review's decisions 1 to 9, built the evening of 2026-12-07 by five sessions in
+  parallel (branches `work/silent-end`, `work/prompts-at-once`, `work/cancel-key`,
+  `work/overlay-drawing`, `work/done-seen`; each branch's `REPORT.md` has its tests, pictures and
+  measurements) and merged together (739 tests). The entries below are theirs.
+- **A turn with no line** (2026-12-07). 99.2% of turns after a reminded prompt end with their
+  line; the rest are mostly replies that wait on background work ("I'll wait for it to
+  finish"), and every turn of a session that never had a typed prompt. Such a turn used to only
+  flash "done". Now `Hub._end_unspoken` plays the "done" sound (`sounds.TONES["done"]`, one
+  high note left to ring; "stopped" is one low note) and says "<title> is done" in the session's
+  voice, or "<title> is waiting on background work" when `Stop`'s `background_tasks` lists one
+  running, or Claude Code's session file says `shell`. Setting `unspoken_end`, "Turn Ends
+  Without a Line": `title` (Sound and Title, default), `sound` (Sound Only, shown at its light),
+  `off` (only shown, as before). No sound with the voice off or the session muted (the line is
+  shown), nothing while its turn is being stopped ("Stopped" says it). The author, deciding it:
+  "sidetone 6" is not recognizable by ear, so the name said is the title: `base.name_to_say`,
+  the session's title without its end punctuation, else its folder name as said.
+
+  **Waiting on background work** is a state, `background`, set by any `Stop` with work running,
+  spoken line or not: the turn is over and the session is at its prompt (words for it go at
+  once; the cancel key leaves it, as it left "done"). The overlay draws it in the blue of work,
+  still, filled as "done" is, with three white dots where "done" has its check. An agent's own
+  steps make the row "working" again within a second (as before); a command left running keeps
+  `background` until its end wakes the session, or until `reconcile` reads `idle` in its file
+  (the work ended without waking it), which makes it `done`, silently. Kept across a hub restart.
+
+  **Questions are said, not signalled** (2026-12-07, design's F13). The end key's question when
+  Claude Code asks before exiting a session with background work was the "queued" sound, which
+  elsewhere means your words wait. Now said in the session's voice whatever `talk_feedback` is:
+  "<title> is still running something. Press again to end it." (`end_background: ask`) and
+  "<title> asks in its terminal before it ends." (left in the terminal).
+
+  **The usage limit says when** (2026-12-07, design's F12): "Usage limit reached. Back at 4:20
+  AM.", the time read with `usage.clock` from the `StopFailure` event's
+  `last_assistant_message` ("... your 5-hour limit resets 4:20am (America/New_York)"); without
+  a time, "Usage limit reached." A `StopFailure` with no reason: "My turn failed. The terminal
+  says why." Other errors still "I hit an error: server error".
+- Done you have not seen (2026-12-07, `overlay.settle_seen`, "Settle Done Once Seen", on;
+  the night review's design proposal 2, agreed by the author by voice that evening: with five
+  sessions the bar showed a row of identical checks and could not say whose result was new).
+  A session that finished while you were elsewhere keeps the full check; once you have seen
+  it, its check settles to a thin outline: no fill, the ring at half strength, the check in
+  the done green, thinner and a little smaller (`Orb.Seen`). No new color and no new mark (a
+  white dot was refused on 2026-11-22). The hub keeps `Session.done_seen` and `Hub._chosen`,
+  the session you are at: set by `Talk._at` when you move the focus by hand (wheel, keys,
+  tap), when its terminal comes to the front (also when the focus was already there, from
+  its speaking, or the editor's window came back with the same terminal), when you type to
+  it or hold the talk key for it. A session that speaks takes `talk_target` (the frame in
+  the bar) but not `_chosen`: its line starts before `Stop`, so counting it would settle
+  every check as it is drawn. At `Stop`, `done_seen` is whether it is the session you are
+  at; choosing it later settles it; a new turn decides again at its end. Both are kept in
+  `sessions.json` over a hub restart. Rows send `seen`; only `done` settles (failed keeps
+  its look). The lights are the only place a session's done shows (bar, island, Selected
+  Session, All Sessions: the same `Orb`); the history's per-line checks are about lines, not
+  sessions, and are left as they were. Pictures: `done-seen.png`, `done-seen-open.png`,
+  `done-seen-off.png`, `glass-blur-done-seen.png`.
+- **Stopping everything (2026-12-07).** The author: the cancel key means stop everything in
+  that session. `Talk._stop_turn` leaves two files in `$CS_RUN/stop`: `<session>` and
+  `<session>+all`. While `+all` is there `hooks/stop.sh` refuses every step under the
+  session's id, its agents' too. A refused step of the session's own takes `<session>` away
+  (`Talk._own_step_refused` puts it back, to see the next turn end); a refused agent leaves
+  `<session>+<agent>.ended`, because Claude Code sends no SubagentStop for it. `Hub.reconcile`
+  ends the stop (`_unstop`) when the turn and every agent have ended, and has said "Stopped"
+  (`Talk._stopped`: the notice 2.5 s, and the "stopped" sound or the word, by `talk_feedback`).
+  Until then "Stopping" stays on the overlay and in the row (`_stop_words`), and nothing the
+  session says is spoken. The notice of a stopped agent's end starts a turn of its own: the stop
+  covers that turn (`Stopping.noticed`, compared with each agent's time), and is let go 20 s
+  after "Stopped" if none comes. A typed prompt or new words call the stop off.
+
+  **While a session asks.** `Permissions._refuse_all` answers every open request of the session
+  "deny" with `interrupt` (`Request.interrupt`, `server.py`), which ends the turn as Esc does;
+  the stop is set too, for its agents. `cancel_at_prompt` ("Cancel Key Refuses Requests", on):
+  off, the key leaves a session that asks alone. The deny key refuses without `interrupt`.
+- A prompt that stays open (2026-12-07, `claude_sessions.asks`, `Hub._prompt_open`,
+  `Hub._prompt_stays`, `Permissions.let_go`): for an agent in the background Claude Code shows
+  its prompt only once the hub's hook has returned, so the hub lets go at `permission_grace`
+  and from then on held nothing that said a prompt was open. Each later event of the session
+  wiped "needs you": the night review's lab had one open for almost five minutes under "done".
+  Claude Code's session file says `waiting`, `permission prompt` all that time. `reconcile`
+  reads it once a second and notes the session in `_prompt_open`; `_apply` ends by putting
+  "needs you" back for a noted session (`resting` when the session was not in a turn of its
+  own, so words for it still go at once); when the file no longer says so the session is
+  "working" and the events take over. The hub's own knowledge comes first for
+  `base.PROMPT_LAG` (2 s): after it answered a prompt the file may still read `waiting`, and
+  after it let an agent's request go the file reads `busy` until the prompt is on screen, so
+  for those two seconds the file is not asked (no moment of "working" at the release, no
+  "needs you" coming back after the allow key). Only `permission prompt` counts: `dialog open`
+  is a picker or the question before exiting. The light follows an answer in the terminal by up
+  to a second (measured 1.4 s in the lab). The author agreed it by voice on 2026-12-07.
+- Said at once (2026-12-07, `ask_at_once`, `Permissions._said_at_once`, `Hub._at_terminal`,
+  `editor_sees`, `at_terminal`): what a session asks waited for Claude Code's notice, about
+  6 s, so as not to nag someone answering in the terminal; of the 87 prompts and questions in
+  the author's `hub.log` 47 were answered by key, 20 by voice and 17 in the terminal (research,
+  the night review). Now the hub says it the moment it asks when it knows you are not at that
+  terminal. It knows from the VS Code extension (0.10.0): `{"away": pid}` to `/terminal` when
+  its window loses the keyboard, the old `{"front": pid}` when it gets it or you change
+  terminal, and `"front"` in every `/editor` request (0: not here), so a hub that has just
+  started knows within seconds and a lost report is put right within 25 s. A terminal counts
+  as known for `base.EDITOR_SEEN` (31 s) after its editor last named it: a terminal's number is
+  handed out again, and one no editor names is not judged. Not known means it waits as before:
+  an older extension (it never says it lost the keyboard), a terminal program of its own, tmux.
+  "Say a Request at Once" (`ask_at_once`): "When I Am Elsewhere" (`away`), "Always", "Never"
+  (the old way). The six seconds are Claude Code's own; the hub has no number for them. What
+  was said is not said again at the notice (`Request.said`; `Hub._said_asking` for a prompt the
+  hub holds no request for: a question the keys cannot answer, an agent's request it let go).
+  Limit: VS Code tells an extension which window has the keyboard and which terminal is active
+  there, not whether the keyboard is in that terminal or in a file beside it. Measured in the
+  lab (2.1.339): a session's own prompt said 5 to 6 s sooner, a background agent's 15 s sooner.
+- Say the Name When Asking (2026-12-07, `ask_name`, on; `Hub._say`, `Hub._who`,
+  `base.name_to_say`): with `label` at "never" nothing said which session asks, and "sidetone
+  6" is not recognizable by ear (the author). A line of the kind "needs you" starts with the
+  session's title, its name while it has none: "Night review decisions. Permission needed: Run
+  tests"; with nothing more to say it is "Night review decisions needs you" in place of "I need
+  your input". The folder's name is then not said as well (`label: always`), the question after
+  one you answered has no name, and a title in Chinese gives way to the name (the English
+  voice cannot read it). Design proposed a sentence ("api server asks to run the tests"); not
+  taken, as the summaries are not all verbs.
+- The steady motion at 32 a second. Since 2026-12-07 (evening; the author chose 32 after a preview of arc and glow at each rate):
+  while the only things moving are the steady motions of a light (the calm working arc, the
+  needs-you pulse, the waiting clock and dot, the clock sign and badge), `Pace` leaves
+  `CompositionTarget.Rendering` and steps from `steadyTimer`, a `DispatcherTimer` asking 25 ms,
+  which Windows' 15.6 ms timer gives every second tick: 32 a second. `Orb.Quick` and
+  `Orb.Steady` say which a light needs; anything quick (an entrance, a sign, the voice, the
+  context gauge, Lively's arc, the mouse, a drag, the panel) goes back to every frame through
+  `Run(true)`. Measured on the author's 200 Hz screen: one working session 13.0% of a core to
+  0.13% (60 s), needs you 14.5% to 0.10%, the waiting clock 13.6% to 0.44%; the bar's picture
+  changed about 100 times a second before (the most the way of looking sees) and 32.0 after.
+  What looks smooth is how far a thing moves in a frame: the calm arc 0.7 px at 32, Lively's
+  2.4, which keeps every frame. The night's 5.76% for a timer at 32 did not come back: its
+  program measured 0.47% the next evening.
+- Shadow Under Words (2026-12-07, `overlay.shadow_words`, on; `Ui.WordShadow`): a soft dark
+  halo behind every word on the glass, the decision on design's F1 (the author: "don't make it
+  too harsh"). An implicit `TextBlock` style with a `DropShadowEffect` (no offset, blur 6,
+  black), in the `Resources` of each glass window but the settings window, so new words get it
+  too. Over a white page with text, the open panel's words against the ring 1 to 3 px around
+  their letters: web-app's violet 1.70 to 1.96, white titles 4.19 to 4.73, the second lines
+  3.32 to 3.70; over a dark page the same small rise, unseen. A plain white page with no text
+  is the worst case (#93979F under the glass): the violet 1.00 to 1.16; no single soft halo
+  does more (blur 8 at full black 1.22, a glow). Costs nothing measurable except while the
+  voice speaks, when the strip behind the words redraws them at every frame: 24% to 28% of a
+  core, 30% with the panel open. A cached picture of the words (`BitmapCache`) took that cost
+  away but drew them soft, with and without pixel snapping: left out.
+
 ## What the author said, taken out of the code's comments
 
 On 2026-11-26 the comments were cut back to what the code cannot show (a constraint, a measured fact, a platform quirk); what the author said, when, and how a thing was before went out of them. Most of it was already in this file. These are the words that were in no document yet, each with the file and the setting or the comment it stood at. The whole comment as it was is in that file's history (`git log -S "a few of its words" -- FILE`).

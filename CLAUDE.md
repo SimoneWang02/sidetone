@@ -133,7 +133,10 @@ Where the code is:
   With the hooks in that project's `.claude/settings.json` (`hooks/settings-snippet.json`) it
   gets a silent hub of its own, away from the author's, from `CS_RUN`, `CS_STATE`,
   `XDG_CONFIG_HOME` (its `sidetone/config.json`), `SIDETONE_OVERLAY=off`, `SIDETONE_TTS=null`
-  and `SIDETONE_TERMINAL=off`; `sidetone follow-up -s NAME TEXT` under the same variables
+  and `SIDETONE_TERMINAL=off`, given inside the tmux command (`tmux new-session -d ... "env
+  CS_RUN=... claude ..."`): a tmux server already running does not pass on what the calling
+  shell exports, and the hooks then reach the real hub; check the hub's socket is in your
+  `CS_RUN` before the first prompt. `sidetone follow-up -s NAME TEXT` under the same variables
   speaks to it. `CS_RUN` must be short: a socket's path ends at 108 characters.
   The scratch project's `settings.json` needs `"theme": "dark"` (else the theme picker comes
   up), and while `~/.claude/voice-off` exists its hooks need a stand-in home (`HOME=...` before

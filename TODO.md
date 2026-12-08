@@ -18,6 +18,18 @@ Built, and working in the automated tests or in pictures taken from WSL, but not
 by the author with the real keys, voice or eyes. Every untried feature may hide a bug, so
 these come before anything new.
 
+- [ ] The night review's decisions 1 to 9, built 2026-12-07 evening by five sessions and merged
+      (457a342; `docs/dev/features.md`, the entry "The night review's decisions 1 to 9").
+      **Not yet tried by the author.** Needs `sidetone vscode install` (extension 0.10.0) and a
+      reload of each VS Code window. To try: a turn that ends without its line (the bell, then
+      "<title> is done"; a reply that waits on a command: "waiting on background work" and the
+      three-dot light); the end key on a session with work running (said, with the title); a
+      prompt with another program in front (said at once, the title first) and with its
+      terminal in front (after about six seconds); a background agent's prompt (the light stays
+      on "needs you"); the cancel key with agents and a long command ("Stopping", then
+      "Stopped" and its low note), and at a prompt (refused, the turn ends); the working arc and
+      the needs-you pulse (smooth at 32 a second?); the halo over a white web page (strong
+      enough, too harsh?); five sessions done, then choosing them (the checks thin out).
 - [ ] The end key on a session with work in the background (2026-11-26, the author by voice,
       after Ctrl+Alt+Minus on "sidetone 6": "non l'ha cancellato, mi chiedeva di confermare
       sul terminale"). Claude Code asks in the terminal before it exits such a session; now
@@ -169,49 +181,57 @@ check before any new hook event such as `Interrupt`; "never end in silence" and 
 background work" are one change; a prompt spoken at once needs a new extension; the plugin
 moves the hooks out of the checkout.
 
-- [ ] A turn that ends without its spoken line is silent: one in 130 turns, mostly replies
+- [x] A turn that ends without its spoken line is silent: one in 130 turns, mostly replies
       that wait on background work. **Decided by the author, 2026-12-07, by voice:** a new
       short "done" sound, then "<title> is done", or "<title> is waiting on background work"
       when the session file says `shell`; the session's title, not its folder name and
       number ("sidetone 6" is not recognizable by ear, the author). A setting: Sound and
       Title (default), Sound Only, Off. Goes with "waiting on background work" as a state of
       its own (research's report, section 9, item 3): one change.
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
 - [ ] Open, raised with the item above: every spoken name ("sidetone 6 needs you") says the
       folder and a number, which the author cannot tell apart by ear. Say the title there
       too?
-- [ ] A background agent's permission prompt can sit open for minutes while the light says
+- [x] A background agent's permission prompt can sit open for minutes while the light says
       "done" (a proven bug, left as a decision). — Read Claude Code's session file, which
       says `waiting`, and show "needs you". **Agreed by the author, 2026-12-07, by voice.**
-- [ ] Permission prompts wait 6 seconds before they are spoken. — Speak one at once when
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] Permission prompts wait 6 seconds before they are spoken. — Speak one at once when
       its terminal is not in front (needs a new extension). With it, from design: start
       only the lines that need an answer with the session's name ("api server needs
       you"), "Say the Name When Asking", on. **Agreed by the author, 2026-12-07, by voice,**
       with the session's title as the name, as in the first item.
-- [ ] Words on the glass over a white window: a violet name is invisible on a white page. —
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] Words on the glass over a white window: a violet name is invisible on a white page. —
       A soft dark halo behind every word, "Shadow Under Words", on. **Agreed by the author,
       2026-12-07, by voice, to try:** "don't make it too harsh"; measure its cost in frames
       first (WPF text effects), and show it before and after over a white and a dark window.
-- [ ] The cancel key and agents: since the night it stops the agent and the session. Open:
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] The cancel key and agents: since the night it stops the agent and the session. Open:
       should it stop the agents at all; "Stopped" comes late when the session's own step is
       long (17.6 s in the lab), so say "Stopping" meanwhile; when the woken session only
       answers, nothing says "Stopped"; with several agents one may run on. **Decided by the
       author, 2026-12-07, by voice:** the cancel key stops the agents too. The other three
       as bugs: "Stopping" until the session's own step is refused, "Stopped" when only an
       agent was at work and it ends, the stop kept until every agent of the session ended.
-- [ ] The cancel key while a session asks: it does not stop the turn. — Leave it so; the
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] The cancel key while a session asks: it does not stop the turn. — Leave it so; the
       deny key is there. **Decided otherwise by the author, 2026-12-07, by voice:** the
       cancel key refuses the request and ends the turn, as Esc does in the terminal (one
       condition in `Talk._stoppable`, the request denied with `interrupt`), so it means
       "stop everything" here too, as in the item above.
-- [ ] The end key's question is only a sound ("queued", which elsewhere means your words
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] The end key's question is only a sound ("queued", which elsewhere means your words
       wait). — Say it, short, with the session's name. The same for the usage limit: say
       when work can go on ("Back at 4:20 AM"). **Agreed by the author, 2026-12-07, by
       voice, both:** the end key's question said always, with the title: "<title> is still
       running something. Press again to end it."; the limit: "Usage limit reached. Back at
       4:20 AM.", from the reset time in the event's last message (`usage.clock`).
-- [ ] Done you have not seen: a finished session keeps its full check until selected, then a
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] Done you have not seen: a finished session keeps its full check until selected, then a
       thin outline. — "Settle Done Once Seen", on. **Agreed by the author, 2026-12-07.**
-- [ ] The overlay costs 14.5% of a core while a session works. — Draw the steady motion at
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
+- [x] The overlay costs 14.5% of a core while a session works. — Draw the steady motion at
       about 30 frames a second, the rest at full rate; look at it side by side first.
       **Chosen by the author, 2026-12-07:** the arc stays, drawn from a timer at 32 a second
       (Windows' timer gives 64, 32, 21, 16), after a preview of arc and glow at each rate
@@ -221,6 +241,7 @@ moves the hooks out of the checkout.
       looks smooth is how far it moves in a frame (the author: slower feels like more
       frames): Calm moves 0.7 px a frame at 32, Lively (`working_motion`, config only) 2.4,
       so Lively keeps the full rate.
+      **Built 2026-12-07 evening (merged 457a342), not yet tried by the author** (step 1).
 - [x] The context arc counts against 1M tokens; sessions compact near 400K. — 400K as the
       default, so "full" means "about to compact". **Agreed by the author, 2026-12-07, by
       voice ("count as 400,000"); built the same evening (`context_window`).**
@@ -333,6 +354,19 @@ moves the hooks out of the checkout.
 - [ ] Count a turn's tokens from the running tally. — When the hub is next worked on.
 - [ ] A hotkey another Sidetone key already has. — Refuse it in the settings window.
 - [ ] The screen's usable area changes (a taskbar moved or shown). — Place the bar again.
+
+- [ ] Found while building (prompts-at-once): a session's newer line replaces its line still
+      waiting in the queue whatever the kind (`SpeechQueue.put`, `hub/tts.py`): a "needs you"
+      line waiting behind another session's speech is dropped by that session's next reply and
+      never said. One condition would keep it: never drop a waiting `needs_you` for a line of
+      another kind.
+- [ ] Open (prompts-at-once): could Claude Code send `PermissionRequest` for a prompt that auto
+      mode's own judge answers a moment later? Such a request is now said at once. Not seen.
+- [ ] Possible (prompts-at-once): Claude Code's session file could also end "needs you" for a
+      session's own prompt the moment it is answered in the terminal (today: when its tool runs).
+- [ ] The violet session name over a white page stays faint with the halo (1.70 to 1.96 to 1;
+      overlay-drawing's pictures): lighten a session's name color when the page behind is
+      bright, or leave dark violet out of the palette.
 
 Left as they are, by their owners' advice: `display.sh` speaking with the system voice when
 the hub is slow but not dead; `uninstall.sh` rewriting the file's spacing; words for an agent
@@ -715,6 +749,10 @@ them: "before releasing, I'll try them"; whether any is called a preview is open
 Changed 2026-12-07, by voice: the first version is Windows with WSL only; Mac and Linux come
 after it (step 2, "The Mac and Linux branch").
 
+- [ ] Windows Defender quarantined one private build of the overlay on 2026-12-07 as a
+      machine-learning guess (Trojan:Win32/Bearfoos.A!ml); the overlay is compiled on the
+      user's own machine by `csc.exe`, so a user could meet it after any update and have no
+      overlay. Signing, a prebuilt signed overlay, or a clear fallback and message.
 - [ ] Packaging as a Claude Code plugin, so it installs in one step.
 - [ ] `install.sh` checks Claude Code's version and says what is needed (the night review of
       2026-12-07). Nothing checks it today, and Claude Code shipped ten versions in 17 days;
