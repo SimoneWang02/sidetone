@@ -1129,14 +1129,34 @@ class Talk:
         no session id): "+all" refuses every step under its id for as long as it is there."""
         return os.path.join(self.cfg.run, "stop", sid + mark)
 
-    def _stopped_agents(self, sid: str) -> set:
-        """The agents of a session that hooks/stop.sh has refused a step, which ends them. It
-        leaves a file for each: no event reports that end (measured, Claude Code 2.1.339)."""
+    def _own_step_refused(self, sid: str, stopping: Stopping) -> bool:
+        """Whether hooks/stop.sh has refused a step of the session's own since the last look,
+        which ended the turn it was in: the hook took the session's file. The file is put
+        back, for the end of a later turn to be seen too while the stop is on. Call with the
+        lock held."""
+        if os.path.exists(self._stop_file(sid)):
+            return False
+        if not stopping.told:
+            stopping.told = True
+            log(self.cfg, "hub.log", f"stop [{sid[:8]}] its turn was ended {time.monotonic() - stopping.at:.1f} s after the key")
         try:
-            names = os.listdir(os.path.join(self.cfg.run, "stop"))
+            os.close(os.open(self._stop_file(sid), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
         except OSError:
-            return set()
-        return {name[len(sid) + 1:-len(".ended")] for name in names if name.startswith(sid + "+") and name.endswith(".ended")}
+            pass
+        return True
+
+    def _stopped_agents(self, sid: str) -> dict:
+        """The agents of a session that hooks/stop.sh has refused a step, which ends them, and
+        when (time.time). It leaves a file for each: no event reports that end (measured,
+        Claude Code 2.1.339)."""
+        ended = {}
+        try:
+            for name in os.listdir(os.path.join(self.cfg.run, "stop")):
+                if name.startswith(sid + "+") and name.endswith(".ended"):
+                    ended[name[len(sid) + 1:-len(".ended")]] = os.stat(self._stop_file(sid, name[len(sid):])).st_mtime
+        except OSError:
+            pass
+        return ended
 
     def _stop_turn(self, s) -> bool:
         """Ask a session to end the turn it is in, and its agents to end. Nothing outside a
@@ -1144,9 +1164,9 @@ class Talk:
         after the session are left for hooks/stop.sh, which then refuses every step under
         the session's id, at its next tool call or as the one that is running finishes: its
         own, which ends the turn, and its agents', which ends them. The hook takes the
-        session's own file as it refuses a step of its own; "+all" stays until `reconcile`
-        has seen the turn and every agent end. Until then the session is not spoken for: what
-        it says about that turn is not wanted. Call with the lock held."""
+        session's own file as it refuses a step of its own (`_own_step_refused`); "+all" stays
+        until `reconcile` has seen the turn and every agent end. Until then the session is not
+        spoken for: what it says about that turn is not wanted. Call with the lock held."""
         if not SAFE_ID.match(s.id):
             return False
         try:

@@ -2422,7 +2422,9 @@ class PushToTalk(HubCase):
         hub.reconcile()
         self.assertTrue(os.path.exists(on))
         hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Both agents finished their eight runs.")))
+        hub.reconcile()
         self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
         self.assertNotIn("Both agents finished their eight runs.", " ".join(self.spoken()))
         self.assertEqual([t for t in self.talks() if t[2] == "Stopped"], [("stopped", "a", "Stopped")], "said once")
 
@@ -2480,9 +2482,62 @@ class PushToTalk(HubCase):
         self.assertEqual(self.notice(), ("Stopped", 2.5))
         self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
 
-    def only_an_agent_at_work(self):
+    NOTICE = "<task-notification>\n<task-id>a1</task-id>\n</task-notification>"
+
+    def test_stopped_waits_for_a_turn_the_agents_notice_has_already_started(self):
+        """As it went in the lab: the session's own step is refused, and 35 ms later the
+        notices of its stopped agents start a turn, before the hub has looked. That turn said
+        "both agents finished their eight runs" after "Stopped"."""
+        hub, own, on = self.stopped_beside_agents("a1")
+        self.refused("a1")
+        os.unlink(own)  # hooks/stop.sh: its own step is refused
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt=self.NOTICE))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        self.assertTrue(os.path.exists(own) and os.path.exists(on), "a step of that turn would run, and its end not be seen")
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("The agent finished its eight runs.")))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertNotIn("The agent finished its eight runs.", " ".join(self.spoken()))
+
+    def test_no_stop_is_kept_once_the_turn_of_the_agents_notice_has_been_refused(self):
+        """As it went in the lab with only an agent at work: its step is refused, its notice
+        starts a turn 17 ms later, and that turn's first step is refused, all before the hub
+        looks. Nothing more is to come: the stop was kept 20 s for nothing."""
+        hub, own = self.only_an_agent_at_work(looked=False)
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt=self.NOTICE))
+        os.unlink(own)
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+
+    def test_the_stop_is_kept_for_the_notice_of_an_agent_that_stopped_later(self):
+        """Two agents at work, the session's turn over. The first is refused and its notice
+        starts a turn; the second is refused after that turn: its notice is still to come."""
+        hub, own, on = self.stopped_beside_agents("a1", "a2")
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Two agents are at it."),
+                        background_tasks=[{"id": a, "type": "subagent", "status": "running"} for a in ("a1", "a2")]))
+        turn = lambda line: [hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt=self.NOTICE)), hub.reconcile(),  # noqa: E731
+                             hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag(line))), hub.reconcile()]
+        self.refused("a1")
+        turn("The first agent finished.")
+        self.assertTrue(os.path.exists(on), "the second would run on")
+        time.sleep(0.05)  # a file's time is the kernel's coarse clock
+        self.refused("a2")
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertTrue(os.path.exists(on) and os.path.exists(own), "the turn its notice starts would run")
+        turn("The second agent finished.")
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual([t for t in self.talks() if t[2] == "Stopped"], [("stopped", "a", "Stopped")], "said once")
+        self.assertNotIn("agent finished", " ".join(self.spoken()))
+
+    def only_an_agent_at_work(self, looked=True):
         """The session's own turn has ended and its agent works on; the cancel key, and the
-        agent's next step is refused, which ends it."""
+        agent's next step is refused, which ends it. `looked`: the hub has seen that."""
         hub = self.make()
         hub.sounds = FakeSounds()
         agent = dict(agent_id="a1", agent_type="general-purpose")
@@ -2498,7 +2553,8 @@ class PushToTalk(HubCase):
         hub.reconcile()
         self.assertEqual(self.notice(), ("Stopping at its next step", 0))
         self.refused("a1")
-        hub.reconcile()
+        if looked:
+            hub.reconcile()
         return hub, os.path.join(self.tmp, "stop", "a")
 
     def test_with_only_an_agent_at_work_stopped_comes_when_the_agent_ends(self):
@@ -2522,6 +2578,7 @@ class PushToTalk(HubCase):
         hub, own = self.only_an_agent_at_work()
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
         hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("The agent was stopped.")))
+        hub.reconcile()
         self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
         self.assertEqual(hub.sounds.played, ["failed", "stopped"])
         self.assertNotIn("The agent was stopped.", " ".join(self.spoken()))
