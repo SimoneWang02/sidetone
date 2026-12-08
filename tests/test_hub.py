@@ -1015,6 +1015,16 @@ class Permissions(HubCase):
         self.assertEqual(self.session("s2")["state"], "needs_you")
         self.assertEqual(self.overlay.of("request")[-1]["name"], "beta")
 
+    def test_the_cancel_key_leaves_a_session_that_asks_alone_where_that_is_turned_off(self):
+        hub = self.make(cancel_at_prompt=False)
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        req = hub.request_permission(ask())
+        hub.talk_target = "s1"
+        hub.cancel()
+        self.assertEqual((req.decision, self.session()["state"]), (None, "needs_you"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "stop", "s1")))
+        self.assertTrue(hub.decide("deny"))  # the deny key still refuses it
+
     def test_request_shows_and_allow_answers_it(self):
         hub = self.make()
         req = hub.request_permission(ask())

@@ -1369,9 +1369,10 @@ class Talk:
 
     def _stoppable(self):
         """The session whose turn the cancel key would end when there is nothing else for it
-        to cancel: the one in focus, while it works or asks."""
+        to cancel: the one in focus, while it works or (`Config.cancel_at_prompt`) asks."""
         s = self._target() if interrupts(self.cfg) and self.cfg.cancel_stops != "sent" else None
-        return s if s and s.state in BUSY and s.id not in self._stopping else None
+        states = BUSY if self.cfg.cancel_at_prompt else ("working",)
+        return s if s and s.state in states and s.id not in self._stopping else None
 
     def _expire(self, pending: Pending) -> None:
         """Nobody confirmed it in time: better dropped than sent late and out of context."""

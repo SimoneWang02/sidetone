@@ -136,6 +136,8 @@ SECTIONS = [
         # are still read from config.json.
         switch("cancel_stops", "Cancel Key Interrupts Claude", "Like Ctrl+C: with nothing else to cancel, the cancel key stops "
                "the work of the session in focus. The session stays open."),
+        switch("cancel_at_prompt", "Cancel Key Refuses Requests", "While the session in focus asks for permission, the cancel key "
+               "refuses the request and stops its work, as Esc does in its terminal. Off: the key leaves a session that asks alone."),
         choice("plan_approved_mode", "After Approving a Plan", "The mode a plan you approve from the overlay, by key or "
                "by voice, is carried out in.", ("auto", "Auto"), ("acceptEdits", "Edits"), ("default", "Manual")),
         # Off for a new install; its downside is under the info sign. The sentence is short because
