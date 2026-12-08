@@ -544,6 +544,7 @@ class FakeOverlay:
 class OverlayFeed(HubCase):
     def make(self, **kw):
         hub = super().make(**kw)
+        hub.cfg.context_window = 1_000_000  # the context figures below are worked out against a million
         hub.overlay = self.overlay = FakeOverlay()
         return hub
 

@@ -372,9 +372,10 @@ class Config:
     # = a thin arc around the session's light, filling clockwise from the top | text =
     # "context 56%" at the end of its row of the details | both | off. true and false are
     # still read as arc and off. `context_window`: the size it is held against, in tokens (the
-    # transcript does not say it; one million for the models measured).
+    # transcript does not say it). Not the models' million: Claude Code compacts near 400K on
+    # them since 2.1.334, so full means about to compact.
     context_shown: str | bool = "arc"
-    context_window: int = 1_000_000
+    context_window: int = 400_000
     # What a turn used in tokens, at the right end of the session's row from the turn's end
     # until its next prompt: new = what the model wrote plus what it read for the first
     # time (what it reads again each step would make every figure millions) | output | all

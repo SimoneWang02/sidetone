@@ -221,8 +221,9 @@ moves the hooks out of the checkout.
       looks smooth is how far it moves in a frame (the author: slower feels like more
       frames): Calm moves 0.7 px a frame at 32, Lively (`working_motion`, config only) 2.4,
       so Lively keeps the full rate.
-- [ ] The context arc counts against 1M tokens; sessions compact near 400K. — 400K as the
-      default, so "full" means "about to compact".
+- [x] The context arc counts against 1M tokens; sessions compact near 400K. — 400K as the
+      default, so "full" means "about to compact". **Agreed by the author, 2026-12-07, by
+      voice ("count as 400,000"); built the same evening (`context_window`).**
 - [ ] The Mac and Linux branch is 312 commits behind main (2026-12-07). — Decide whether
       the first version waits for it; if yes, merge main into it before more features land.
 - [ ] A run folder made by another user (only without `XDG_RUNTIME_DIR`, so on every Mac).
