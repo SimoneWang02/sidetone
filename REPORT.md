@@ -1,4 +1,4 @@
-State: working
+State: done
 
 # Report: overlay-drawing (branch work/overlay-drawing)
 
@@ -108,10 +108,10 @@ before, with the 3 ms floor.
 
 Pictures (all in `~/personal/sidetone-work/pictures/overlay-drawing/`):
 
-- `compare-white.png`, `compare-dark.png`: before (left) and after (right), the six glass views
-  (bubble while speaking, open panel, history, permission, banner and card, card). Their right
-  column was taken before two fixes to the picture tool and before the cache was taken out
-  (soft words there): use the folders below for the final look.
+- `compare-white.png`: before (left) and after (right) over a white page, the six glass views
+  (bubble while speaking, open panel, history, permission, banner and card, card).
+  `compare-off-on.png`: the open panel with the halo off (left) and on (right), over white
+  (top) and dark (bottom), from the same run.
 - `before-white/`: before, over a white page with black lines of text. `after-white/`,
   `after-dark/` (#1E1E1E): the final source, blur and acrylic; each has
   `glass-blur-open-no-shadow.png`, the same view with the halo switched off in the same run,
