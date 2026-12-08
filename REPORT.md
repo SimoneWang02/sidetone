@@ -28,6 +28,25 @@ State: working
   turn failed. The terminal says why." Other errors as before ("I hit an error: server error").
   Tests: `tests/test_silent_end.py` (`UsageLimitSaysWhen`), `tests/test_hub.py` (`AtTheUsageLimit`).
 
+- **The overlay's light for `background`** (`overlay/Overlay.cs`, `Orb`): the blue of work,
+  filled as "done" is, with three still white dots where "done" has its check; it does not
+  move. A picture view `background-closed` / `background-open` in `tests/overlay_check.py`
+  ("notes" waiting on background work beside the other states).
+
+## 2. Pictures and numbers
+
+- `~/personal/sidetone-work/pictures/silent-end/before/background-{closed,open}.png`: the code
+  before this branch fed the same state: an idle light (grey dot), as a state it does not know.
+- `~/personal/sidetone-work/pictures/silent-end/after/background-{closed,open}.png`: the new
+  light, bottom of the bar, beside done (green check), working (blue arc), needs you (amber),
+  failed (red cross). Opaque only; not taken with `--glass` or over a white window.
+  Dots: 1.7 px radius, 5 px apart, centred in the 13 px light.
+
+## 3. Choices I made
+
+In `~/personal/sidetone-work/questions/silent-end.md`: the sound's shape, the setting's name,
+the light's look, English-only words, and the "asks in its terminal" line said as well.
+
 ## 5. Not checked
 
 (filled in at the end)
