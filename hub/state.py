@@ -188,7 +188,7 @@ class Session:
     name: str
     voice: str
     color: str = COLORS[0]  # its name is written in this color in the overlay
-    state: str = "idle"  # idle | working | needs_you | done | failed
+    state: str = "idle"  # idle | working | needs_you | done | background (done, its work still running) | failed
     title: str = ""  # a few words on what it is about: Claude Code's name for it, else see Hub._title_from
     named: str = ""  # that name as Claude Code has it; empty while the title is our own
     settled: bool = False  # our own title came from the first reply and stays; before that it follows the prompt
@@ -379,7 +379,7 @@ class Sessions:
         for order, entry in enumerate(entries if isinstance(entries, list) else [], 1):
             try:
                 sid, state = str(entry["id"]), str(entry.get("state") or "idle")
-                ended = state in ("idle", "done", "failed")  # a turn or a prompt that was open may be over by now
+                ended = state in ("idle", "done", "background", "failed")  # a turn or a prompt that was open may be over by now
                 self.kept[sid] = {
                     "id": sid, "cwd": str(entry.get("cwd") or ""), "name": str(entry["name"]),
                     "voice": str(entry["voice"]), "color": str(entry["color"]),

@@ -98,6 +98,9 @@ SECTIONS = [
         # One session muted by its own key (overlay.hotkeys.mute_session) is not a switch here:
         # it belongs to a session, not to the settings. What gets through from it is.
         switch("muted_asks", "Muted Sessions Still Ask", "A session you muted by itself still says when it needs your answer. Off: it only shows it."),
+        choice("unspoken_end", "Turn Ends Without a Line", "When a reply has no spoken line (often one that waits on "
+               "background work): a short sound, then its title, \"Login page is done\"; or the sound alone; or it is only shown.",
+               ("title", "Sound and Title"), ("sound", "Sound Only"), ("off", "Off")),
         switch("limit_once", "Say the Usage Limit Once", "At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time."),
         # One volume for the voice and the sounds; `sound_volume` stays in config.json as the
         # sounds' level beside the voice.

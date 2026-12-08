@@ -412,7 +412,7 @@ class State(HubCase):
         self.assertEqual(self.session()["state"], "working")
         hub.on_event(ev("Stop", last_assistant_message="no tag here"))
         self.assertEqual(self.session()["state"], "done")
-        self.assertEqual(self.spoken(), ["I need your input"])
+        self.assertEqual(self.spoken(), ["I need your input", "alpha is done"])
 
     def test_api_error_is_spoken(self):
         hub = self.make()
@@ -484,7 +484,7 @@ class AtTheUsageLimit(HubCase):
         self.assertEqual(self.spoken(), [self.LINE, self.LINE])
 
     def test_a_typed_prompt_is_answered_and_a_turn_that_ends_well_makes_it_news_again(self):
-        hub = self.make()
+        hub = self.make(unspoken_end="off")  # its turns that end well have no line
         self.woken("a")
         self.woken("b")
         self.assertEqual(self.spoken(), [self.LINE])
@@ -921,7 +921,7 @@ class OverlayFeed(HubCase):
         self.assertEqual((flash["state"], flash["text"]), ("needs_you", "I need your input"))
 
     def test_turn_without_a_spoken_line_flashes_done(self):
-        hub = self.make()
+        hub = self.make(unspoken_end="off")
         hub.on_event(ev("Stop", last_assistant_message="no tag"))
         self.assertEqual(self.overlay.of("flash")[-1]["text"], "done")
 

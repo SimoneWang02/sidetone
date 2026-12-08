@@ -33,6 +33,8 @@ TONES = {
     # A session ended with the end key: down a minor third and then to the octave below, slower
     # than "cleared" and ending lower than "voice_off", like a door shutting.
     "ended": [(392.0, 0.06), (311.1, 0.06), (196.0, 0.17)],
+    # A turn ended without its spoken line: the one sound of a single note, left to ring like a bell.
+    "done": [(784.0, 0.28)],
 }
 
 
