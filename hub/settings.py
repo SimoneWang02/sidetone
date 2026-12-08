@@ -98,6 +98,13 @@ SECTIONS = [
         # One session muted by its own key (overlay.hotkeys.mute_session) is not a switch here:
         # it belongs to a session, not to the settings. What gets through from it is.
         switch("muted_asks", "Muted Sessions Still Ask", "A session you muted by itself still says when it needs your answer. Off: it only shows it."),
+        choice("unspoken_end", "Turn Ends Without a Line", "When a reply has no spoken line (often one that waits on "
+               "background work): a short sound, then its title, \"Login page is done\"; or the sound alone; or it is only shown.",
+               ("title", "Sound and Title"), ("sound", "Sound Only"), ("off", "Off")),
+        choice("ask_at_once", "Say a Request at Once", "A permission, a question or a plan is said the moment it comes up when you "
+               "are not at its terminal. At its terminal you may be answering already, so it is said only if it still waits after "
+               "about six seconds, as in a terminal Sidetone cannot see (it sees those of VS Code, with its extension from 0.10.0 on).",
+               ("away", "When I Am Elsewhere"), ("always", "Always"), ("never", "Never")),
         switch("limit_once", "Say the Usage Limit Once", "At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time."),
         # One volume for the voice and the sounds; `sound_volume` stays in config.json as the
         # sounds' level beside the voice.
@@ -110,6 +117,8 @@ SECTIONS = [
          "options": [["spoken", "Match My Language"]] + [[code, base.LANGUAGE_NAMES.get(code, "English")] for code in SUMMARY_LANGUAGES]},
         choice("label", "Say the Session Name", "Its name as the overlay shows it, from its folder, said before each of its lines so you know who talks without looking.",
                ("always", "Always"), ("never", "Never")),
+        switch("ask_name", "Say the Name When Asking", "What a session asks starts with its title, so you hear which one needs you. "
+               "Its other lines stay as they are. Off: only its voice tells."),
         choice("voice_device", "Voice Made On", "Where the voice is made. The graphics card (NVIDIA) starts each line "
                "sooner; Automatic uses it when there is one.", ("auto", "Automatic"), ("cpu", "Processor"), ("gpu", "Graphics Card")),
         # "When Your Words Go Out" (talk_feedback: sound, voice, nothing) left the window on
@@ -136,6 +145,8 @@ SECTIONS = [
         # are still read from config.json.
         switch("cancel_stops", "Cancel Key Interrupts Claude", "Like Ctrl+C: with nothing else to cancel, the cancel key stops "
                "the work of the session in focus. The session stays open."),
+        switch("cancel_at_prompt", "Cancel Key Refuses Requests", "While the session in focus asks for permission, the cancel key "
+               "refuses the request and stops its work, as Esc does in its terminal. Off: the key leaves a session that asks alone."),
         choice("plan_approved_mode", "After Approving a Plan", "The mode a plan you approve from the overlay, by key or "
                "by voice, is carried out in.", ("auto", "Auto"), ("acceptEdits", "Edits"), ("default", "Manual")),
         # Off for a new install; its downside is under the info sign. The sentence is short because
@@ -213,6 +224,8 @@ SECTIONS = [
         # "Glass Effect", the author's name for it the same day: 0 % then reads as no effect.
         number("overlay.glass_clear", "Glass Effect", "How much of what is behind shows through, blurred. "
                "0 is plain dark glass.", 0, 100, 5, "%"),
+        switch("overlay.shadow_words", "Shadow Under Words", "A soft dark halo behind the words, so that they read over "
+               "a white window too."),
         # "Lines Per Session" (overlay.row_lines) left the window on 2026-11-22: All Sessions keeps
         # to one line so nothing shifts, and Selected Session shows the sentence in full. Rows that
         # grew pushed the lights apart; rows kept tall, a bubble, and a card floating over the rows
@@ -248,6 +261,8 @@ SECTIONS = [
                "when its subagent finishes. Rest the mouse on one to read its task."),
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
+        switch("overlay.settle_seen", "Settle Done Once Seen", "A finished session keeps its full check until you have seen it: "
+               "chosen it, gone to its terminal, or been at it as it finished. Then its check settles to a thin outline."),
         switch("overlay.mode_label", "Permission Mode by the Name", "A small tag after a session's name in the details and the bubble when it "
                "is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt."),
         switch("overlay.muted_session_mark", "Muted Sessions on the Bar", "A small struck-out speaker on the light of a session you muted by itself. "

@@ -103,6 +103,15 @@ class Lights(unittest.TestCase):
         self.assertIn('Glass.Fold = Str(msg, "close_motion", "swift")', source)
 
 
+    def test_the_shadow_under_words_is_on_in_a_window_no_hub_has_told(self):
+        # Over a white window the glass turns mid-grey and a violet name was 1.0 to 1 against it.
+        # A hub from before the setting sends nothing, so the glass windows have it by themselves.
+        with open(os.path.join(ROOT, "overlay", "Overlay.cs"), encoding="ascii") as f:
+            source = f.read()
+        self.assertIs(overlay.DEFAULTS["shadow_words"], True)
+        self.assertIn('msg.ContainsKey("shadow_words")', source)
+        self.assertIn("if (!takesInput) Resources[typeof(TextBlock)] = Ui.WordShadow;", source)
+
     def test_the_settings_lists_are_not_kept_after_the_window_is_drawn_again(self):
         # DependencyPropertyDescriptor.AddValueChanged keeps what it is given in a table of WPF's
         # own: every drop-down list of every refresh of the settings window stayed, about

@@ -38,7 +38,11 @@ class Stopping:
     """A session that was asked to end its turn (see Hub._stop_turn)."""
     at: float
     busy: bool  # it has been seen in the middle of a turn since it was asked
-    pressed: bool = False  # Escape was typed into its terminal through the editor: stopped at once
+    pressed: bool = False  # stopped at once: Escape was typed into its terminal through the editor, or its request refused with `interrupt`
+    told: bool = False  # a step of its own was refused: it knows of the key
+    agents: bool = False  # agents of it were at work when it was asked, or since
+    noticed: float = 0.0  # when a turn last began that you did not start (time.time): the notice of an agent's end does that
+    said: float = 0.0  # when "Stopped" was said with the stop kept on, for the turn its agents' notices start
 
 
 @dataclass
@@ -88,6 +92,13 @@ END_SHOWN = 10.0
 AGENTS_SHOWN = 3
 AGENT_CHEER = 3.0
 EDITOR_GAP = 3.0  # seconds an editor counts as still there after a request of its ended: the next one is on its way
+# Seconds an editor's word on where the keyboard is holds: it says so again with each request,
+# and a terminal no request has named since belongs to no window of its any more.
+EDITOR_SEEN = EDITOR_WAIT + 2 * EDITOR_GAP
+# Seconds Claude Code's session file may lag what the hub has just learned about a prompt: one it
+# answered may still read `waiting`, and an agent's it let go reads `busy` until it is on screen
+# ("within the same second", measured 2026-12-07).
+PROMPT_LAG = 2.0
 NEVER = float("-inf")  # "has not happened", for times on the clock that counts from the boot
 RECOUNT = 1.5  # seconds after a turn ended until what it used is added up once more (its last reply may be written late)
 STOP_WAIT = 20.0  # seconds a session that was asked to stop may take to show that it is in a turn at all
@@ -209,6 +220,8 @@ OWN_SESSION = re.compile(r"CLAUDECODE\Z|CLAUDE_(PID|EFFORT)\Z|CLAUDE_CODE_(CHILD
 
 
 # What Claude is told when its request is turned down because the user began to speak to it.
+# What a session is told when the cancel key ends its turn (hooks/stop.sh says the same at its next step).
+STOP_TOLD = "The user stopped this turn with the cancel key. Do not go on with it unless they ask."
 VOICE_AT_PROMPT = ("Not approved for now: the user is answering by voice with more details instead of a yes or a no. "
                    "Do not retry this or work around it; their message follows.")
 
@@ -243,10 +256,12 @@ class Request:
     created: float = field(default_factory=time.monotonic)
     shown: float | None = None  # when it became the one the hotkeys act on
     confirmed: bool = False  # Claude Code told us the prompt is still waiting
+    said: bool = False  # it was said aloud, or shown with the voice off: once is enough
     decision: str | None = None  # allow | deny | answer | None (answered elsewhere)
     questions: list = field(default_factory=list)  # for AskUserQuestion: the questions, each with options
     answers: dict = field(default_factory=dict)  # question text -> chosen option label
     message: str = ""  # with a deny: what Claude is told beside it (it reads this as the tool's output, not as the user)
+    interrupt: bool = False  # with a deny: the turn ends with it, as Esc at the prompt ends it (the cancel key)
     ticked: set = field(default_factory=set)  # a question with several choices to tick: those ticked so far, counted from 0
     shells: set | None = None  # the session's commands that were already running when it asked (None: not known)
     agent: str = ""  # the subagent that asks (Claude Code's agent_id), "" for the session itself
@@ -327,6 +342,9 @@ class Config:
     # told to ignore them. The old values "always", "sent" and "never" are still read: "sent"
     # counts as on (see `interrupts`).
     cancel_stops: bool | str = True
+    # Whether the cancel key also acts on a session that asks: its requests are refused with
+    # `interrupt` and its turn is ended, as Esc does in its terminal. False: it is left alone.
+    cancel_at_prompt: bool = True
     # Asking for the plan's usage by voice ("what's my usage", "how much of the five hours have
     # I used"): the hub answers aloud, the five-hour window first, and the words do not go to
     # a session. False: such words are a session's like any others.
@@ -492,11 +510,24 @@ class Config:
     # question, a permission, "I need your input". Its other lines are only shown. Off: nothing
     # of it is said, and it waits until you look.
     muted_asks: bool = True
+    # When what a session asks (a permission, a question, a plan) is said. "away": the moment
+    # it asks, unless you are at its terminal, the one in front in an editor's window that has
+    # the keyboard (the VS Code extension says so from 0.10.0 on); there, and in a terminal no
+    # such editor has, only once Claude Code's own notice says it still waits, about 6 s later,
+    # as you may be answering it. "always": the moment it asks. "never": after that notice.
+    ask_at_once: str = "away"
+    # What a session asks starts with who it is (`name_to_say`): "Login page redesign.
+    # Permission needed: ...", or "Login page redesign needs you" when there is no more to
+    # say. Its other lines do not (`label`). Off: only its voice tells which session asks.
+    ask_name: bool = True
     # The usage limit is the account's: the first session that hits it says so; the others, and
     # that one when a background agent's end wakes it, only show it. A turn you began yourself
     # still says it. News again once a turn has ended well. Off: every session says it every
     # time.
     limit_once: bool = True
+    # A turn that ends without its spoken line: "title" (a short sound, then "<title> is done",
+    # or "is waiting on background work"), "sound" (the sound only) or "off" (only shown).
+    unspoken_end: str = "title"
     # Claude Code's telemetry posts each permission mode change to the hub (`sidetone mode-events
     # on` writes these and the same in ~/.claude/settings.json): a port on 127.0.0.1 (0: none) and
     # the secret every post must carry. Telemetry cannot use a Unix socket, so this is the hub's one TCP port.
@@ -537,9 +568,9 @@ class Config:
             user = {}
         user = cfg._checked(user, path)
         for key in ("voices", "voice_pool", "colors", "label", "max_age", "idle_exit", "default_voice", "speed",
-                    "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "stop_at_once", "followup_when", "voice_at_prompt", "plan_approved_mode", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
+                    "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "cancel_at_prompt", "stop_at_once", "followup_when", "voice_at_prompt", "plan_approved_mode", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
                     "followup_confirm", "end_background", "end_progress", "words_in_terminal", "whisper_language", "whisper_lean", "whisper_mixed", "whisper_unsure", "keep_recordings", "push_to_mute", "push_to_mute_key", "whisper_unload_minutes", "talk_tap", "focus_reach_back", "focus_on_prompt", "titles", "reply_language", "language_voices",
-                    "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "limit_once", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
+                    "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "ask_at_once", "ask_name", "limit_once", "unspoken_end", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
             if key in user:
                 setattr(cfg, key, user[key])
         wanted = user.get("overlay") or {}
@@ -609,6 +640,12 @@ def _runs(shell: str, command: str) -> bool:
 def _spoken_name(name: str) -> str:
     """A session's name as it is said aloud: "api-server" becomes "api server"."""
     return re.sub(r"[-_.]+", " ", name).strip()
+
+
+def name_to_say(s) -> str:
+    """Who a session is, said aloud: its title, which tells sessions of one folder apart by
+    ear ("sidetone 6" does not), else its name."""
+    return s.title.rstrip(" .!?\u2026") or _spoken_name(s.name)
 
 
 KEPT_LINES = 40  # how many of the last lines said are kept across a restart

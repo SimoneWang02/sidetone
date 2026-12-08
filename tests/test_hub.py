@@ -40,6 +40,7 @@ class HubCase(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="cs-test-")
         self.engine = NullEngine(duration)
         cfg.setdefault("usage_shown", False)  # or a hub with an overlay would ask the real Claude Code for the plan's usage
+        cfg.setdefault("ask_name", False)  # what a session asks is tested without its name before it, except in test_prompts_at_once.py
         self.cfg = Config(run=self.tmp, state=self.tmp, engine="null",
                           mute_file=os.path.join(self.tmp, "voice-off"),
                           sessions_dir=os.path.join(self.tmp, "claude-sessions"), **cfg)
@@ -412,13 +413,13 @@ class State(HubCase):
         self.assertEqual(self.session()["state"], "working")
         hub.on_event(ev("Stop", last_assistant_message="no tag here"))
         self.assertEqual(self.session()["state"], "done")
-        self.assertEqual(self.spoken(), ["I need your input"])
+        self.assertEqual(self.spoken(), ["I need your input", "alpha is done"])
 
     def test_api_error_is_spoken(self):
         hub = self.make()
         hub.on_event(ev("StopFailure", error="rate_limit"))
         self.assertEqual(self.session()["state"], "failed")
-        self.assertEqual(self.spoken(), ["I hit an error: rate limit"])
+        self.assertEqual(self.spoken(), ["Usage limit reached."])
 
     def test_session_end_forgets_the_session(self):
         hub = self.make()
@@ -431,7 +432,7 @@ class AtTheUsageLimit(HubCase):
     """The usage limit is the account's. On 2026-11-26 three sessions with agents in the
     background reached it and said so eight times in two minutes, one of them five times."""
 
-    LINE = "I hit an error: rate limit"
+    LINE = "Usage limit reached."
     WAKE = "<task-notification>\n<task-id>a7002a890bf6a6002</task-id>\n</task-notification>"
 
     def limit(self, sid="s1", **extra):
@@ -484,7 +485,7 @@ class AtTheUsageLimit(HubCase):
         self.assertEqual(self.spoken(), [self.LINE, self.LINE])
 
     def test_a_typed_prompt_is_answered_and_a_turn_that_ends_well_makes_it_news_again(self):
-        hub = self.make()
+        hub = self.make(unspoken_end="off")  # its turns that end well have no line
         self.woken("a")
         self.woken("b")
         self.assertEqual(self.spoken(), [self.LINE])
@@ -922,7 +923,7 @@ class OverlayFeed(HubCase):
         self.assertEqual((flash["state"], flash["text"]), ("needs_you", "I need your input"))
 
     def test_turn_without_a_spoken_line_flashes_done(self):
-        hub = self.make()
+        hub = self.make(unspoken_end="off")
         hub.on_event(ev("Stop", last_assistant_message="no tag"))
         self.assertEqual(self.overlay.of("flash")[-1]["text"], "done")
 
@@ -986,7 +987,7 @@ class OverlayFeed(HubCase):
         demo.run(hub, speed=200)
         spoken = self.spoken()
         self.assertIn("All forty two tests pass.", spoken)
-        self.assertIn("I hit an error: rate limit", spoken)
+        self.assertIn("Usage limit reached.", spoken)
         self.assertEqual(self.hub.snapshot()["sessions"], [])
 
 
@@ -1002,6 +1003,29 @@ class Permissions(HubCase):
         self.addCleanup(setattr, base, "MIN_SHOWN", base.MIN_SHOWN)
         base.MIN_SHOWN = 0
         return hub
+
+    def test_the_cancel_key_refuses_every_request_of_the_session_in_focus_and_no_other(self):
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        own = hub.request_permission(ask())
+        agents = hub.request_permission(ask(agent_id="a1", command="npm run build"))
+        other = hub.request_permission(ask(sid="s2", cwd="/work/beta"))
+        hub.talk_target = "s1"
+        hub.cancel()
+        self.assertEqual([(r.decision, r.interrupt) for r in (own, agents, other)],
+                         [("deny", True), ("deny", True), (None, False)])
+        self.assertEqual(self.session("s2")["state"], "needs_you")
+        self.assertEqual(self.overlay.of("request")[-1]["name"], "beta")
+
+    def test_the_cancel_key_leaves_a_session_that_asks_alone_where_that_is_turned_off(self):
+        hub = self.make(cancel_at_prompt=False)
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        req = hub.request_permission(ask())
+        hub.talk_target = "s1"
+        hub.cancel()
+        self.assertEqual((req.decision, self.session()["state"]), (None, "needs_you"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "stop", "s1")))
+        self.assertTrue(hub.decide("deny"))  # the deny key still refuses it
 
     def test_request_shows_and_allow_answers_it(self):
         hub = self.make()
@@ -1106,7 +1130,7 @@ class Questions(HubCase):
         shown = self.overlay.of("request")[-1]
         self.assertEqual((shown["text"], shown["options"]), ("asks: Which drink?", ["Tea", "Coffee", "Water"]))
         self.assertEqual(shown["place"], "1 of 2")
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["option1", "option2", "option3"])
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["cancel", "option1", "option2", "option3"])
         self.assertFalse(hub.decide("allow"))  # a question is not a yes/no
         self.assertFalse(hub.choose(4))  # there is no fourth option
         self.assertTrue(hub.choose(2))
@@ -1126,7 +1150,7 @@ class Questions(HubCase):
         hub.on_overlay({"type": "ready"})
         shown = self.overlay.of("request")[-1]
         self.assertEqual((shown["text"], shown["options"]), ("asks: Which drink?", ["Tea", "Coffee", "Water"]))
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["option1", "option2", "option3"])
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["cancel", "option1", "option2", "option3"])
         self.assertTrue(hub.choose(2))
 
     def test_an_answer_given_with_the_keys_is_met_with_a_sound_not_read_back(self):
@@ -1183,7 +1207,7 @@ class Questions(HubCase):
                          ("Which fruits?", ["Apple", "Banana", "Cherry"], [False, False, False]))
         self.assertIn("Ctrl+Alt+Y confirms", shown()["keys"])
         self.assertEqual(shown()["hints"], [["Ctrl+Alt+1", "tick", "3"], ["Ctrl+Alt+Y", "confirms", ""]])
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "option1", "option2", "option3"])
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "cancel", "option1", "option2", "option3"])
         self.assertFalse(hub.decide("allow"), "nothing is ticked yet")
         self.assertTrue(hub.choose(3))
         self.assertTrue(hub.choose(1))
@@ -1753,6 +1777,7 @@ class PushToTalk(HubCase):
 
     def test_the_cancel_key_ends_the_turn_of_the_session_in_focus(self):
         hub = self.make()
+        hub.sounds = FakeSounds()  # without them "Stopping." is said, and the key stays claimed to cut that
         hub.talk_target = "a"
         hub.publish()
         self.assertNotIn("cancel", self.overlay.of("keys")[-1]["live"])  # idle: nothing for the key to do
@@ -2363,6 +2388,222 @@ class PushToTalk(HubCase):
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="never mind, do this instead"))
         self.assertFalse(os.path.exists(flag), "a prompt of yours starts a turn that must run")
 
+    def stopped_beside_agents(self, *agents, **cfg):
+        """Session a in a turn of its own with these agents at work, and the cancel key
+        pressed on it. Returns the hub, the session's stop file and its agents'."""
+        hub = self.make(**cfg)
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        for agent in agents:
+            hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", agent_id=agent, agent_type="general-purpose"))
+        hub.talk_target = "a"
+        hub.cancel()
+        return hub, os.path.join(self.tmp, "stop", "a"), os.path.join(self.tmp, "stop", "a+all")
+
+    def refused(self, agent, sid="a"):
+        """hooks/stop.sh refuses a step of this agent, which ends it; no event says so."""
+        open(os.path.join(self.tmp, "stop", f"{sid}+{agent}.ended"), "w").close()
+
+    def row(self, name="a"):
+        return next(r for r in self.overlay.of("state")[-1]["sessions"] if r["name"] == name)
+
+    def test_a_stop_stays_until_every_agent_of_the_session_has_ended(self):
+        """With several agents, one whose next step came after the session's own had taken
+        the stop ran on (the hooks session's lab, 2026-12-07). The stop is on for as long as
+        "+all" is there, and the hub keeps that until the last agent has ended: one refused by
+        the hook, of which only the hook's file tells (no SubagentStop came in a lab session
+        with Claude Code 2.1.339), or one that ends by itself."""
+        hub, own, on = self.stopped_beside_agents("a1", "a2")
+        self.assertTrue(os.path.exists(own) and os.path.exists(on))
+        os.unlink(own)  # hooks/stop.sh, at the session's own next step
+        hub.reconcile()
+        self.assertTrue(os.path.exists(on), "an agent whose next step comes now would run on")
+        self.assertNotIn(("stopped", "a", "Stopped"), self.talks())
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("working", "Stopping at its next step"))
+        self.refused("a1")
+        hub.reconcile()
+        self.assertTrue(os.path.exists(on), "one of the two is still at work")
+        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", agent_id="a2"))
+        hub.reconcile()
+        self.assertEqual(self.talks()[-1], ("stopped", "a", "Stopped"))
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        # The notices of their end start a turn that takes them for finished (in the lab it said
+        # "both agents finished their eight runs" of which they had made three): not said, and
+        # refused a step, as the stop is kept for it.
+        self.assertTrue(os.path.exists(on) and os.path.exists(own))
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(on))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Both agents finished their eight runs.")))
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertNotIn("Both agents finished their eight runs.", " ".join(self.spoken()))
+        self.assertEqual([t for t in self.talks() if t[2] == "Stopped"], [("stopped", "a", "Stopped")], "said once")
+
+    def test_a_turn_that_ends_by_itself_leaves_the_stop_for_its_agents(self):
+        hub, own, on = self.stopped_beside_agents("a1")
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it."),
+                        background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
+        self.assertTrue(os.path.exists(on), "its agent would run on")
+        hub.reconcile()
+        self.assertTrue(os.path.exists(on))
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [], "a prompt of yours calls all of it off")
+
+    def notice(self):
+        """The last notice on the overlay: (its words, the seconds it stays; 0 = until replaced)."""
+        last = self.overlay.of("talk")[-1]
+        return last.get("text"), last.get("seconds")
+
+    def test_stopping_stays_up_through_a_long_step_and_stopped_follows(self):
+        """A session in a step of 17 s: "Stopping" was gone after 3 s and "Stopped" came when
+        the step was over, so for 14 s nothing said the key had been taken (the hooks
+        session's lab, 2026-12-07)."""
+        hub, own, _ = self.stopped_beside_agents()
+        hub.sounds = FakeSounds()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        os.unlink(own)  # hooks/stop.sh, as its step ends
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(hub.sounds.played, ["stopped"])
+
+    def test_stopping_and_stopped_are_said_where_answers_are_words(self):
+        hub, own, _ = self.stopped_beside_agents(talk_feedback="voice")
+        self.assertEqual(self.spoken(), ["Stopping."])
+        os.unlink(own)
+        hub.reconcile()
+        self.assertEqual(self.spoken(), ["Stopping.", "Stopped."])
+
+    def test_a_stop_that_is_called_off_takes_stopping_down(self):
+        hub, _, _ = self.stopped_beside_agents()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
+        self.assertEqual(self.notice(), (None, None))
+        self.assertTrue(hub.speech.wait_idle(5))  # "Stopping." is said here, and the key would cut that first
+        hub.cancel()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.talk_start()
+        hub.cancel()  # another notice took its place: that one is not taken down
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="or this"))
+        self.assertEqual(self.notice(), ("Cancelled", 1.5))
+
+    def test_a_turn_that_ends_by_itself_after_the_key_says_stopped_too(self):
+        hub, _, _ = self.stopped_beside_agents()
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("All done.")))
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+
+    NOTICE = "<task-notification>\n<task-id>a1</task-id>\n</task-notification>"
+
+    def test_stopped_waits_for_a_turn_the_agents_notice_has_already_started(self):
+        """As it went in the lab: the session's own step is refused, and 35 ms later the
+        notices of its stopped agents start a turn, before the hub has looked. That turn said
+        "both agents finished their eight runs" after "Stopped"."""
+        hub, own, on = self.stopped_beside_agents("a1")
+        self.refused("a1")
+        os.unlink(own)  # hooks/stop.sh: its own step is refused
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt=self.NOTICE))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        self.assertTrue(os.path.exists(own) and os.path.exists(on), "a step of that turn would run, and its end not be seen")
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("The agent finished its eight runs.")))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertNotIn("The agent finished its eight runs.", " ".join(self.spoken()))
+
+    def test_no_stop_is_kept_once_the_turn_of_the_agents_notice_has_been_refused(self):
+        """As it went in the lab with only an agent at work: its step is refused, its notice
+        starts a turn 17 ms later, and that turn's first step is refused, all before the hub
+        looks. Nothing more is to come: the stop was kept 20 s for nothing."""
+        hub, own = self.only_an_agent_at_work(looked=False)
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt=self.NOTICE))
+        os.unlink(own)
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+
+    def test_the_stop_is_kept_for_the_notice_of_an_agent_that_stopped_later(self):
+        """Two agents at work, the session's turn over. The first is refused and its notice
+        starts a turn; the second is refused after that turn: its notice is still to come."""
+        hub, own, on = self.stopped_beside_agents("a1", "a2")
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Two agents are at it."),
+                        background_tasks=[{"id": a, "type": "subagent", "status": "running"} for a in ("a1", "a2")]))
+        turn = lambda line: [hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt=self.NOTICE)), hub.reconcile(),  # noqa: E731
+                             hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag(line))), hub.reconcile()]
+        self.refused("a1")
+        turn("The first agent finished.")
+        self.assertTrue(os.path.exists(on), "the second would run on")
+        time.sleep(0.05)  # a file's time is the kernel's coarse clock
+        self.refused("a2")
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertTrue(os.path.exists(on) and os.path.exists(own), "the turn its notice starts would run")
+        turn("The second agent finished.")
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual([t for t in self.talks() if t[2] == "Stopped"], [("stopped", "a", "Stopped")], "said once")
+        self.assertNotIn("agent finished", " ".join(self.spoken()))
+
+    def only_an_agent_at_work(self, looked=True):
+        """The session's own turn has ended and its agent works on; the cancel key, and the
+        agent's next step is refused, which ends it. `looked`: the hub has seen that."""
+        hub = self.make()
+        hub.sounds = FakeSounds()
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", **agent))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it."),
+                        background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
+        self.spoken()
+        hub.on_event(ev("PreToolUse", sid="a", cwd="/w/a", tool_name="Bash", tool_input={"command": "npm test"}, **agent))
+        hub.talk_target = "a"
+        hub.cancel()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        self.refused("a1")
+        if looked:
+            hub.reconcile()
+        return hub, os.path.join(self.tmp, "stop", "a")
+
+    def test_with_only_an_agent_at_work_stopped_comes_when_the_agent_ends(self):
+        """It came when the session, woken by the agent's notice, was refused a step of its
+        own, and never when that session only answered (the hooks session's lab, 2026-12-07)."""
+        hub, own = self.only_an_agent_at_work()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertEqual(hub.sounds.played, ["failed", "stopped"])
+        self.assertTrue(os.path.exists(own), "the turn the agent's notice starts would go on with the plan, not told why")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(own))
+        os.unlink(own)  # hooks/stop.sh: its first step is refused
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertEqual(hub.sounds.played, ["failed", "stopped"], "said once")
+
+    def test_a_session_that_only_answers_its_agents_notice_is_not_said_to_have_stopped_twice(self):
+        hub, own = self.only_an_agent_at_work()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("The agent was stopped.")))
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual(hub.sounds.played, ["failed", "stopped"])
+        self.assertNotIn("The agent was stopped.", " ".join(self.spoken()))
+
+    def test_a_stop_kept_for_a_notice_that_never_comes_is_let_go(self):
+        hub, own = self.only_an_agent_at_work()
+        hub.reconcile()
+        self.assertTrue(os.path.exists(own))
+        hub._stopping["a"].said -= base.STOP_WAIT + 1
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual(self.row()["text"], "stopped")
+
     def test_the_cancel_key_can_be_kept_from_stopping_sessions(self):
         hub = self.make(cancel_stops="sent")
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
@@ -2737,8 +2978,8 @@ class PushToTalk(HubCase):
         hub.publish()
         arrows = ["focus_next", "focus_prev", "mute_session"]  # there are two sessions: to move between, and to mute one of
         self.assertEqual(self.overlay.of("keys")[-1]["live"], arrows)
-        hub.request_permission(ask(sid="a", cwd="/w/a"))
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "deny"] + arrows)
+        hub.request_permission(ask(sid="a", cwd="/w/a"))  # the session in focus asks: the cancel key would refuse and stop it
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "cancel", "deny"] + arrows)
         hub.talk_start()
         self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "cancel", "deny"] + arrows)
 
@@ -2983,6 +3224,96 @@ class SideQuestions(HubCase):
         self.assertLess(time.monotonic() - started, 3)
 
 
+class DoneSeen(HubCase):
+    """A finished session keeps its full check until you have seen it ("Settle Done Once Seen"):
+    selected, its terminal in front, or the one you were at when it finished."""
+
+    def make(self, **kw):
+        hub = super().make(**kw)
+        hub.overlay = self.overlay = FakeOverlay()
+        self.ttys = {7001: "/dev/pts/91", 7002: "/dev/pts/92"}  # their shells' terminals
+        real = terminal.tty_of
+        terminal.tty_of = lambda pid: self.ttys.get(pid, "")
+        self.addCleanup(setattr, terminal, "tty_of", real)
+        for sid in "ab":
+            hub.on_event(ev("SessionStart", sid=sid, cwd=f"/w/{sid}"))
+            hub.sessions.by_id[sid].tty = self.ttys[7001 if sid == "a" else 7002]
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="fix the login test"))  # you are at A
+        return hub
+
+    def seen(self):
+        self.hub.publish()
+        return {r["name"]: r["seen"] for r in self.overlay.of("state")[-1]["sessions"]}
+
+    def finish(self, sid, line="Done."):
+        self.hub.on_event(ev("UserPromptSubmit", sid=sid, cwd=f"/w/{sid}", prompt="<task-notification>go on</task-notification>"))
+        self.hub.on_display(ev("MessageDisplay", sid=sid, cwd=f"/w/{sid}", delta=tag(line)))
+        self.hub.on_event(ev("Stop", sid=sid, cwd=f"/w/{sid}", last_assistant_message=tag(line)))
+        self.spoken()
+
+    def test_a_session_that_finishes_away_from_you_keeps_its_full_check_until_selected(self):
+        hub = self.make()
+        self.finish("b")
+        self.assertEqual(hub._target().id, "b")  # it spoke and took the focus: that is not you looking at it
+        self.assertEqual(self.seen(), {"a": False, "b": False})
+        hub.on_overlay({"type": "hotkey", "name": "focus_prev"})  # the wheel goes to A, then back to B
+        hub.on_overlay({"type": "hotkey", "name": "focus_next"})
+        self.assertTrue(self.seen()["b"])
+
+    def test_its_terminal_coming_to_the_front_is_seeing_it(self):
+        hub = self.make()
+        self.finish("b")
+        self.assertIsNone(hub.terminal_in_front(7002), "B has the focus already, from speaking")
+        self.assertTrue(self.seen()["b"])
+
+    def test_the_session_you_are_at_settles_when_it_finishes_even_after_another_spoke(self):
+        hub = self.make()
+        self.finish("b")  # B speaks and takes the focus; your eyes are still on A
+        self.finish("a")
+        self.assertEqual(self.seen(), {"a": True, "b": False})
+        hub.terminal_in_front(7002)  # you go to B's terminal
+        self.finish("a")
+        self.assertEqual(self.seen(), {"a": False, "b": True})
+
+    def test_a_new_turn_makes_it_unseen_again(self):
+        hub = self.make()
+        self.finish("b")
+        hub.on_overlay({"type": "hotkey", "name": "focus_next"})
+        self.assertTrue(self.seen()["b"])
+        hub.on_overlay({"type": "hotkey", "name": "focus_prev"})  # back to A
+        hub.on_event(ev("UserPromptSubmit", sid="b", cwd="/w/b", prompt="<task-notification>and the docs</task-notification>"))
+        self.assertFalse(self.seen()["b"])
+        self.finish("b")
+        self.assertFalse(self.seen()["b"])
+
+    def test_talking_to_a_session_is_seeing_it(self):
+        hub = self.make()
+        hub.recorder = FakeRecorder()
+        self.finish("b")
+        hub.talk_start()  # to B, which spoke last
+        self.assertTrue(self.seen()["b"])
+        hub.cancel()
+
+    def test_kept_over_a_hub_restart(self):
+        hub = self.make()
+        self.finish("a")
+        self.finish("b")
+        hub.publish()
+        again = Hub(self.cfg, NullEngine())
+        self.addCleanup(again.speech.close)
+        for sid in "ab":
+            again.listen(sid)
+        self.assertEqual({s.name: s.done_seen for s in again.sessions.by_id.values()}, {"a": True, "b": False})
+        again.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Again.")))
+        self.assertTrue(again.sessions.by_id["a"].done_seen, "the session you were at is still the one you are at")
+
+    def test_the_setting_off_keeps_every_check_full(self):
+        hub = self.make()
+        hub.cfg.overlay["settle_seen"] = False
+        self.finish("a")
+        self.assertEqual(self.seen(), {"a": False, "b": False})
+
+
 class SpokenLanguages(unittest.TestCase):
     def test_which_languages_a_model_listens_for(self):
         import stt
@@ -3053,6 +3384,28 @@ class ClaudeCodesOwnRecords(HubCase):
         hub.reconcile()
         self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
         self.assertTrue(req.done.is_set())
+
+    def test_a_session_stopped_while_it_asks_has_stopped_once_it_is_at_its_prompt(self):
+        hub = self.make()
+        hub.overlay = overlay = FakeOverlay()
+        hub.on_event(ev("UserPromptSubmit"))
+        hub.talk_target = "s1"
+        hub.publish()
+        req = hub.request_permission(ask())
+        self.assertIn("cancel", overlay.of("keys")[-1]["live"])
+        hub.cancel()
+        self.assertEqual((req.decision, req.interrupt), ("deny", True))
+        notice = lambda: overlay.of("talk")[-1].get("text")  # noqa: E731
+        self.assertEqual(notice(), "Stopping")
+        self.record("s1", "busy")
+        self.quiet_for(10)
+        hub.reconcile()
+        self.assertEqual(notice(), "Stopping")
+        self.record("s1", "idle")
+        hub.reconcile()
+        self.assertEqual(notice(), "Stopped")
+        self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "stopped"))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
 
     def test_esc_with_a_command_left_running_shows_idle_too(self):
         hub = self.make()
@@ -3826,9 +4179,10 @@ class ThroughTheHooks(HubCase):
         told = json.loads(self.hook("stop.sh", call).stdout)
         self.assertIs(told["continue"], False)
         self.assertEqual(told["hookSpecificOutput"]["permissionDecision"], "deny")  # this call is not made either
-        self.assertEqual(self.hook("stop.sh", call).stdout, "")  # once
+        self.assertIs(json.loads(self.hook("stop.sh", call).stdout)["continue"], False)  # nor another of the same batch
         hub.reconcile()
         self.assertEqual(self.session()["state"], "idle")
+        self.assertEqual(self.hook("stop.sh", call).stdout, "")  # the hub saw its turn end: the next one runs
         with hub.lock:
             hub._stop_turn(hub.sessions.by_id["s1"])
         told = json.loads(self.hook("stop.sh", ev("PostToolUse", tool_name="Bash")).stdout)
@@ -3946,6 +4300,22 @@ class ThroughTheHooks(HubCase):
         decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
         self.assertEqual(decision["behavior"], "deny")
         self.assertIn("overlay", decision["message"])
+        self.assertNotIn("interrupt", decision)  # the deny key refuses that request, and the turn goes on
+        self.spoken()
+
+    def test_the_cancel_key_on_a_session_that_asks_refuses_and_ends_its_turn(self):
+        """The key did nothing while a prompt was open. It means "stop everything" there too:
+        the request is refused with `interrupt`, which ends the turn as Esc at the prompt
+        does, and the stop is set as for a session at work, should the turn go on all the same."""
+        hub = self.hub
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        proc = self.start_permission_hook()
+        hub.talk_target = "s1"
+        hub.cancel()
+        decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
+        self.assertEqual((decision["behavior"], decision.get("interrupt")), ("deny", True))
+        self.assertIn("cancel key", decision["message"])
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "stop", "s1")))
         self.spoken()
 
     def test_words_spoken_at_a_permission_prompt_turn_it_down_and_follow_as_the_next_message(self):

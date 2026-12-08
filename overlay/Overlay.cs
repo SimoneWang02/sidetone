@@ -186,6 +186,7 @@ namespace ClaudeSpeaks
             switch (state)
             {
                 case "working": return Working;
+                case "background": return Working;
                 case "needs_you": return Amber;
                 case "done": return Done;
                 case "failed": return Failed;
@@ -311,6 +312,21 @@ namespace ClaudeSpeaks
             AmberEdge = edge;
         }
 
+        // A soft dark halo behind every word on the glass (overlay.shadow_words): over a white
+        // window the glass turns mid-grey and a violet name was 1.0 to 1 against it. Set as the
+        // glass windows' own style for TextBlock, so no word is left out.
+        public static readonly Style WordShadow = Halo();
+
+        static Style Halo()
+        {
+            var halo = new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 6, Color = Colors.Black, Opacity = 1 };
+            halo.Freeze();
+            var style = new Style(typeof(TextBlock));
+            style.Setters.Add(new Setter(UIElement.EffectProperty, halo));
+            style.Seal();
+            return style;
+        }
+
         public static readonly Brush GlassEdge = Gradient(new Point(0, 0), new Point(1, 1), "#99FFFFFF", "#2EFFFFFF", "#52FFFFFF");
         public static Brush AmberEdge = Paint("#FFFFB300");
         public static readonly Brush BrightEdge = Paint("#D0FFFFFF");
@@ -371,6 +387,7 @@ namespace ClaudeSpeaks
         public bool Speaking;
         public int Waiting;  // how many messages of yours are held for this session until it can take them
         public bool Muted;  // its own voice is off: a struck-out speaker in the lower right corner
+        public bool Seen;  // done, and you have seen how it ended: the check settles to a thin outline
         public double WaitingSince = -10;  // when the last of them joined
         public bool Covers = true;  // that one shows itself across the whole light before it goes to the corner
         public Wave Wave, Listening;  // Listening: your own voice, while you hold the talk key for this session
@@ -405,17 +422,24 @@ namespace ClaudeSpeaks
         // While you speak the bars already say it; every later step takes the light over.
         bool Signed { get { return Sign.Length > 0 && Sign != "mic" && Listening == null; } }
 
-        // Whether it has to be drawn again on the next frame.
-        public bool Moving
+        // Whether it has to be drawn again, at every frame of the screen (Quick) or 32 times a
+        // second (Steady): the calm working arc, the needs-you pulse and the waiting clock move
+        // under a pixel a frame there, and every frame of a 200 Hz screen cost 14.5% of a core.
+        public bool Quick
         {
             get
             {
                 double t = Ui.Now;
-                if (Signed && (Sign == "dots" || Sign == "wait" || t - SignSince < 0.5)) return true;
-                if (Waiting > 0 && (Ui.WaitingMark != "number" || t - WaitingSince < Ui.WaitingHold + MarkMove + 0.1)) return true;
+                if (Signed && (Sign == "dots" || t - SignSince < 0.5)) return true;
+                if (Waiting > 0 && Ui.WaitingMark == "number" && t - WaitingSince < Ui.WaitingHold + MarkMove + 0.1) return true;
                 if (Context >= 0 && t - contextSince < GaugeGrows + 0.1) return true;
-                return Speaking || Listening != null || State == "working" || State == "needs_you" || t - Changed < 0.8 || t - Born < 0.45;
+                return Speaking || Listening != null || (State == "working" && !Ui.WorkingCalm) || t - Changed < 0.8 || t - Born < 0.45;
             }
+        }
+
+        public bool Steady
+        {
+            get { return (Signed && Sign == "wait") || (Waiting > 0 && Ui.WaitingMark != "number") || State == "working" || State == "needs_you"; }
         }
 
         protected override void OnRender(DrawingContext dc)
@@ -490,13 +514,23 @@ namespace ClaudeSpeaks
                 }
                 case "done":
                 {
-                    dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
+                    if (Seen) dc.DrawEllipse(null, Ui.Line(tint, 0.5, 1.2), c, 13, 13);
+                    else dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
                     // The check is drawn stroke by stroke when the turn ends.
                     double drawn = Ui.EaseOut(age / 0.35), first = Math.Min(1, drawn / 0.4), second = Ui.Clamp((drawn - 0.4) / 0.6);
-                    Pen pen = Ui.Line(Colors.White, 0.95, 2.3);
-                    Point p0 = new Point(c.X - 5.6, c.Y + 0.4), p1 = new Point(c.X - 1.8, c.Y + 4.4), p2 = new Point(c.X + 5.8, c.Y - 4.2);
+                    Pen pen = Seen ? Ui.Line(tint, 0.75, 1.5) : Ui.Line(Colors.White, 0.95, 2.3);
+                    double k = Seen ? 0.85 : 1;
+                    Point p0 = new Point(c.X - 5.6 * k, c.Y + 0.4 * k), p1 = new Point(c.X - 1.8 * k, c.Y + 4.4 * k), p2 = new Point(c.X + 5.8 * k, c.Y - 4.2 * k);
                     dc.DrawLine(pen, p0, new Point(p0.X + (p1.X - p0.X) * first, p0.Y + (p1.Y - p0.Y) * first));
                     if (second > 0) dc.DrawLine(pen, p1, new Point(p1.X + (p2.X - p1.X) * second, p1.Y + (p2.Y - p1.Y) * second));
+                    break;
+                }
+                case "background":
+                {
+                    // Its turn is over and its work runs on: the blue of work, but still, and three
+                    // dots where "done" has its check.
+                    dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
+                    for (int i = -1; i <= 1; i++) dc.DrawEllipse(Brushes.White, null, new Point(c.X + 5 * i, c.Y), 1.7, 1.7);
                     break;
                 }
                 case "failed":
@@ -895,8 +929,9 @@ namespace ClaudeSpeaks
 
         bool settled;  // drawn at least once after its entrance was over
 
-        // Whether it has to be drawn again on the next frame.
+        // Whether it has to be drawn again on the next frame; the clock's hand only 32 times a second (Steady).
         public bool Moving { get { return Kind == "mic" || Kind == "dots" || Kind == "wait" || (Kind.Length > 0 && !settled); } }
+        public bool Steady { get { return Kind == "wait" && settled; } }
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -1212,6 +1247,7 @@ namespace ClaudeSpeaks
             Foreground = Brushes.White;
             Panel.BorderThickness = new Thickness(1);
             Panel.BorderBrush = Ui.GlassEdge;
+            if (!takesInput) Resources[typeof(TextBlock)] = Ui.WordShadow;
             Content = Panel;
             Handle = new WindowInteropHelper(this).EnsureHandle();
             // Click-through, no taskbar or Alt+Tab entry, never takes focus from the app in front.
@@ -3189,6 +3225,7 @@ namespace ClaudeSpeaks
             Speaking = Orb.Speaking = s.ContainsKey("speaking") && Convert.ToBoolean(s["speaking"]);
             Focus = s.ContainsKey("target") && Convert.ToBoolean(s["target"]);
             Muted = Orb.Muted = s.ContainsKey("muted") && Convert.ToBoolean(s["muted"]);
+            Orb.Seen = s.ContainsKey("seen") && Convert.ToBoolean(s["seen"]);
             quiet.Visibility = Muted ? Visibility.Visible : Visibility.Collapsed;
             int waits = s.ContainsKey("waiting") ? (int)Convert.ToDouble(s["waiting"], CultureInfo.InvariantCulture) : 0;
             if (waits > Orb.Waiting)  // another message joined: the number shows itself again
@@ -3562,6 +3599,7 @@ namespace ClaudeSpeaks
         readonly DispatcherTimer bannerTimer = new DispatcherTimer();
         SpinMark bannerSpin;
         readonly DispatcherTimer holdTimer = new DispatcherTimer();
+        readonly DispatcherTimer steadyTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(25) };
         readonly DispatcherTimer topTimer = new DispatcherTimer();
         readonly Dictionary<int, string> hotkeys = new Dictionary<int, string>();        // registered id -> name
         readonly Dictionary<int, uint> hotkeyKeys = new Dictionary<int, uint>();         // registered id -> key
@@ -3617,7 +3655,7 @@ namespace ClaudeSpeaks
         bool focusHistory = true;  // Selected Session: the history is in the card without the mouse resting (`focus_history: always`)
         int historyTicks = 3;  // looks of 30 ms the mouse rests on the details before the history shows (`history_after`)
         int monitor, insideTicks, outsideTicks;  // monitor: 0 = primary, 1.. = the others in Windows' order
-        bool moving, dragging, catching, hover, peek, peekForced, opaque, hasRequest, hasBanner, running, still, stillAsked;
+        bool moving, dragging, catching, hover, peek, peekForced, opaque, hasRequest, hasBanner, running, slow, still, stillAsked;
         double zoom = 1;  // the bar, the details and the bubble drawn this much bigger or smaller: overlay.size, or less (Fit)
         double asked = 1;  // overlay.size as it was set
         bool sessionTick = false;  // `session_tick`: each light in the bar has a tick of its session's color
@@ -3753,6 +3791,7 @@ namespace ClaudeSpeaks
             perch.Body = perchRow;
             tag.Body = tagText;
             spriteTimer.Tick += delegate { UpdateSprite(); };
+            steadyTimer.Tick += Frame;
 
             rail.SizeChanged += delegate { Place(); };
             bannerTimer.Tick += delegate { bannerTimer.Stop(); StopSpin(); hasBanner = false; Render(); };
@@ -3860,6 +3899,10 @@ namespace ClaudeSpeaks
                     SetZoom(Num(msg, "size", 100));
                     if (msg.ContainsKey("working_motion")) Ui.WorkingCalm = Str(msg, "working_motion") != "lively";
                     if (msg.ContainsKey("session_tick")) sessionTick = Convert.ToBoolean(msg["session_tick"]);
+                    if (msg.ContainsKey("shadow_words"))
+                        foreach (Glass g in new[] { rail, panel, bubble, muteChip, perch, tag })
+                            if (Convert.ToBoolean(msg["shadow_words"])) g.Resources[typeof(TextBlock)] = Ui.WordShadow;
+                            else g.Resources.Remove(typeof(TextBlock));
                     if (msg.ContainsKey("character")) character = Str(msg, "character");
                     if (msg.ContainsKey("character_details")) characterDetails = Convert.ToBoolean(msg["character_details"]);
                     if (msg.ContainsKey("character_place")) characterPlace = Str(msg, "character_place") == "inside" ? "inside" : "edge";
@@ -4365,7 +4408,7 @@ namespace ClaudeSpeaks
             if (r.TalkKind != null && (talkState == "listening" || talkState == "transcribing" || talkState == "ready")) return "listen";
             if (r.TalkKind != null && talkState == "sent") return "working";
             if (r.Speaking) return "speaking";
-            return r.State == "needs_you" ? "needs" : r.State == "done" || r.State == "failed" || r.State == "working" ? r.State : "idle";
+            return r.State == "needs_you" ? "needs" : r.State == "background" ? "done" : r.State == "done" || r.State == "failed" || r.State == "working" ? r.State : "idle";
         }
 
         // The characters: on the bubble's top edge or inside it (the session it is about); with the
@@ -4531,13 +4574,24 @@ namespace ClaudeSpeaks
 
         // --- motion ---------------------------------------------------------------------------------
 
-        // Frames are drawn in step with the screen, and only while something moves.
-        void Run(bool on)
+        // Frames are drawn in step with the screen, and only while something moves; while only the
+        // steady motion of a light moves, from a timer instead (Pace).
+        void Run(bool on) { Pace(on, false); }
+
+        // Asking 25 ms of Windows' 15.6 ms timer gives a step every second tick, 32 a second
+        // (measured). Merely listening to CompositionTarget.Rendering keeps WPF drawing at the
+        // screen's rate, about 4% of a core even when nothing is drawn, so the timer replaces it.
+        void Pace(bool on, bool slowly)
         {
-            if (on == running) return;
+            slowly &= on;
+            if (on == running && slowly == slow) return;
+            if (!running) lastFrame = Ui.Now;
+            else if (slow) steadyTimer.Stop();
+            else CompositionTarget.Rendering -= Frame;
             running = on;
-            lastFrame = Ui.Now;
-            if (on) CompositionTarget.Rendering += Frame; else CompositionTarget.Rendering -= Frame;
+            slow = slowly;
+            if (!on) return;
+            if (slow) steadyTimer.Start(); else CompositionTarget.Rendering += Frame;
         }
 
         // One step of everything that moves: the panel and bubble unfolding, rows sliding in,
@@ -4560,7 +4614,7 @@ namespace ClaudeSpeaks
             double now = Ui.Now, dt = Math.Min(0.05, now - lastFrame);
             lastFrame = now;
             frames++;
-            bool again = false, expired = false, right = corner.EndsWith("right");
+            bool again = false, steady = false, expired = false, right = corner.EndsWith("right");  // again: at every frame of the screen
             if (dragging) { DragStep(); again = true; }
             if (talkState.Length > 0)
             {
@@ -4568,7 +4622,7 @@ namespace ClaudeSpeaks
                 Ui.MoveMicInk(now);
                 if (now >= talkUntil) { talkState = ""; expired = true; }
             }
-            if (now < wheelUntil) again = true;
+            if (now < wheelUntil) steady = true;  // only waits for that time
             else if (wheeling) { wheeling = false; expired = true; }  // the panel that came out for the wheel goes back
             again |= MoveSelector(dt);
 
@@ -4599,7 +4653,7 @@ namespace ClaudeSpeaks
                 bubbleSlide.X = (1 - shown) * (right ? 18 : -18);
                 if (shown < 1 && bubble.Goal > 0) again = true;
                 bubbleStrip.InvalidateVisual();
-                if (bubbleBadge.Moving) { bubbleBadge.InvalidateVisual(); again = true; }
+                if (bubbleBadge.Moving) { bubbleBadge.InvalidateVisual(); if (bubbleBadge.Steady) steady = true; else again = true; }
             }
             foreach (Row row in order)
             {
@@ -4607,17 +4661,18 @@ namespace ClaudeSpeaks
                 bool moved = Ui.Approach(ref row.Orb.Hot, row == hot ? 1 : 0, 16, dt);
                 row.Hot = row == hot ? 1 : 0;
                 moved |= row.Glow(dt);
-                if (moved || row.Orb.Moving)
+                bool quick = moved || row.Orb.Quick;
+                if (quick || row.Orb.Steady)
                 {
                     row.Orb.InvalidateVisual();
-                    again = true;
+                    if (quick) again = true; else steady = true;
                 }
                 if ((row.Speaking || row.Orb.Listening != null) && panel.IsVisible) row.Strip.InvalidateVisual();
-                if (row.TalkKind != null && row.Badge.Moving) { row.Badge.InvalidateVisual(); again = true; }
-                if (row.FlashText != null) again = true;  // so its end is noticed
+                if (row.TalkKind != null && row.Badge.Moving) { row.Badge.InvalidateVisual(); if (row.Badge.Steady) steady = true; else again = true; }
+                if (row.FlashText != null) steady = true;  // so its end is noticed
             }
-            if (expired) Render();
-            if (!again && !expired) Run(false);
+            if (expired) Render();  // which runs at every frame again, for whatever it started
+            else Pace(again || steady, !again);
         }
 
         // The frame around the light in focus glides from one light to the next.

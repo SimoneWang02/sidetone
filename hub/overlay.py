@@ -36,6 +36,8 @@ DEFAULTS = {
     "list_opacity": 1.0,
     "glass_clear": 50,  # how see-through the glass is, 0 (plain dark, no blur) to 100; 50 is the look it had
     "glass": "blur",  # blur = Windows blurs what is behind | acrylic = its heavier blur (the same picture as blur on Windows 11, measured on build 26300) | none = plain dark glass
+    # A soft dark halo behind the words on the glass, so that they read over a white window too.
+    "shadow_words": True,
     "flash_seconds": 4,
     # Reduce motion (2026-11-22, for people who find it distracting): the panel and bubble change
     # at once, with no springs, slides, pops or glints; the live voice levels still move. Also on
@@ -56,6 +58,9 @@ DEFAULTS = {
     # A session's permission mode as a small tag after its name in the details (Plan, Edits, Auto,
     # Bypass), only when it is not the default.
     "mode_label": True,
+    # A session's check of "done" settles to a thin outline once you have seen how its turn ended
+    # (Hub._at), so that the result you have not seen is the brightest. False = every check full.
+    "settle_seen": True,
     # A small pixel-art figure beside the speech bubble that acts what its session is doing
     # (hub/characters.py): none | familiars | operators | sketch (hub/sketch.py). None by default,
     # so that what people know does not change by itself.

@@ -1,4 +1,4 @@
-"""Manual check of the overlay window from WSL: python3 tests/overlay_check.py OUT_DIR [--glass] [--only=NAME]
+"""Manual check of the overlay window from WSL: python3 tests/overlay_check.py OUT_DIR [--glass [--behind=white|dark]] [--only=NAME]
 
 Starts the overlay by itself, feeds it made-up content, and saves a PNG of each view to OUT_DIR.
 The window is drawn opaque, and its picture is asked from the window itself, not copied from
@@ -9,7 +9,7 @@ its own over the overlay and the picture must hold none of that color (proof-*.p
 With --glass it also checks the real see-through glass, which only exists on the screen: for a
 few seconds it puts a striped test card of its own behind the overlay and copies that from the
 screen, and a picture is dropped if any always-on-top window of another program reached into
-it. It uses spare hotkeys so it can run next to the live overlay, and sends that one nothing.
+it. --behind=white or dark puts a plain page with lines of text there instead of the card. It uses spare hotkeys so it can run next to the live overlay, and sends that one nothing.
 """
 import json
 import math
@@ -37,7 +37,10 @@ def win(path):
     return subprocess.run(["wslpath", "-w", path], capture_output=True, text=True).stdout.strip()
 
 
-command = overlay.command(f"{ROOT}/overlay/overlay.ps1", lambda line: print(" ", line))
+# Built into a folder of its own: build() deletes the other programs in its folder, and the
+# live overlay's, when it is not running, would be one of them.
+program = overlay.build(f"{ROOT}/overlay/Overlay.cs", lambda line: print(" ", line), overlay.windows_folder() + "-check")
+command = [program] if program else overlay.command(f"{ROOT}/overlay/overlay.ps1", lambda line: print(" ", line))
 print("  starting", os.path.basename(command[0]))
 proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd="/mnt/c/Windows")
 replies = queue.Queue()
@@ -235,15 +238,16 @@ $w.Add_SourceInitialized({
   [void][Place.Win]::SetWindowPos($h, [IntPtr](-1), $x, $y, $wide, $high, 0x10)  # -1 on top of all, 0x10 without taking focus
 })
 $p = New-Object System.Windows.Controls.WrapPanel
-$colors = '#FFFFFF','#F4F4F4','#1E88E5','#FFFFFF','#E53935','#FDD835','#FFFFFF','#43A047','#111111','#FFFFFF'
+$colors = %s
 for ($i = 0; $i -lt 60; $i++) {
   $t = New-Object System.Windows.Controls.TextBlock
   $t.Text = 'The quick brown fox jumps over the lazy dog 0123456789'
   $t.Width = 360; $t.FontSize = 15; $t.Padding = '6,3,6,3'
   $t.Background = $colors[$i %% $colors.Length]
-  $t.Foreground = if ($colors[$i %% $colors.Length] -in '#111111','#1E88E5','#E53935','#43A047') { 'White' } else { 'Black' }
+  $t.Foreground = if ($colors[$i %% $colors.Length] -in '#111111','#1E88E5','#E53935','#43A047','#1E1E1E') { '#D4D4D4' } else { 'Black' }
   [void]$p.Children.Add($t)
 }
+$w.Background = $colors[0]  # past the lines' 360 px too
 $w.Content = $p
 $w.Add_ContentRendered({ [Console]::Out.WriteLine('up') })
 $timer = New-Object System.Windows.Threading.DispatcherTimer
@@ -254,8 +258,17 @@ $timer.Start()
 """
 
 
+# What lies behind the glass: the striped test card, or a plain white page (a browser, a light
+# theme) or a dark one (VS Code's dark theme), each with lines of text.
+BEHIND = next((a[9:] for a in sys.argv[1:] if a.startswith("--behind=")), "")
+CARD = {"white": "@('#FFFFFF')", "dark": "@('#1E1E1E')"}.get(
+    BEHIND, "'#FFFFFF','#F4F4F4','#1E88E5','#FFFFFF','#E53935','#FDD835','#FFFFFF','#43A047','#111111','#FFFFFF'")
+
+
 def glass_shot(name, seconds=12):
     """Capture the see-through overlay over our own test card (never over the user's screen)."""
+    if ONLY and not name.startswith(ONLY):
+        return
     b = bounds()
     if not b or not b.get("visible"):
         print(f"  {name}: not visible")
@@ -264,7 +277,7 @@ def glass_shot(name, seconds=12):
     x0, y0 = min(p[0] for p in b["pieces"]) - pad, min(p[1] for p in b["pieces"]) - pad
     x1, y1 = max(p[0] + p[2] for p in b["pieces"]) + pad, max(p[1] + p[3] for p in b["pieces"]) + pad
     behind = (x0 - 30, y0 - 30, x1 - x0 + 60, y1 - y0 + 60)
-    card = subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", BACKDROP % (*behind, seconds)],
+    card = subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", BACKDROP % (*behind, CARD, seconds)],
                             cwd="/mnt/c/Windows", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     up = card.stdout.readline().strip() == b"up"  # blocks until the card is drawn (or its process ended)
     time.sleep(2.6)  # the overlay climbs back on top of the card (it does so every 2 s)
@@ -378,6 +391,14 @@ shot("mode-key-refused", 0.6)
 send(type="banner")
 send(type="state", sessions=sessions(), history=HISTORY)
 send(type="peek", on=False)
+# notes waits on background work, beside sidetone done and api-server at work.
+send(type="state", sessions=[dict(r, state="background", title="Release notes", text="waiting on background work")
+                             if r["name"] == "notes" else r for r in sessions()], history=HISTORY)
+shot("background-closed", 1.0)
+send(type="peek", on=True)
+shot("background-open", 0.8)
+send(type="peek", on=False)
+send(type="state", sessions=sessions(), history=HISTORY)
 DRINKS = ["Tea", "Coffee, with milk and one sugar, in the large cup that is still in the cupboard above the sink", "Water"]
 
 
@@ -631,6 +652,31 @@ shot("context-open", 0.6)
 send(type="peek", on=False)
 send(type="state", sessions=sessions(context=CONTEXT, waiting=WAITING), history=HISTORY)
 shot("context-waiting")
+# Done you have not seen (`settle_seen`): three finished sessions; two were seen and their checks
+# settle to an outline, data-pipeline's is new. "-off": every check full, as before the setting.
+SEEN = {"sidetone": ("done", "Pushed, all up to date.", True), "api-server": ("done", "All forty two tests pass.", True),
+        "web-app": ("working", "Reading the code", False), "data-pipeline": ("done", "The export runs at two now.", False),
+        "notes": ("needs_you", "asks: May I delete the old notes?", False)}
+
+
+def seen_rows(settle=True):
+    rows = sessions()
+    for row in rows:
+        row["state"], row["text"], seen = SEEN[row["name"]]
+        row["seen"] = settle and seen
+    return rows
+
+
+send(type="flash", name="api-server", text="", seconds=0)  # no sentence left over from the views before
+for name, settle in (("done-seen-off", False), ("done-seen", True)):
+    send(type="state", sessions=seen_rows(settle), history=HISTORY)
+    shot(name)
+    send(type="peek", on=True)
+    shot(name + "-open", 0.6)
+    send(type="peek", on=False)
+send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="island", **HERE)
+shot("done-seen-island", 1.2)
+send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="bar", **HERE)
 # A session's figures in a line of their own under the rows: of the session in focus, and
 # of the one the mouse is on (which has four of them).
 USAGE = [["5H", 41, "", "2:39 AM"], ["7D", 86, "warn", "Sun"]]  # the plan's usage, at the foot of the card
@@ -1197,7 +1243,19 @@ if "--glass" in sys.argv:
         send(type="peek", on=True)
         time.sleep(0.8)
         glass_shot(f"glass-{kind}-open")
+        send(type="config", opaque=False, glass=kind, mode="dots", hotkeys=KEYS, shadow_words=False, **spot)  # the same without the halo
+        time.sleep(0.8)
+        glass_shot(f"glass-{kind}-open-no-shadow")
+        send(type="config", opaque=False, glass=kind, mode="dots", hotkeys=KEYS, shadow_words=True, **spot)
+        send(type="peek", on=True, over="web-app")  # its figures and its history
+        time.sleep(0.8)
+        glass_shot(f"glass-{kind}-history")
         send(type="peek", on=False)
+        send(type="request", name="web-app", color=COLORS[2], text="wants to: Push to the remote", detail="git push origin main",
+             keys="Ctrl+Alt+Y allow    Ctrl+Alt+N deny", hints=[["Ctrl+Alt+Y", "allow", ""], ["Ctrl+Alt+N", "deny", ""]], more=0)
+        time.sleep(0.8)
+        glass_shot(f"glass-{kind}-permission")
+        send(type="request")
         time.sleep(0.3)
         # A key's notice coming up while the card is out (the panel grows under the glass).
         send(type="config", opaque=False, glass=kind, mode="focus", hotkeys=KEYS, **spot)
@@ -1208,6 +1266,10 @@ if "--glass" in sys.argv:
         send(type="banner", text=None)
         time.sleep(0.8)
         glass_shot(f"glass-{kind}-focus")
+        send(type="config", opaque=False, glass=kind, mode="dots", hotkeys=KEYS, **spot)
+        send(type="state", sessions=seen_rows(), history=HISTORY)
+        time.sleep(0.8)
+        glass_shot(f"glass-{kind}-done-seen")
 
 proc.stdin.close()
 try:

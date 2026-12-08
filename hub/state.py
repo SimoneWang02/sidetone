@@ -188,7 +188,7 @@ class Session:
     name: str
     voice: str
     color: str = COLORS[0]  # its name is written in this color in the overlay
-    state: str = "idle"  # idle | working | needs_you | done | failed
+    state: str = "idle"  # idle | working | needs_you | done | background (done, its work still running) | failed
     title: str = ""  # a few words on what it is about: Claude Code's name for it, else see Hub._title_from
     named: str = ""  # that name as Claude Code has it; empty while the title is our own
     settled: bool = False  # our own title came from the first reply and stays; before that it follows the prompt
@@ -230,6 +230,9 @@ class Session:
     # It has hit the usage limit and that was said or shown: not news until a turn of its own
     # has ended well (see `Hub._limit_known`).
     limited: bool = False
+    # How its last turn ended has been seen: you were at it when it ended, or have chosen it, or
+    # its terminal came to the front since (see `Talk._at`). Its check settles to an outline.
+    done_seen: bool = False
 
     def snapshot(self) -> dict:
         now = time.monotonic()
@@ -306,7 +309,8 @@ class Sessions:
                 s = Session(id=sid, cwd=cwd or was["cwd"], name=was["name"],
                             voice=self.pinned.get(was["name"], was["voice"]), color=was["color"],
                             title=was["title"], named=was["named"], settled=was["settled"], given=was["given"],
-                            state=was["state"], note=was["note"], order=was["order"], muted=was.get("muted", False))
+                            state=was["state"], note=was["note"], order=was["order"], muted=was.get("muted", False),
+                            done_seen=was.get("done_seen", False))
             else:
                 name = self._unique_name(os.path.basename(cwd.rstrip("/")) or "session")
                 s = Session(id=sid, cwd=cwd, name=name, voice=self._voice_for(name), color=self._color_for(name),
@@ -363,7 +367,7 @@ class Sessions:
         second restart soon after the first does not lose them."""
         back = [{"id": s.id, "cwd": s.cwd, "name": s.name, "voice": s.voice, "color": s.color,
                  "title": s.title, "named": s.named, "settled": s.settled, "given": s.given,
-                 "state": s.state, "note": s.note, "muted": s.muted,
+                 "state": s.state, "note": s.note, "muted": s.muted, "done_seen": s.done_seen,
                  "seen_file": s.seen_file, "order": s.order} for s in self.by_id.values() if not s.standin]
         return sorted(back + list(self.kept.values()), key=lambda entry: entry["order"])
 
@@ -379,7 +383,7 @@ class Sessions:
         for order, entry in enumerate(entries if isinstance(entries, list) else [], 1):
             try:
                 sid, state = str(entry["id"]), str(entry.get("state") or "idle")
-                ended = state in ("idle", "done", "failed")  # a turn or a prompt that was open may be over by now
+                ended = state in ("idle", "done", "background", "failed")  # a turn or a prompt that was open may be over by now
                 self.kept[sid] = {
                     "id": sid, "cwd": str(entry.get("cwd") or ""), "name": str(entry["name"]),
                     "voice": str(entry["voice"]), "color": str(entry["color"]),
@@ -389,6 +393,7 @@ class Sessions:
                     "note": str(entry.get("note") or "") if ended else "",
                     "seen_file": bool(entry.get("seen_file")), "order": order,
                     "muted": bool(entry.get("muted")),
+                    "done_seen": bool(entry.get("done_seen")) and ended,
                 }
                 if self.kept[sid]["color"] not in self.colors:  # a color that is no longer handed out
                     self.kept[sid]["color"] = ""

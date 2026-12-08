@@ -91,8 +91,15 @@ class Hub(Permissions, Talk):
         self._stopping: dict[str, Stopping] = {}  # sessions asked to end their turn, until they have
         self._clear_stops()  # what a hub before this one asked for is not wanted any more
         self.talk_target: str | None = None  # session a spoken follow-up goes to
+        # The session you are at: chosen, typed or spoken to, its terminal in front. Not moved by
+        # a session that speaks, unlike `talk_target`: a voice does not move your eyes.
+        self._chosen: str | None = None
         self._kept_sessions: dict | None = None  # what sessions.json last said (see _keep_sessions)
         self._front = ""  # the terminal the editor last said you were in (see terminal_in_front)
+        self._at_terminal: dict[str, tuple[bool, float]] = {}  # terminal -> (you are at it, when its editor last said so), for editors that say both (see Permissions.editor_sees)
+        self._said_asking: set[str] = set()  # sessions whose open prompt was said and is held by no request: Claude Code's notice of it is not said
+        self._prompt_open: set[str] = set()  # sessions with a permission prompt open in their terminal that the hub holds no request for (see reconcile)
+        self._file_from: dict[str, float] = {}  # session id -> when its file's word on that is taken again (base.PROMPT_LAG)
         self._shown_by: dict[str, float] = {}  # terminal -> when a request of an editor that can show it last ended
         self._show_wanted: tuple[str, float] = ("", base.NEVER)  # a terminal asked to the front while its editor was between two requests
         self._shown_at: dict[str, float] = {}  # terminal -> when it was last asked to the front
@@ -118,6 +125,7 @@ class Hub(Permissions, Talk):
         self.history: collections.deque = collections.deque(maxlen=100)  # lines sessions said, newest last
         self._restore_sessions()
         self._talk_shown: tuple | None = None  # what the overlay shows for push-to-talk while it can still change session
+        self._stopping_shown = ""  # the session whose "Stopping" is on the overlay until it has stopped
         self._mic_meter = Meter()  # turns microphone audio into a loudness for the overlay
         self._talking: float | None = None  # when the talk key went down
         self._transcribing = False  # the key is up and the words are not out of the speech model yet
@@ -331,6 +339,7 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "turn moved on")
             if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
                 s.asking = ""  # its dialog was answered, or the turn ended without it
+                self._said_asking.discard(sid)
             # An agent in the background reports its steps under the session's id, also after the
             # session's own turn has ended: its row shows them, and the session is at its prompt.
             resting = bool(ev.get("agent_id")) and (s.state not in BUSY or s.resting)
@@ -345,6 +354,7 @@ class Hub(Permissions, Talk):
                     s.tasks.clear()
                 if base.typed(prompt):
                     s.yours = True
+                    self._at(s)
                     # You typed: you have moved on and the old line is stale. A voice follow-up
                     # arrives as markup, often while you have not heard the reply yet, so that
                     # reply stays in the queue and is spoken in full.
@@ -357,6 +367,11 @@ class Hub(Permissions, Talk):
                     if self.cfg.focus_on_prompt and self._target() is not s and not (self._talking or self._transcribing or self._pending):
                         self._focus_on(s)
                         log(self.cfg, "hub.log", f"focus on {s.name}: a prompt was typed to it")
+                elif sid in self._stopping:
+                    # A turn you did not start, while the stop is on. A refusal before it was of
+                    # the turn before: taken note of here, or it would be read as this turn's end.
+                    self._stopping[sid].noticed = time.time()
+                    self._own_step_refused(sid, self._stopping[sid])
             elif event == "PreToolUse":
                 s.state, s.activity, s.resting = "working", describe(ev.get("tool_name", ""), ev.get("tool_input") or {}), resting
             elif event in ("PostToolUse", "PostToolUseFailure"):
@@ -377,28 +392,35 @@ class Hub(Permissions, Talk):
                     waiting = [r for r in self.requests if r.session == sid and not r.confirmed]
                     if waiting:  # we know what it is asking for, so say that
                         waiting[0].confirmed = True
-                        if waiting[0].question:
-                            self._say(s, _read_out(waiting[0].question, waiting[0].place), "needs_you", "question")
-                        elif waiting[0].tool in OWN_DIALOG:
-                            self._say(s, _dialog_line(waiting[0].tool, waiting[0].tool_input), "needs_you", "question")
-                        else:
-                            self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
+                        self._say_asking(s, waiting[0])
                     else:
                         s.resting = s.resting or s.state not in BUSY  # outside a turn of its own it is an agent's prompt
                         s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
-                        self._say(s, s.asking or "I need your input", "needs_you", "notify")
+                        if sid in self._said_asking:
+                            self._said_asking.discard(sid)  # the notice of what was said as it asked
+                        else:
+                            self._say_asking(s)
                         s.asking = ""
             elif event == "Stop":
-                s.state, s.activity, s.turn_started = "done", "", None
+                # Its reply waits on work left running: a command, an agent (`background_tasks`
+                # is right in Stop; the file is for a Claude Code without it).
+                waiting = (any(isinstance(t, dict) and t.get("status") == "running" for t in ev.get("background_tasks") or [])
+                           or (claude_sessions.read(self.cfg.sessions_dir).get(sid) or {}).get("status") == "shell")
+                s.state, s.activity, s.turn_started = "background" if waiting else "done", "", None
+                s.done_seen = s.id == self._chosen
                 message = str(ev.get("last_assistant_message") or "")
                 speech = speech_from_message(message)
-                s.note = speech or "done"
+                s.note = speech or ("waiting on background work" if waiting else "done")
                 self._title_from(s, reply=speech, given=title_from_message(message))
                 if speech and speech != s.spoken and not self._spoken_without_hub(sid, speech):
                     self._say_line(s, speech, lang_from_message(message), "stop")
                 elif not speech:
-                    self._flash(s, "done")  # nothing is spoken for this turn, so show it instead
-                self._unstop(sid, "its turn ended by itself")
+                    self._end_unspoken(s)
+                stopping = self._stopping.get(sid)
+                # With agents of it stopped or still to stop, `reconcile` ends the stop: they would run on.
+                if stopping and not stopping.agents and all(a.done for a in s.agents.values()):
+                    self._stopped(s)
+                    self._unstop(sid, "its turn ended by itself")
                 # Kept until the next turn starts: once, the streamed batch with the line reached
                 # the hub six seconds after Stop had already said it, and it was said again.
                 s.spoken = speech or None
@@ -412,7 +434,22 @@ class Hub(Permissions, Talk):
                 s.note = f"error: {error}"
                 known = ev.get("error") == "rate_limit" and self._limit_known(s)
                 s.yours = False
-                self._say(s, f"I hit an error: {error}", "failed", "stop-failure", shown=known)
+                if ev.get("error") == "rate_limit":
+                    back = usage.clock(str(ev.get("last_assistant_message") or ""))
+                    line = "Usage limit reached." + (f" Back at {back}." if back else "")
+                else:
+                    line = f"I hit an error: {error}" if error != "unknown" else "My turn failed. The terminal says why."
+                self._say(s, line, "failed", "stop-failure", shown=known)
+            if sid in self._prompt_open:
+                self._prompt_stays(s)
+
+    def _prompt_stays(self, s) -> None:
+        """A permission prompt is open in the session's terminal (`_prompt_open`): it needs
+        you, whatever it has just reported. Outside a turn of its own the prompt is an
+        agent's. Call with the lock held."""
+        if s.state != "needs_you":
+            s.resting = s.resting or s.state not in BUSY
+            s.state, s.note = "needs_you", "needs your input"
 
     def _agent_event(self, s, ev: dict) -> None:
         """Which of a session's subagents run, for the small companions beside its character
@@ -492,6 +529,9 @@ class Hub(Permissions, Talk):
         self.followups.pop(sid, None)
         self._waiting.discard(sid)
         self._unstop(sid)
+        self._prompt_open.discard(sid)
+        self._file_from.pop(sid, None)
+        self._said_asking.discard(sid)
         self._clear_after.pop(sid, None)
         self._drop_aside(self._asides.get(sid))
         self._keep_followups()
@@ -545,6 +585,8 @@ class Hub(Permissions, Talk):
         focus = kept.get("focus")
         if isinstance(focus, str) and focus in self.sessions.by_id:
             self.talk_target = focus
+        if isinstance(kept.get("chosen"), str):
+            self._chosen = kept["chosen"]
         log(self.cfg, "hub.log", f"sessions from before the restart: {len(self.sessions.by_id)} back, "
                                  f"{len(self.sessions.kept)} expected")
 
@@ -553,7 +595,7 @@ class Hub(Permissions, Talk):
         hold words from a prompt). Call with the lock held."""
         # The last lines said go along, so that repeat and the history have something after a
         # restart.
-        kept = {"sessions": self.sessions.identities(), "focus": self.talk_target,
+        kept = {"sessions": self.sessions.identities(), "focus": self.talk_target, "chosen": self._chosen,
                 "history": [dict(e) for e in list(self.history)[-KEPT_LINES:]]}
         if kept == self._kept_sessions:
             return
@@ -590,11 +632,28 @@ class Hub(Permissions, Talk):
                         s.named = info["name"]
                         if not s.given:  # its own words for what it is doing say more than that name
                             s.title = short_title(info["name"])
+                    # A prompt the hub holds no request for: an agent's in the background, which
+                    # is on screen only once the hub has let go of it, and then for as long as
+                    # nobody answers. No hook says it is still open; the file does.
+                    if time.monotonic() >= self._file_from.get(s.id, base.NEVER):
+                        if claude_sessions.asks(info):
+                            self._prompt_open.add(s.id)
+                        elif s.id in self._prompt_open:
+                            self._prompt_open.discard(s.id)
+                            if s.state == "needs_you" and not any(r.session == s.id for r in self.requests):
+                                s.state, s.note = "working", ""
+                                changed = True
+                    if s.id in self._prompt_open and s.state != "needs_you":
+                        self._prompt_stays(s)
+                        changed = True
                     at_prompt = info["status"] in claude_sessions.AT_PROMPT and quiet > 3 and time.time() - info["status_at"] > 2
                     if (s.state in ("working", "needs_you") and (at_prompt or self._interrupted_beside_an_agent(s, info))
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks
                         self._settle(s.id, "interrupted")
                         s.state, s.activity, s.note, s.turn_started = "idle", "", "interrupted", None
+                        changed = True
+                    elif s.state == "background" and info["status"] == "idle" and at_prompt:  # its work ended without waking it
+                        s.state, s.note = "done", "done"
                         changed = True
                 elif s.seen_file and quiet > 5:  # it had a file and no longer does: the session is gone
                     self._forget(s.id, "session gone")
@@ -626,29 +685,54 @@ class Hub(Permissions, Talk):
                     self._not_ending(sid)
                     log(self.cfg, "hub.log", f"end [{sid[:8]}] not ended: its question was answered in its terminal, and it goes on")
                     changed = True
-            # A session that was asked to stop: its hook takes the file away as it ends the turn.
+            # A session that was asked to stop: its hook takes the file away as it ends a turn,
+            # and leaves one for each agent it ends. The stop stays until the turn and every
+            # agent have ended, so that none runs on; then it has stopped.
             for sid, stopping in list(self._stopping.items()):
-                s = self.sessions.by_id.get(sid)
+                s, now = self.sessions.by_id.get(sid), time.monotonic()
                 if not s:
                     self._unstop(sid)
-                elif not os.path.exists(self._stop_file(sid)):
-                    del self._stopping[sid]
+                    continue
+                ended = self._stopped_agents(sid)
+                for agent in ended:
+                    if agent in s.agents and not s.agents[agent].done:
+                        s.agents[agent].done = now - base.AGENT_CHEER  # stopped: it goes without a cheer
+                # The turn the notices of their end start has begun: for one stopped later, another comes.
+                noticed = stopping.noticed and all(at <= stopping.noticed for at in ended.values())
+                agents = any(not a.done for a in s.agents.values())
+                stopping.agents = stopping.agents or agents
+                if self._own_step_refused(sid, stopping):  # the turn it was in has ended
                     self._settle(sid, "stopped")
-                    s.state, s.activity, s.note, s.turn_started = "idle", "", "stopped", None
-                    if not (self._talking or self._transcribing or self._pending):
-                        self._talk("stopped", s, "Stopped", seconds=2.5)
-                    log(self.cfg, "hub.log", f"stop [{sid[:8]}] its turn was ended {time.monotonic() - stopping.at:.1f} s after the key")
+                    s.resting, s.turn_started = True, None  # what it shows from here on is its agents' work
+                    if not agents:
+                        s.state, s.activity, s.note, s.resting = "idle", "", "stopped", False
                     changed = True
-                elif s.state in BUSY:
+                if agents or self._in_turn(s):
                     stopping.busy = True
-                    if not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
+                    if self._in_turn(s) and not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
                         stopping.pressed = self._press(s)
-                elif stopping.busy or time.monotonic() - stopping.at > STOP_WAIT:
-                    if stopping.pressed and stopping.busy:
-                        s.note = "stopped"
-                        if not (self._talking or self._transcribing or self._pending):
-                            self._talk("stopped", s, "Stopped", seconds=2.5)
-                    self._unstop(sid, "Escape in its terminal ended the turn" if stopping.pressed else "its turn ended by itself")
+                elif stopping.said:
+                    # It has stopped, and the stop is kept for the turn the notices of its agents'
+                    # end start: that turn has come and gone, or none came.
+                    if noticed or now - stopping.said > STOP_WAIT:
+                        s.state, s.activity, s.note, s.resting, s.turn_started = "idle", "", "stopped", False, None
+                        self._unstop(sid, "the turn its agents' end started is over" if noticed else "no turn followed its agents' end")
+                        changed = True
+                elif stopping.told or (stopping.busy and (stopping.pressed or stopping.agents)):
+                    s.state, s.activity, s.note, s.resting, s.turn_started = "idle", "", "stopped", False, None
+                    self._stopped(s)
+                    log(self.cfg, "hub.log", f"stop [{sid[:8]}] stopped {now - stopping.at:.1f} s after the key")
+                    if stopping.agents and not noticed:
+                        # The notices of their end start a turn that may know nothing of the key
+                        # (measured: it went on with its plan) and takes them for finished.
+                        stopping.said = now
+                    else:
+                        self._unstop(sid)
+                    changed = True
+                elif s.state in BUSY:  # at work for an agent the hub has no record of
+                    stopping.busy = True
+                elif stopping.busy or now - stopping.at > STOP_WAIT:
+                    self._unstop(sid, "its turn ended by itself")
                     changed = True
             # Words that waited for a busy session go out once it is no longer busy. After a
             # reply that happens by itself (its new listener asks for them); after an interrupt
@@ -687,7 +771,7 @@ class Hub(Permissions, Talk):
             if speech:
                 self.last_event = time.monotonic()
                 s = self.sessions.touch(sid, ev.get("cwd", ""))
-                late = s.state == "done" and speech == s.spoken  # Stop got here first and said it
+                late = s.state in ("done", "background") and speech == s.spoken  # Stop got here first and said it
                 s.spoken = speech
                 self._title_from(s, reply=speech, given=title)
                 if not late:
@@ -1048,7 +1132,7 @@ class Hub(Permissions, Talk):
                 "color": s.color,
                 "state": s.state,
                 "title": s.title,
-                "text": self._stop_words(s.id) if s.id in self._stopping else s.activity if s.state == "working" else s.note,
+                "text": self._stop_words(s.id) or (s.activity if s.state == "working" else s.note),
                 "meta": base.gap(self.cfg).join(figures[key][0] for key in in_row if figures.get(key, ("",))[0]),
                 # Its figures for under the rows, each [what it is, the figure, its share of a
                 # whole or None, "warn" or ""], in the order of the settings. One that is not
@@ -1061,6 +1145,7 @@ class Hub(Permissions, Talk):
                 "speaking": s.id == speaking,
                 "target": len(self.sessions.by_id) > 1 and self._target() is s,  # in focus: follow-ups go here
                 "muted": s.muted,  # its own voice is off: a struck-out speaker at its light and by its name
+                "seen": s.state == "done" and s.done_seen and bool(self.cfg.overlay.get("settle_seen", True)),  # its check settles to an outline
                 "mode": base.MODE_LABELS.get(s.permission_mode, "") if self.cfg.overlay.get("mode_label") else "",
                 "synth": not self.speech.meter,  # no real loudness to draw: the overlay makes up a motion
                 # Its character's sheet ("" for none, or while it is being drawn): the figure by
@@ -1246,9 +1331,26 @@ class Hub(Permissions, Talk):
             said = base.FEEDBACK_WORDS.get(words, {}).get(lang, words)
             self._say(s, said, "allowed", "follow-up", self._voice_for(s, lang) if said != words else None)
 
-    def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False) -> None:
+    def _end_unspoken(self, s) -> None:
+        """A turn ended without its spoken line (`Config.unspoken_end`): mostly a reply that
+        waits on background work, and every turn of a session that never had a typed prompt.
+        Not while its turn is being stopped: "Stopped" says it. Call with the lock held."""
+        mode = self.cfg.unspoken_end
+        if mode in ("title", "sound") and self.sounds and not (self._quiet(s, "done") or s.id in self._stopping):
+            self.sounds.play("done")
+        if mode == "title":
+            self._say(s, f"{base.name_to_say(s)} is {s.note}", "done", "stop")
+        else:
+            self._flash(s, s.note)
+
+    def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False,
+             label: str | None = None) -> None:
         """A line of a session: said in its voice, and kept in the history. `shown`: only
-        shown at its light, as with its voice off (you know it already)."""
+        shown at its light, as with its voice off (you know it already). `label`: what is
+        said before it; None leaves that to the settings: who it is before what it asks
+        (`ask_name`), else its name before every line or none (`label`)."""
+        if label is None and kind == "needs_you" and self.cfg.ask_name:
+            label = self._who(s)
         if s.id in self._stopping and kind in ("done", "progress"):
             log(self.cfg, "hub.log", f"stop [{s.id[:8]}] not spoken, its turn is being stopped: {text[:80]}")
             return
@@ -1263,7 +1365,13 @@ class Hub(Permissions, Talk):
             if entry:
                 entry["shown"] = True  # read, not heard: nothing was missed
         else:
-            self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry))
+            self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry, label=label))
+
+    def _who(self, s) -> str:
+        """Who asks, said before a line in English in the session's own voice: its title,
+        or its name when the title is in a script that voice does not read (Chinese)."""
+        who = base.name_to_say(s)
+        return _spoken_name(s.name) if language.guess(who) in ("zh", "ja", "hi") else who
 
     def _spoken_without_hub(self, sid: str, speech: str) -> bool:
         """True if display.sh spoke this line itself while the hub was down (it leaves a marker)."""

@@ -56,6 +56,7 @@ class Talk:
             self._talking, self._mic = time.monotonic(), mic
             self._sent = None  # speaking again: what went out before stays out
             self.talk_target = s.id  # the session shown as listening is the one that gets it
+            self._at(s)
             if not (self._pending and self._pending.confirm):  # that one may be about to get its confirming tap
                 self._cancel_pending()
                 self._talk("listening", s)
@@ -107,6 +108,7 @@ class Talk:
                 ids = list(self.sessions.by_id) if self.cfg.talk_tap == "next" else []
                 if ids:
                     self.talk_target = ids[(ids.index(self._target().id) + 1) % len(ids)]
+                    self._at(self.sessions.by_id[self.talk_target])
                     self._talk("focus", self.sessions.by_id[self.talk_target], seconds=1.6)
                 else:
                     # Nothing follows a tap, so nothing else would take "Release to send" away:
@@ -434,14 +436,14 @@ class Talk:
             self._exit_anyway(s, "end_background: end")
         elif how == "ask":
             self._end_armed, self._end_anyway, self._clear_armed, self._clear_shown = (sid, time.monotonic()), True, None, ""
-            self._signal("queued", s, "It has background work. Press the end key again to end it.")
+            self._say(s, f"{base.name_to_say(s)} is still running something. Press again to end it.", "notice", "end")
             key = self.cfg.overlay.get("hotkeys", {}).get("end_session", "")
             if self.overlay:
                 # The key on a line of its own ("below"): the two do not fit on one.
                 self.overlay.send({"type": "banner", "icon": "end", "text": f"{s.name} has background work",
                                    "hint": f"{key} to end anyway" if key else "", "below": True, "seconds": base.END_ANYWAY})
         else:
-            self._signal("queued", s, "It asks in its terminal before it ends.")
+            self._say(s, f"{base.name_to_say(s)} asks in its terminal before it ends.", "notice", "end")
             if self.overlay:
                 self._clear_armed = self._end_armed = None  # its row takes the place of a question
                 self._clear_shown = ""
@@ -1113,7 +1115,7 @@ class Talk:
             self._talk("failed", s, "Taken back", seconds=2)
             log(self.cfg, "hub.log", f"follow-up [{s.id[:8]}] taken back {after}, before the session got it")
         elif interrupts(self.cfg) and self._stop_turn(s):
-            self._talk("stopped", s, "Taken back: stopping it", seconds=3)
+            self._talk("stopped", s, "Taken back: stopping it")
             log(self.cfg, "hub.log", f"follow-up [{s.id[:8]}] taken back {after}, when the session had it: its turn is being stopped")
         else:
             self._deliver(s, TAKE_BACK)
@@ -1124,23 +1126,61 @@ class Talk:
 
     # --- stopping a turn ---------------------------------------------------------------------
 
-    def _stop_file(self, sid: str) -> str:
-        return os.path.join(self.cfg.run, "stop", sid)
+    def _stop_file(self, sid: str, mark: str = "") -> str:
+        """A session's file for hooks/stop.sh, or with `mark` one of those beside it ("+" is in
+        no session id): "+all" refuses every step under its id for as long as it is there."""
+        return os.path.join(self.cfg.run, "stop", sid + mark)
+
+    def _own_step_refused(self, sid: str, stopping: Stopping) -> bool:
+        """Whether hooks/stop.sh has refused a step of the session's own since the last look,
+        which ended the turn it was in: the hook took the session's file. The file is put
+        back, for the end of a later turn to be seen too while the stop is on. Call with the
+        lock held."""
+        if os.path.exists(self._stop_file(sid)):
+            return False
+        if not stopping.told:
+            stopping.told = True
+            log(self.cfg, "hub.log", f"stop [{sid[:8]}] its turn was ended {time.monotonic() - stopping.at:.1f} s after the key")
+        try:
+            os.close(os.open(self._stop_file(sid), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
+        except OSError:
+            pass
+        return True
+
+    def _stopped_agents(self, sid: str) -> dict:
+        """The agents of a session that hooks/stop.sh has refused a step, which ends them, and
+        when (time.time). It leaves a file for each: no event reports that end (measured,
+        Claude Code 2.1.339)."""
+        ended = {}
+        try:
+            for name in os.listdir(os.path.join(self.cfg.run, "stop")):
+                if name.startswith(sid + "+") and name.endswith(".ended"):
+                    ended[name[len(sid) + 1:-len(".ended")]] = os.stat(self._stop_file(sid, name[len(sid):])).st_mtime
+        except OSError:
+            pass
+        return ended
 
     def _stop_turn(self, s) -> bool:
-        """Ask a session to end the turn it is in. Nothing outside a terminal can press Esc in
-        it, and a signal ends the whole session, so a file named after the session is left
-        for hooks/stop.sh, which ends the turn at the session's next tool call or as the one
-        that is running finishes. Until then the session is not spoken for: what it says
-        about that turn is not wanted. Call with the lock held."""
+        """Ask a session to end the turn it is in, and its agents to end. Nothing outside a
+        terminal can press Esc in it, and a signal ends the whole session, so files named
+        after the session are left for hooks/stop.sh, which then refuses every step under
+        the session's id, at its next tool call or as the one that is running finishes: its
+        own, which ends the turn, and its agents', which ends them. The hook takes the
+        session's own file as it refuses a step of its own (`_own_step_refused`); "+all" stays
+        until `reconcile` has seen the turn and every agent end. Until then the session is not
+        spoken for: what it says about that turn is not wanted. Call with the lock held."""
         if not SAFE_ID.match(s.id):
             return False
         try:
             os.makedirs(os.path.dirname(self._stop_file(s.id)), mode=0o700, exist_ok=True)
-            os.close(os.open(self._stop_file(s.id), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
+            for mark in ("", "+all"):  # in this order: without the first, "+all" says its own step was refused
+                os.close(os.open(self._stop_file(s.id, mark), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
         except OSError:
             return False
-        self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY, s.state in BUSY and self._press(s))
+        # Escape ends a turn, and closes a dialog; at a prompt where nothing is asked it does neither.
+        self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY,
+                                        (self._in_turn(s) or s.state == "needs_you") and self._press(s),
+                                        agents=any(not a.done for a in s.agents.values()))
         self.speech.drop_session(s.id)
         return True
 
@@ -1295,17 +1335,30 @@ class Talk:
         log(self.cfg, "hub.log", f"window of {name} ({tty}) asked to the front")
 
     def _stop_words(self, sid: str) -> str:
+        """What a session's row says while it is being stopped, "" when it is not."""
         stopping = self._stopping.get(sid)
-        return "Stopping" if stopping and stopping.pressed else "Stopping at its next step"
+        if not stopping or stopping.said:
+            return ""
+        return "Stopping" if stopping.pressed else "Stopping at its next step"
+
+    def _stopped(self, s) -> None:
+        """A session that was asked to stop has: shown, and answered as a key is (a sound of
+        its own, or the word in its voice). Call with the lock held."""
+        if not (self._talking or self._transcribing or self._pending):
+            self._talk("stopped", s, "Stopped", seconds=2.5)
+        self._signal("stopped", s, "Stopped.")
 
     def _unstop(self, sid: str, why: str = "") -> None:
         """The turn is over, or another one is wanted: nothing is to be stopped any more."""
         if self._stopping.pop(sid, None) is None:
             return
-        try:
-            os.unlink(self._stop_file(sid))
-        except OSError:
-            pass
+        if self._stopping_shown == sid:
+            self._talk(None)
+        for mark in ["+all", ""] + [f"+{agent}.ended" for agent in self._stopped_agents(sid)]:
+            try:
+                os.unlink(self._stop_file(sid, mark))
+            except OSError:
+                pass
         if why:
             log(self.cfg, "hub.log", f"stop [{sid[:8]}] not needed: {why}")
 
@@ -1318,9 +1371,10 @@ class Talk:
 
     def _stoppable(self):
         """The session whose turn the cancel key would end when there is nothing else for it
-        to cancel: the one in focus, while it works."""
+        to cancel: the one in focus, while it works or (`Config.cancel_at_prompt`) asks."""
         s = self._target() if interrupts(self.cfg) and self.cfg.cancel_stops != "sent" else None
-        return s if s and s.state == "working" and s.id not in self._stopping else None
+        states = BUSY if self.cfg.cancel_at_prompt else ("working",)
+        return s if s and s.state in states and s.id not in self._stopping else None
 
     def _expire(self, pending: Pending) -> None:
         """Nobody confirmed it in time: better dropped than sent late and out of context."""
@@ -1336,7 +1390,7 @@ class Talk:
         """The cancel key: stop recording, or take back a follow-up (one still being worked
         out, one on screen, or one sent in the last few seconds), or say no to the question of
         the clear or end key, or cut the line being spoken, or, with none of those, end the turn
-        of the session in focus."""
+        of the session in focus and its agents, refusing what it asks."""
         stopped = dropped = unasked = False
         with self.lock:
             talking, self._talking = self._talking, None
@@ -1365,8 +1419,10 @@ class Talk:
                 s = self._stoppable()
                 if not took_back and s and not self.speech.current and self._stop_turn(s):
                     stopped = True
-                    self._talk("stopped", s, self._stop_words(s.id), seconds=3)
-                    self._signal("failed")
+                    if self._refuse_all(s.id):
+                        self._stopping[s.id].pressed = True
+                    self._talk("stopped", s, self._stop_words(s.id))  # until it has stopped
+                    self._signal("failed", s, "Stopping.")
                     log(self.cfg, "hub.log", f"stop [{s.id[:8]}] asked for with the cancel key")
         if talking:
             self._mic.stop()
@@ -1499,6 +1555,7 @@ class Talk:
     def _focus_on(self, s) -> None:
         """Give this session the focus because the user chose it. Call with the lock held."""
         self.talk_target = s.id
+        self._at(s)
         self._focus_lost = ("", 0.0)  # chosen by hand: nothing to reach back to
         if self._talk_shown:  # what is on screen for push-to-talk follows the focus
             if self._pending:
@@ -1520,15 +1577,24 @@ class Talk:
         with self.lock:
             same, self._front = tty == self._front, tty
             s = next((x for x in self.sessions.by_id.values() if tty and x.tty == tty), None)
-            if not s or (same and not switched) or self._target() is s:
-                return None
-            if time.monotonic() - self._shown_at.get(tty, base.NEVER) < SHOWN_ECHO:
+            if not s or time.monotonic() - self._shown_at.get(tty, base.NEVER) < SHOWN_ECHO:
                 return None  # the editor only did as asked, for a focus that has moved on since
-            self._focus_on(s)
-            name = s.name
-        log(self.cfg, "hub.log", f"focus on {name}: its terminal ({tty}) came to the front")
-        self.publish()
+            news = self._at(s)  # in front of you, even where the focus does not move
+            name = None if (same and not switched) or self._target() is s else s.name
+            if name:
+                self._focus_on(s)
+        if name:
+            log(self.cfg, "hub.log", f"focus on {name}: its terminal ({tty}) came to the front")
+        if name or news:
+            self.publish()
         return name
+
+    def _at(self, s) -> bool:
+        """You are at this session: how its turn ended counts as seen, and so does the end of
+        the turn it is in. Returns whether that is news. Call with the lock held."""
+        news = self._chosen != s.id or (s.state == "done" and not s.done_seen)
+        self._chosen, s.done_seen = s.id, True
+        return news
 
     def _target(self):
         """Who a follow-up goes to: the chosen session, else the one that spoke last, else the newest."""
@@ -1561,6 +1627,7 @@ class Talk:
         # bubble.
         quiet = quiet or (state in ("transcribing", "sent", "queued", "stopped", "focus") and not self.cfg.overlay.get("sent_first"))
         self._talk_shown = (state, text, hint) if state in ("listening", "ready") else None
+        self._stopping_shown = s.id if s and state == "stopped" and not seconds else ""
         self._aside_shown = None  # whatever is shown now, it is not a side question being answered
         self._usage_shown = False
         if self.overlay:
