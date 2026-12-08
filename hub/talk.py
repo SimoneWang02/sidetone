@@ -1336,9 +1336,9 @@ class Talk:
 
     def _stoppable(self):
         """The session whose turn the cancel key would end when there is nothing else for it
-        to cancel: the one in focus, while it works."""
+        to cancel: the one in focus, while it works or asks."""
         s = self._target() if interrupts(self.cfg) and self.cfg.cancel_stops != "sent" else None
-        return s if s and s.state == "working" and s.id not in self._stopping else None
+        return s if s and s.state in BUSY and s.id not in self._stopping else None
 
     def _expire(self, pending: Pending) -> None:
         """Nobody confirmed it in time: better dropped than sent late and out of context."""
@@ -1354,7 +1354,7 @@ class Talk:
         """The cancel key: stop recording, or take back a follow-up (one still being worked
         out, one on screen, or one sent in the last few seconds), or say no to the question of
         the clear or end key, or cut the line being spoken, or, with none of those, end the turn
-        of the session in focus."""
+        of the session in focus and its agents, refusing what it asks."""
         stopped = dropped = unasked = False
         with self.lock:
             talking, self._talking = self._talking, None
@@ -1383,6 +1383,8 @@ class Talk:
                 s = self._stoppable()
                 if not took_back and s and not self.speech.current and self._stop_turn(s):
                     stopped = True
+                    if self._refuse_all(s.id):
+                        self._stopping[s.id].pressed = True
                     self._talk("stopped", s, self._stop_words(s.id))  # until it has stopped
                     self._signal("failed", s, "Stopping.")
                     log(self.cfg, "hub.log", f"stop [{s.id[:8]}] asked for with the cancel key")

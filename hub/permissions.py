@@ -131,6 +131,16 @@ class Permissions:
                 s.state, s.activity, s.note, s.turn_started = "idle", "", "interrupted", None
         self.publish()
 
+    def _refuse_all(self, sid: str) -> bool:
+        """The cancel key on a session that asks: each open request of it, and of its agents,
+        is refused with `interrupt`, which ends the turn as Esc at the prompt does. True if it
+        had one. Call with the lock held."""
+        asking = [r for r in self.requests if r.session == sid]
+        for req in asking:
+            req.message, req.interrupt = base.STOP_TOLD, True
+            self._resolve(req, "deny", "the cancel key")
+        return bool(asking)
+
     def _settle(self, sid: str, why: str, tool: str | None = None, tool_input: dict | None = None, agents: bool = False) -> None:
         """Close a session's open requests; with a tool given, only the one for that exact call.
         Without one (its turn moved on), not those of its subagents: one sent to the background

@@ -1002,6 +1002,19 @@ class Permissions(HubCase):
         base.MIN_SHOWN = 0
         return hub
 
+    def test_the_cancel_key_refuses_every_request_of_the_session_in_focus_and_no_other(self):
+        hub = self.make()
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        own = hub.request_permission(ask())
+        agents = hub.request_permission(ask(agent_id="a1", command="npm run build"))
+        other = hub.request_permission(ask(sid="s2", cwd="/work/beta"))
+        hub.talk_target = "s1"
+        hub.cancel()
+        self.assertEqual([(r.decision, r.interrupt) for r in (own, agents, other)],
+                         [("deny", True), ("deny", True), (None, False)])
+        self.assertEqual(self.session("s2")["state"], "needs_you")
+        self.assertEqual(self.overlay.of("request")[-1]["name"], "beta")
+
     def test_request_shows_and_allow_answers_it(self):
         hub = self.make()
         req = hub.request_permission(ask())
@@ -1105,7 +1118,7 @@ class Questions(HubCase):
         shown = self.overlay.of("request")[-1]
         self.assertEqual((shown["text"], shown["options"]), ("asks: Which drink?", ["Tea", "Coffee", "Water"]))
         self.assertEqual(shown["place"], "1 of 2")
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["option1", "option2", "option3"])
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["cancel", "option1", "option2", "option3"])
         self.assertFalse(hub.decide("allow"))  # a question is not a yes/no
         self.assertFalse(hub.choose(4))  # there is no fourth option
         self.assertTrue(hub.choose(2))
@@ -1125,7 +1138,7 @@ class Questions(HubCase):
         hub.on_overlay({"type": "ready"})
         shown = self.overlay.of("request")[-1]
         self.assertEqual((shown["text"], shown["options"]), ("asks: Which drink?", ["Tea", "Coffee", "Water"]))
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["option1", "option2", "option3"])
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["cancel", "option1", "option2", "option3"])
         self.assertTrue(hub.choose(2))
 
     def test_an_answer_given_with_the_keys_is_met_with_a_sound_not_read_back(self):
@@ -1182,7 +1195,7 @@ class Questions(HubCase):
                          ("Which fruits?", ["Apple", "Banana", "Cherry"], [False, False, False]))
         self.assertIn("Ctrl+Alt+Y confirms", shown()["keys"])
         self.assertEqual(shown()["hints"], [["Ctrl+Alt+1", "tick", "3"], ["Ctrl+Alt+Y", "confirms", ""]])
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "option1", "option2", "option3"])
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "cancel", "option1", "option2", "option3"])
         self.assertFalse(hub.decide("allow"), "nothing is ticked yet")
         self.assertTrue(hub.choose(3))
         self.assertTrue(hub.choose(1))
@@ -2436,11 +2449,13 @@ class PushToTalk(HubCase):
         hub, _, _ = self.stopped_beside_agents()
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
         self.assertEqual(self.notice(), (None, None))
+        self.assertTrue(hub.speech.wait_idle(5))  # "Stopping." is said here, and the key would cut that first
         hub.cancel()
-        hub.focus(1)  # another notice took its place: that one is not taken down
-        shown = self.notice()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.talk_start()
+        hub.cancel()  # another notice took its place: that one is not taken down
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="or this"))
-        self.assertEqual(self.notice(), shown)
+        self.assertEqual(self.notice(), ("Cancelled", 1.5))
 
     def test_a_turn_that_ends_by_itself_after_the_key_says_stopped_too(self):
         hub, _, _ = self.stopped_beside_agents()
@@ -2877,8 +2892,8 @@ class PushToTalk(HubCase):
         hub.publish()
         arrows = ["focus_next", "focus_prev", "mute_session"]  # there are two sessions: to move between, and to mute one of
         self.assertEqual(self.overlay.of("keys")[-1]["live"], arrows)
-        hub.request_permission(ask(sid="a", cwd="/w/a"))
-        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "deny"] + arrows)
+        hub.request_permission(ask(sid="a", cwd="/w/a"))  # the session in focus asks: the cancel key would refuse and stop it
+        self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "cancel", "deny"] + arrows)
         hub.talk_start()
         self.assertEqual(self.overlay.of("keys")[-1]["live"], ["allow", "cancel", "deny"] + arrows)
 
@@ -3193,6 +3208,28 @@ class ClaudeCodesOwnRecords(HubCase):
         hub.reconcile()
         self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "interrupted"))
         self.assertTrue(req.done.is_set())
+
+    def test_a_session_stopped_while_it_asks_has_stopped_once_it_is_at_its_prompt(self):
+        hub = self.make()
+        hub.overlay = overlay = FakeOverlay()
+        hub.on_event(ev("UserPromptSubmit"))
+        hub.talk_target = "s1"
+        hub.publish()
+        req = hub.request_permission(ask())
+        self.assertIn("cancel", overlay.of("keys")[-1]["live"])
+        hub.cancel()
+        self.assertEqual((req.decision, req.interrupt), ("deny", True))
+        notice = lambda: overlay.of("talk")[-1].get("text")  # noqa: E731
+        self.assertEqual(notice(), "Stopping")
+        self.record("s1", "busy")
+        self.quiet_for(10)
+        hub.reconcile()
+        self.assertEqual(notice(), "Stopping")
+        self.record("s1", "idle")
+        hub.reconcile()
+        self.assertEqual(notice(), "Stopped")
+        self.assertEqual((self.session()["state"], self.session()["note"]), ("idle", "stopped"))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
 
     def test_esc_with_a_command_left_running_shows_idle_too(self):
         hub = self.make()
@@ -4086,6 +4123,22 @@ class ThroughTheHooks(HubCase):
         decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
         self.assertEqual(decision["behavior"], "deny")
         self.assertIn("overlay", decision["message"])
+        self.assertNotIn("interrupt", decision)  # the deny key refuses that request, and the turn goes on
+        self.spoken()
+
+    def test_the_cancel_key_on_a_session_that_asks_refuses_and_ends_its_turn(self):
+        """The key did nothing while a prompt was open. It means "stop everything" there too:
+        the request is refused with `interrupt`, which ends the turn as Esc at the prompt
+        does, and the stop is set as for a session at work, should the turn go on all the same."""
+        hub = self.hub
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        proc = self.start_permission_hook()
+        hub.talk_target = "s1"
+        hub.cancel()
+        decision = json.loads(proc.communicate(timeout=5)[0])["hookSpecificOutput"]["decision"]
+        self.assertEqual((decision["behavior"], decision.get("interrupt")), ("deny", True))
+        self.assertIn("cancel key", decision["message"])
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "stop", "s1")))
         self.spoken()
 
     def test_words_spoken_at_a_permission_prompt_turn_it_down_and_follow_as_the_next_message(self):

@@ -671,7 +671,7 @@ class Hub(Permissions, Talk):
                         stopping.said = time.monotonic()
                         log(self.cfg, "hub.log", f"stop [{sid[:8]}] its agents ended {stopping.said - stopping.at:.1f} s after the key")
                     else:
-                        self._unstop(sid, "Escape in its terminal ended the turn")
+                        self._unstop(sid, "its turn was interrupted at once")
                     changed = True
                 elif s.state in BUSY:  # at work for an agent the hub has no record of
                     stopping.busy = True

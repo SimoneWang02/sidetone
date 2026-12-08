@@ -38,7 +38,7 @@ class Stopping:
     """A session that was asked to end its turn (see Hub._stop_turn)."""
     at: float
     busy: bool  # it has been seen in the middle of a turn since it was asked
-    pressed: bool = False  # Escape was typed into its terminal through the editor: stopped at once
+    pressed: bool = False  # stopped at once: Escape was typed into its terminal through the editor, or its request refused with `interrupt`
     taken: bool = False  # its own step took the file: its turn has ended, its agents are still to end
     said: float = 0.0  # when "Stopped" was said with its file kept on, for the turn its agents' notice starts
 
@@ -211,6 +211,8 @@ OWN_SESSION = re.compile(r"CLAUDECODE\Z|CLAUDE_(PID|EFFORT)\Z|CLAUDE_CODE_(CHILD
 
 
 # What Claude is told when its request is turned down because the user began to speak to it.
+# What a session is told when the cancel key ends its turn (hooks/stop.sh says the same at its next step).
+STOP_TOLD = "The user stopped this turn with the cancel key. Do not go on with it unless they ask."
 VOICE_AT_PROMPT = ("Not approved for now: the user is answering by voice with more details instead of a yes or a no. "
                    "Do not retry this or work around it; their message follows.")
 
@@ -249,6 +251,7 @@ class Request:
     questions: list = field(default_factory=list)  # for AskUserQuestion: the questions, each with options
     answers: dict = field(default_factory=dict)  # question text -> chosen option label
     message: str = ""  # with a deny: what Claude is told beside it (it reads this as the tool's output, not as the user)
+    interrupt: bool = False  # with a deny: the turn ends with it, as Esc at the prompt ends it (the cancel key)
     ticked: set = field(default_factory=set)  # a question with several choices to tick: those ticked so far, counted from 0
     shells: set | None = None  # the session's commands that were already running when it asked (None: not known)
     agent: str = ""  # the subagent that asks (Claude Code's agent_id), "" for the session itself

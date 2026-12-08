@@ -212,6 +212,8 @@ class Handler(BaseHTTPRequestHandler):
                 decision["updatedPermissions"] = [{"type": "setMode", "mode": hub.cfg.plan_approved_mode, "destination": "session"}]
         if req.decision == "deny":
             decision["message"] = req.message or "Denied by the user from the sidetone overlay."
+            if req.interrupt:
+                decision["interrupt"] = True
         self._reply({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}})
 
     def _listen(self, hub: Hub, body: dict) -> None:
