@@ -380,6 +380,14 @@ shot("mode-key-refused", 0.6)
 send(type="banner")
 send(type="state", sessions=sessions(), history=HISTORY)
 send(type="peek", on=False)
+# notes waits on background work, beside sidetone done and api-server at work.
+send(type="state", sessions=[dict(r, state="background", title="Release notes", text="waiting on background work")
+                             if r["name"] == "notes" else r for r in sessions()], history=HISTORY)
+shot("background-closed", 1.0)
+send(type="peek", on=True)
+shot("background-open", 0.8)
+send(type="peek", on=False)
+send(type="state", sessions=sessions(), history=HISTORY)
 DRINKS = ["Tea", "Coffee, with milk and one sugar, in the large cup that is still in the cupboard above the sink", "Water"]
 
 

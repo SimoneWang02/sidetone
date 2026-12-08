@@ -393,16 +393,20 @@ class Hub(Permissions, Talk):
                         self._say(s, s.asking or "I need your input", "needs_you", "notify")
                         s.asking = ""
             elif event == "Stop":
-                s.state, s.activity, s.turn_started = "done", "", None
+                # Its reply waits on work left running: a command, an agent (`background_tasks`
+                # is right in Stop; the file is for a Claude Code without it).
+                waiting = (any(isinstance(t, dict) and t.get("status") == "running" for t in ev.get("background_tasks") or [])
+                           or (claude_sessions.read(self.cfg.sessions_dir).get(sid) or {}).get("status") == "shell")
+                s.state, s.activity, s.turn_started = "background" if waiting else "done", "", None
                 s.done_seen = s.id == self._chosen
                 message = str(ev.get("last_assistant_message") or "")
                 speech = speech_from_message(message)
-                s.note = speech or "done"
+                s.note = speech or ("waiting on background work" if waiting else "done")
                 self._title_from(s, reply=speech, given=title_from_message(message))
                 if speech and speech != s.spoken and not self._spoken_without_hub(sid, speech):
                     self._say_line(s, speech, lang_from_message(message), "stop")
                 elif not speech:
-                    self._flash(s, "done")  # nothing is spoken for this turn, so show it instead
+                    self._end_unspoken(s)
                 self._unstop(sid, "its turn ended by itself")
                 # Kept until the next turn starts: once, the streamed batch with the line reached
                 # the hub six seconds after Stop had already said it, and it was said again.
@@ -417,7 +421,12 @@ class Hub(Permissions, Talk):
                 s.note = f"error: {error}"
                 known = ev.get("error") == "rate_limit" and self._limit_known(s)
                 s.yours = False
-                self._say(s, f"I hit an error: {error}", "failed", "stop-failure", shown=known)
+                if ev.get("error") == "rate_limit":
+                    back = usage.clock(str(ev.get("last_assistant_message") or ""))
+                    line = "Usage limit reached." + (f" Back at {back}." if back else "")
+                else:
+                    line = f"I hit an error: {error}" if error != "unknown" else "My turn failed. The terminal says why."
+                self._say(s, line, "failed", "stop-failure", shown=known)
 
     def _agent_event(self, s, ev: dict) -> None:
         """Which of a session's subagents run, for the small companions beside its character
@@ -603,6 +612,9 @@ class Hub(Permissions, Talk):
                         self._settle(s.id, "interrupted")
                         s.state, s.activity, s.note, s.turn_started = "idle", "", "interrupted", None
                         changed = True
+                    elif s.state == "background" and info["status"] == "idle" and at_prompt:  # its work ended without waking it
+                        s.state, s.note = "done", "done"
+                        changed = True
                 elif s.seen_file and quiet > 5:  # it had a file and no longer does: the session is gone
                     self._forget(s.id, "session gone")
                     changed = True
@@ -694,7 +706,7 @@ class Hub(Permissions, Talk):
             if speech:
                 self.last_event = time.monotonic()
                 s = self.sessions.touch(sid, ev.get("cwd", ""))
-                late = s.state == "done" and speech == s.spoken  # Stop got here first and said it
+                late = s.state in ("done", "background") and speech == s.spoken  # Stop got here first and said it
                 s.spoken = speech
                 self._title_from(s, reply=speech, given=title)
                 if not late:
@@ -1253,6 +1265,18 @@ class Hub(Permissions, Talk):
             lang = base.fixed_language(self.cfg) or lang
             said = base.FEEDBACK_WORDS.get(words, {}).get(lang, words)
             self._say(s, said, "allowed", "follow-up", self._voice_for(s, lang) if said != words else None)
+
+    def _end_unspoken(self, s) -> None:
+        """A turn ended without its spoken line (`Config.unspoken_end`): mostly a reply that
+        waits on background work, and every turn of a session that never had a typed prompt.
+        Not while its turn is being stopped: "Stopped" says it. Call with the lock held."""
+        mode = self.cfg.unspoken_end
+        if mode in ("title", "sound") and self.sounds and not (self._quiet(s, "done") or s.id in self._stopping):
+            self.sounds.play("done")
+        if mode == "title":
+            self._say(s, f"{base.name_to_say(s)} is {s.note}", "done", "stop")
+        else:
+            self._flash(s, s.note)
 
     def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False) -> None:
         """A line of a session: said in its voice, and kept in the history. `shown`: only

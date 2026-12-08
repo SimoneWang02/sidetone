@@ -436,14 +436,14 @@ class Talk:
             self._exit_anyway(s, "end_background: end")
         elif how == "ask":
             self._end_armed, self._end_anyway, self._clear_armed, self._clear_shown = (sid, time.monotonic()), True, None, ""
-            self._signal("queued", s, "It has background work. Press the end key again to end it.")
+            self._say(s, f"{base.name_to_say(s)} is still running something. Press again to end it.", "notice", "end")
             key = self.cfg.overlay.get("hotkeys", {}).get("end_session", "")
             if self.overlay:
                 # The key on a line of its own ("below"): the two do not fit on one.
                 self.overlay.send({"type": "banner", "icon": "end", "text": f"{s.name} has background work",
                                    "hint": f"{key} to end anyway" if key else "", "below": True, "seconds": base.END_ANYWAY})
         else:
-            self._signal("queued", s, "It asks in its terminal before it ends.")
+            self._say(s, f"{base.name_to_say(s)} asks in its terminal before it ends.", "notice", "end")
             if self.overlay:
                 self._clear_armed = self._end_armed = None  # its row takes the place of a question
                 self._clear_shown = ""

@@ -412,13 +412,13 @@ class State(HubCase):
         self.assertEqual(self.session()["state"], "working")
         hub.on_event(ev("Stop", last_assistant_message="no tag here"))
         self.assertEqual(self.session()["state"], "done")
-        self.assertEqual(self.spoken(), ["I need your input"])
+        self.assertEqual(self.spoken(), ["I need your input", "alpha is done"])
 
     def test_api_error_is_spoken(self):
         hub = self.make()
         hub.on_event(ev("StopFailure", error="rate_limit"))
         self.assertEqual(self.session()["state"], "failed")
-        self.assertEqual(self.spoken(), ["I hit an error: rate limit"])
+        self.assertEqual(self.spoken(), ["Usage limit reached."])
 
     def test_session_end_forgets_the_session(self):
         hub = self.make()
@@ -431,7 +431,7 @@ class AtTheUsageLimit(HubCase):
     """The usage limit is the account's. On 2026-11-26 three sessions with agents in the
     background reached it and said so eight times in two minutes, one of them five times."""
 
-    LINE = "I hit an error: rate limit"
+    LINE = "Usage limit reached."
     WAKE = "<task-notification>\n<task-id>a7002a890bf6a6002</task-id>\n</task-notification>"
 
     def limit(self, sid="s1", **extra):
@@ -484,7 +484,7 @@ class AtTheUsageLimit(HubCase):
         self.assertEqual(self.spoken(), [self.LINE, self.LINE])
 
     def test_a_typed_prompt_is_answered_and_a_turn_that_ends_well_makes_it_news_again(self):
-        hub = self.make()
+        hub = self.make(unspoken_end="off")  # its turns that end well have no line
         self.woken("a")
         self.woken("b")
         self.assertEqual(self.spoken(), [self.LINE])
@@ -922,7 +922,7 @@ class OverlayFeed(HubCase):
         self.assertEqual((flash["state"], flash["text"]), ("needs_you", "I need your input"))
 
     def test_turn_without_a_spoken_line_flashes_done(self):
-        hub = self.make()
+        hub = self.make(unspoken_end="off")
         hub.on_event(ev("Stop", last_assistant_message="no tag"))
         self.assertEqual(self.overlay.of("flash")[-1]["text"], "done")
 
@@ -986,7 +986,7 @@ class OverlayFeed(HubCase):
         demo.run(hub, speed=200)
         spoken = self.spoken()
         self.assertIn("All forty two tests pass.", spoken)
-        self.assertIn("I hit an error: rate limit", spoken)
+        self.assertIn("Usage limit reached.", spoken)
         self.assertEqual(self.hub.snapshot()["sessions"], [])
 
 

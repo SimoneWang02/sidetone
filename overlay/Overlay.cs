@@ -186,6 +186,7 @@ namespace ClaudeSpeaks
             switch (state)
             {
                 case "working": return Working;
+                case "background": return Working;
                 case "needs_you": return Amber;
                 case "done": return Done;
                 case "failed": return Failed;
@@ -500,6 +501,14 @@ namespace ClaudeSpeaks
                     Point p0 = new Point(c.X - 5.6 * k, c.Y + 0.4 * k), p1 = new Point(c.X - 1.8 * k, c.Y + 4.4 * k), p2 = new Point(c.X + 5.8 * k, c.Y - 4.2 * k);
                     dc.DrawLine(pen, p0, new Point(p0.X + (p1.X - p0.X) * first, p0.Y + (p1.Y - p0.Y) * first));
                     if (second > 0) dc.DrawLine(pen, p1, new Point(p1.X + (p2.X - p1.X) * second, p1.Y + (p2.Y - p1.Y) * second));
+                    break;
+                }
+                case "background":
+                {
+                    // Its turn is over and its work runs on: the blue of work, but still, and three
+                    // dots where "done" has its check.
+                    dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
+                    for (int i = -1; i <= 1; i++) dc.DrawEllipse(Brushes.White, null, new Point(c.X + 5 * i, c.Y), 1.7, 1.7);
                     break;
                 }
                 case "failed":

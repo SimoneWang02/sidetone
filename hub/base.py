@@ -497,6 +497,9 @@ class Config:
     # still says it. News again once a turn has ended well. Off: every session says it every
     # time.
     limit_once: bool = True
+    # A turn that ends without its spoken line: "title" (a short sound, then "<title> is done",
+    # or "is waiting on background work"), "sound" (the sound only) or "off" (only shown).
+    unspoken_end: str = "title"
     # Claude Code's telemetry posts each permission mode change to the hub (`sidetone mode-events
     # on` writes these and the same in ~/.claude/settings.json): a port on 127.0.0.1 (0: none) and
     # the secret every post must carry. Telemetry cannot use a Unix socket, so this is the hub's one TCP port.
@@ -539,7 +542,7 @@ class Config:
         for key in ("voices", "voice_pool", "colors", "label", "max_age", "idle_exit", "default_voice", "speed",
                     "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "stop_at_once", "followup_when", "voice_at_prompt", "plan_approved_mode", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
                     "followup_confirm", "end_background", "end_progress", "words_in_terminal", "whisper_language", "whisper_lean", "whisper_mixed", "whisper_unsure", "keep_recordings", "push_to_mute", "push_to_mute_key", "whisper_unload_minutes", "talk_tap", "focus_reach_back", "focus_on_prompt", "titles", "reply_language", "language_voices",
-                    "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "limit_once", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
+                    "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "limit_once", "unspoken_end", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
             if key in user:
                 setattr(cfg, key, user[key])
         wanted = user.get("overlay") or {}
@@ -609,6 +612,12 @@ def _runs(shell: str, command: str) -> bool:
 def _spoken_name(name: str) -> str:
     """A session's name as it is said aloud: "api-server" becomes "api server"."""
     return re.sub(r"[-_.]+", " ", name).strip()
+
+
+def name_to_say(s) -> str:
+    """Who a session is, said aloud: its title, which tells sessions of one folder apart by
+    ear ("sidetone 6" does not), else its name."""
+    return s.title.rstrip(" .!?\u2026") or _spoken_name(s.name)
 
 
 KEPT_LINES = 40  # how many of the last lines said are kept across a restart
