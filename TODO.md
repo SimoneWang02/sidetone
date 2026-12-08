@@ -348,6 +348,10 @@ moves the hooks out of the checkout.
       **Agreed by the author, 2026-12-07, by voice** (design proposal 7: Look, Motion,
       Characters, Marks, History and Usage; Hearing beside Talking).
 - [ ] Mode tags in alarm colors. — "Permission Mode Colors", Calm or Bright.
+      **Decided otherwise by the author, 2026-12-07, by voice:** kept as they are ("I'll keep
+      them as they are"): they copy Claude Code's terminal (no tag for the default mode, Auto
+      yellow), which people already know; Auto in grey "doesn't do much", and a tag hidden
+      for one's usual mode would make Auto and the default look alike.
 - [ ] Keys drawn three ways. — One way to draw a key.
 - [ ] The listening light looks like the speaking one. — "Listening Light", Bars or Meter.
 - [ ] The mixed-language check is slow on the processor for long takes. — Skip it on the
