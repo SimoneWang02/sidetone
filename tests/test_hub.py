@@ -2412,9 +2412,19 @@ class PushToTalk(HubCase):
         self.assertTrue(os.path.exists(on), "one of the two is still at work")
         hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", agent_id="a2"))
         hub.reconcile()
-        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
         self.assertEqual(self.talks()[-1], ("stopped", "a", "Stopped"))
         self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        # The notices of their end start a turn that takes them for finished (in the lab it said
+        # "both agents finished their eight runs" of which they had made three): not said, and
+        # refused a step, as the stop is kept for it.
+        self.assertTrue(os.path.exists(on) and os.path.exists(own))
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(on))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Both agents finished their eight runs.")))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertNotIn("Both agents finished their eight runs.", " ".join(self.spoken()))
+        self.assertEqual([t for t in self.talks() if t[2] == "Stopped"], [("stopped", "a", "Stopped")], "said once")
 
     def test_a_turn_that_ends_by_itself_leaves_the_stop_for_its_agents(self):
         hub, own, on = self.stopped_beside_agents("a1")
