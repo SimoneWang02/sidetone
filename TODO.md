@@ -359,6 +359,9 @@ moves the hooks out of the checkout.
       grouping the options ... they look good"). Writing Ctrl Alt out twice was offered and
       not taken.
 - [ ] The listening light looks like the speaking one. — "Listening Light", Bars or Meter.
+      **Decided otherwise by the author, 2026-12-07:** left as it is: the listening light only
+      shows while you hold the talk key yourself, the bubble says "Release to send", and the
+      key cuts a session that speaks, so the two are rarely seen together.
 - [ ] The mixed-language check is slow on the processor for long takes. — Skip it on the
       processor for takes over a minute, as a setting's default.
 - [ ] `sidetone status` and `hub.log` say nothing when there is no overlay. — One line each.
