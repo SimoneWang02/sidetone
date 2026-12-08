@@ -18,6 +18,16 @@ State: working
   streamed batch with the line already said by `Stop` is not said again in this state either.
   Tests: `tests/test_silent_end.py` (`NameToSay`, `TurnWithoutALine`).
 
+- **The end key's question is said, not a sound** (`hub/talk.py` `_end_held`): "<title> is
+  still running something. Press again to end it." and "<title> asks in its terminal before it
+  ends.", in the session's voice, whatever `talk_feedback` is (before: the "queued" sound and no
+  words with the default). Tests: `tests/test_session_keys.py` (the end key with background work).
+- **The usage limit says when work can go on** (`hub/hub.py`, `StopFailure`): "Usage limit
+  reached. Back at 4:20 AM.", the time from the event's `last_assistant_message`
+  (`usage.clock`); "Usage limit reached." when it has none. No reason given ("unknown"): "My
+  turn failed. The terminal says why." Other errors as before ("I hit an error: server error").
+  Tests: `tests/test_silent_end.py` (`UsageLimitSaysWhen`), `tests/test_hub.py` (`AtTheUsageLimit`).
+
 ## 5. Not checked
 
 (filled in at the end)

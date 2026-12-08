@@ -353,17 +353,18 @@ class SessionKeys(HubCase):
         asked = self.overlay.of("banner")[-1]
         self.assertEqual((asked["icon"], asked["text"], asked["hint"], asked["below"], asked["seconds"]),
                          ("end", "a has background work", "Ctrl+Alt+Minus to end anyway", True, base.END_ANYWAY))
-        self.assertEqual(hub.sounds.played, ["queued"])
+        self.assertEqual(self.spoken(), ["a is still running something. Press again to end it."])  # said, not a sound
+        self.assertEqual(hub.sounds.played, [])
         self.assertFalse(editor.wake.is_set(), "nothing is answered before you say so")
         hub.reconcile()
-        self.assertEqual(hub.sounds.played, ["queued"], "asked once, however long it waits")
+        self.assertEqual(len(self.spoken()), 1, "asked once, however long it waits")
         hub.on_overlay({"type": "hotkey", "name": "end_session"})
         self.assertEqual(self.overlay.of("banner")[-1]["text"], "Ending a\u2026")
         self.assertEqual(hub.editor_done(editor), [{"pid": 4001, "key": "confirm"}])
         editor = hub.editor_waits([4001, 4002], opens=True, confirms=True)
         hub.on_event(ev("SessionEnd", sid="a", reason="prompt_input_exit"))
         self.assertEqual(editor.close, [4001])
-        self.assertEqual(hub.sounds.played, ["queued", "ended"])
+        self.assertEqual(hub.sounds.played, ["ended"])
 
     def test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question(self):
         hub = self.make(end_background="end")
@@ -408,6 +409,7 @@ class SessionKeys(HubCase):
             self.asks(hub)
             said = self.overlay.of("banner")[-1]
             self.assertEqual((said["icon"], said["text"], said["hint"]), ("end", "a asks in its terminal", ""), setting)
+            self.assertEqual(self.spoken()[-1], "a asks in its terminal before it ends.", setting)
             hub.on_overlay({"type": "hotkey", "name": "end_session"})  # not an answer: the first question again
             self.assertEqual(self.overlay.of("banner")[-1]["text"], "End a?")
             self.assertFalse(editor.wake.is_set(), setting)
@@ -447,7 +449,7 @@ class SessionKeys(HubCase):
         self.assertEqual(hub._ending, {})
         hub.on_event(ev("SessionEnd", sid="a", reason="prompt_input_exit"))
         self.assertEqual(editor.close, [])
-        self.assertEqual(hub.sounds.played, ["queued"])
+        self.assertEqual(hub.sounds.played, [])
         # The same when the hub looks first: the question goes from the overlay by itself.
         hub.talk_target = "b"
         hub.on_overlay({"type": "hotkey", "name": "end_session"})

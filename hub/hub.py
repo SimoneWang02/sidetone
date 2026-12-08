@@ -416,7 +416,12 @@ class Hub(Permissions, Talk):
                 s.note = f"error: {error}"
                 known = ev.get("error") == "rate_limit" and self._limit_known(s)
                 s.yours = False
-                self._say(s, f"I hit an error: {error}", "failed", "stop-failure", shown=known)
+                if ev.get("error") == "rate_limit":
+                    back = usage.clock(str(ev.get("last_assistant_message") or ""))
+                    line = "Usage limit reached." + (f" Back at {back}." if back else "")
+                else:
+                    line = f"I hit an error: {error}" if error != "unknown" else "My turn failed. The terminal says why."
+                self._say(s, line, "failed", "stop-failure", shown=known)
 
     def _agent_event(self, s, ev: dict) -> None:
         """Which of a session's subagents run, for the small companions beside its character

@@ -1,4 +1,5 @@
-"""A turn that ends without its spoken line is not silent.
+"""A turn that ends without its spoken line is not silent; the end key's question and the usage
+limit are said in words.
 
 Run: ~/.local/share/kokoro/venv/bin/python -I -m unittest discover -s tests
 """
@@ -114,6 +115,24 @@ class TurnWithoutALine(HubCase):
     def test_the_done_sound_has_a_shape_of_its_own(self):
         self.assertIn("done", sounds.TONES)
         self.assertNotIn(sounds.TONES["done"], [t for name, t in sounds.TONES.items() if name != "done"])
+
+
+class UsageLimitSaysWhen(HubCase):
+    LAST = ("You've hit your monthly spend limit · raise it at https://claude.ai/settings/usage "
+            "· your 5-hour limit resets 4:20am (America/New_York)")
+
+    def test_back_at_the_reset_time(self):
+        self.make()
+        self.hub.on_event(ev("StopFailure", error="rate_limit", last_assistant_message=self.LAST))
+        self.assertEqual(self.spoken(), ["Usage limit reached. Back at 4:20 AM."])
+
+    def test_without_a_time(self):
+        self.make(limit_once=False)
+        for sid, extra in (("a", dict(error="rate_limit", last_assistant_message="Limit reached")), ("b", dict(error="unknown")),
+                           ("c", {}), ("d", dict(error="server_error"))):
+            self.hub.on_event(ev("StopFailure", sid=sid, cwd=f"/w/{sid}", **extra))
+        self.assertEqual(self.spoken(), ["Usage limit reached.", "My turn failed. The terminal says why.",
+                                         "My turn failed. The terminal says why.", "I hit an error: server error"])
 
 
 if __name__ == "__main__":

@@ -418,7 +418,7 @@ class State(HubCase):
         hub = self.make()
         hub.on_event(ev("StopFailure", error="rate_limit"))
         self.assertEqual(self.session()["state"], "failed")
-        self.assertEqual(self.spoken(), ["I hit an error: rate limit"])
+        self.assertEqual(self.spoken(), ["Usage limit reached."])
 
     def test_session_end_forgets_the_session(self):
         hub = self.make()
@@ -431,7 +431,7 @@ class AtTheUsageLimit(HubCase):
     """The usage limit is the account's. On 2026-11-26 three sessions with agents in the
     background reached it and said so eight times in two minutes, one of them five times."""
 
-    LINE = "I hit an error: rate limit"
+    LINE = "Usage limit reached."
     WAKE = "<task-notification>\n<task-id>a7002a890bf6a6002</task-id>\n</task-notification>"
 
     def limit(self, sid="s1", **extra):
@@ -985,7 +985,7 @@ class OverlayFeed(HubCase):
         demo.run(hub, speed=200)
         spoken = self.spoken()
         self.assertIn("All forty two tests pass.", spoken)
-        self.assertIn("I hit an error: rate limit", spoken)
+        self.assertIn("Usage limit reached.", spoken)
         self.assertEqual(self.hub.snapshot()["sessions"], [])
 
 
