@@ -263,6 +263,8 @@ moves the hooks out of the checkout.
       keep full size. Pictures: https://claude.ai/artifact/BjmR6HDE1Sq4zh91C9zhea
 - [ ] Copied voices wait a second before any sound. — Stream them: the first piece after 79
       ms; the joins checked by ear.
+      **Decided by the author, 2026-12-07:** later, with the cloned voice in step 3 ("put it
+      with the voice cloning for later"); 4 of their last 500 lines were in a copied voice.
 - [ ] A cut "Sent.", "Allowed." or "Denied." is said again (talk to two sessions quickly:
       "Sent." three times). — Don't bring those back once cut; a side question's answer
       still comes back.
@@ -349,6 +351,9 @@ voice, and the wait for the transcript.
       The scripts are in `clone/` (its README says how to set it up).
       The author, 2026-11-22: "that's a side quest, it's not urgent"; so it comes last in
       this step.
+      With it: stream copied voices (Pocket's `generate_audio_stream`: the first piece after
+      79 ms in place of the whole first sentence after 1.0 s, up to 1.8 s), the joins checked
+      by ear (night review, voice, section 4.5; moved here 2026-12-07).
       The author, 2026-11-26: "I want to register my voice and I want to make it very
       conversational, like very casual ... what are the factors?" Kept by then: 450
       recordings, 101 min (91 English, 11 Italian), past the hour that step (2) waits for,
