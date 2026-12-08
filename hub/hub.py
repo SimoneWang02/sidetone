@@ -118,6 +118,7 @@ class Hub(Permissions, Talk):
         self.history: collections.deque = collections.deque(maxlen=100)  # lines sessions said, newest last
         self._restore_sessions()
         self._talk_shown: tuple | None = None  # what the overlay shows for push-to-talk while it can still change session
+        self._stopping_shown = ""  # the session whose "Stopping" is on the overlay until it has stopped
         self._mic_meter = Meter()  # turns microphone audio into a loudness for the overlay
         self._talking: float | None = None  # when the talk key went down
         self._transcribing = False  # the key is up and the words are not out of the speech model yet
@@ -398,7 +399,10 @@ class Hub(Permissions, Talk):
                     self._say_line(s, speech, lang_from_message(message), "stop")
                 elif not speech:
                     self._flash(s, "done")  # nothing is spoken for this turn, so show it instead
-                if all(a.done for a in s.agents.values()):  # else they would run on: `reconcile` waits for them
+                stopping = self._stopping.get(sid)
+                if stopping and all(a.done for a in s.agents.values()):  # else they would run on: `reconcile` waits for them
+                    if not stopping.said:
+                        self._stopped(s)
                     self._unstop(sid, "its turn ended by itself")
                 # Kept until the next turn starts: once, the streamed batch with the line reached
                 # the hub six seconds after Stop had already said it, and it was said again.
@@ -632,6 +636,7 @@ class Hub(Permissions, Talk):
             for sid, stopping in list(self._stopping.items()):
                 s = self.sessions.by_id.get(sid)
                 agents = bool(s) and any(not a.done for a in s.agents.values())
+                ended = bool(s) and any(a.done >= stopping.at for a in s.agents.values())  # since the key
                 if not s:
                     self._unstop(sid)
                 elif not os.path.exists(self._stop_file(sid)):
@@ -643,24 +648,35 @@ class Hub(Permissions, Talk):
                         changed = True
                     if agents:
                         continue
-                    self._unstop(sid)
                     if not self._in_turn(s):  # else a notice of an agent's end has it at work again
                         s.state, s.activity, s.note, s.resting = "idle", "", "stopped", False
-                    if not (self._talking or self._transcribing or self._pending):
-                        self._talk("stopped", s, "Stopped", seconds=2.5)
+                    if not stopping.said:
+                        self._stopped(s)
+                    self._unstop(sid)
                     changed = True
-                elif s.state in BUSY:
+                elif self._in_turn(s) or agents:
                     stopping.busy = True
-                    if not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
+                    if self._in_turn(s) and not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
                         stopping.pressed = self._press(s)
-                elif agents:
-                    pass  # its own turn ended by itself: the stop is kept for them
+                elif stopping.said:
+                    if time.monotonic() - stopping.said > STOP_WAIT:
+                        self._unstop(sid, "no turn of its own followed its agents' end")
+                        changed = True
+                elif stopping.busy and (stopping.pressed or ended):
+                    # Its own turn is over and so is every agent: stopped. Where agents ended, their
+                    # notice now starts a turn that knows nothing of the key: the file stays for it.
+                    s.state, s.activity, s.note, s.resting, s.turn_started = "idle", "", "stopped", False, None
+                    self._stopped(s)
+                    if ended:
+                        stopping.said = time.monotonic()
+                        log(self.cfg, "hub.log", f"stop [{sid[:8]}] its agents ended {stopping.said - stopping.at:.1f} s after the key")
+                    else:
+                        self._unstop(sid, "Escape in its terminal ended the turn")
+                    changed = True
+                elif s.state in BUSY:  # at work for an agent the hub has no record of
+                    stopping.busy = True
                 elif stopping.busy or time.monotonic() - stopping.at > STOP_WAIT:
-                    if stopping.pressed and stopping.busy:
-                        s.note = "stopped"
-                        if not (self._talking or self._transcribing or self._pending):
-                            self._talk("stopped", s, "Stopped", seconds=2.5)
-                    self._unstop(sid, "Escape in its terminal ended the turn" if stopping.pressed else "its turn ended by itself")
+                    self._unstop(sid, "its turn ended by itself")
                     changed = True
             # Words that waited for a busy session go out once it is no longer busy. After a
             # reply that happens by itself (its new listener asks for them); after an interrupt
@@ -1060,7 +1076,7 @@ class Hub(Permissions, Talk):
                 "color": s.color,
                 "state": s.state,
                 "title": s.title,
-                "text": self._stop_words(s.id) if s.id in self._stopping else s.activity if s.state == "working" else s.note,
+                "text": self._stop_words(s.id) or (s.activity if s.state == "working" else s.note),
                 "meta": base.gap(self.cfg).join(figures[key][0] for key in in_row if figures.get(key, ("",))[0]),
                 # Its figures for under the rows, each [what it is, the figure, its share of a
                 # whole or None, "warn" or ""], in the order of the settings. One that is not

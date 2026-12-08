@@ -1113,7 +1113,7 @@ class Talk:
             self._talk("failed", s, "Taken back", seconds=2)
             log(self.cfg, "hub.log", f"follow-up [{s.id[:8]}] taken back {after}, before the session got it")
         elif interrupts(self.cfg) and self._stop_turn(s):
-            self._talk("stopped", s, "Taken back: stopping it", seconds=3)
+            self._talk("stopped", s, "Taken back: stopping it")
             log(self.cfg, "hub.log", f"follow-up [{s.id[:8]}] taken back {after}, when the session had it: its turn is being stopped")
         else:
             self._deliver(s, TAKE_BACK)
@@ -1145,7 +1145,7 @@ class Talk:
                 os.close(os.open(self._stop_file(s.id, agents), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
         except OSError:
             return False
-        self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY, s.state in BUSY and self._press(s))
+        self._stopping[s.id] = Stopping(time.monotonic(), s.state in BUSY, self._in_turn(s) and self._press(s))
         self.speech.drop_session(s.id)
         return True
 
@@ -1300,13 +1300,25 @@ class Talk:
         log(self.cfg, "hub.log", f"window of {name} ({tty}) asked to the front")
 
     def _stop_words(self, sid: str) -> str:
+        """What a session's row says while it is being stopped, "" when it is not."""
         stopping = self._stopping.get(sid)
-        return "Stopping" if stopping and stopping.pressed else "Stopping at its next step"
+        if not stopping or stopping.said:
+            return ""
+        return "Stopping" if stopping.pressed else "Stopping at its next step"
+
+    def _stopped(self, s) -> None:
+        """A session that was asked to stop has: shown, and answered as a key is (a sound of
+        its own, or the word in its voice). Call with the lock held."""
+        if not (self._talking or self._transcribing or self._pending):
+            self._talk("stopped", s, "Stopped", seconds=2.5)
+        self._signal("stopped", s, "Stopped.")
 
     def _unstop(self, sid: str, why: str = "") -> None:
         """The turn is over, or another one is wanted: nothing is to be stopped any more."""
         if self._stopping.pop(sid, None) is None:
             return
+        if self._stopping_shown == sid:
+            self._talk(None)
         for agents in (False, True):
             try:
                 os.unlink(self._stop_file(sid, agents))
@@ -1371,8 +1383,8 @@ class Talk:
                 s = self._stoppable()
                 if not took_back and s and not self.speech.current and self._stop_turn(s):
                     stopped = True
-                    self._talk("stopped", s, self._stop_words(s.id), seconds=3)
-                    self._signal("failed")
+                    self._talk("stopped", s, self._stop_words(s.id))  # until it has stopped
+                    self._signal("failed", s, "Stopping.")
                     log(self.cfg, "hub.log", f"stop [{s.id[:8]}] asked for with the cancel key")
         if talking:
             self._mic.stop()
@@ -1567,6 +1579,7 @@ class Talk:
         # bubble.
         quiet = quiet or (state in ("transcribing", "sent", "queued", "stopped", "focus") and not self.cfg.overlay.get("sent_first"))
         self._talk_shown = (state, text, hint) if state in ("listening", "ready") else None
+        self._stopping_shown = s.id if s and state == "stopped" and not seconds else ""
         self._aside_shown = None  # whatever is shown now, it is not a side question being answered
         self._usage_shown = False
         if self.overlay:

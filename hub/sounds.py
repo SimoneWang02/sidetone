@@ -33,6 +33,8 @@ TONES = {
     # A session ended with the end key: down a minor third and then to the octave below, slower
     # than "cleared" and ending lower than "voice_off", like a door shutting.
     "ended": [(392.0, 0.06), (311.1, 0.06), (196.0, 0.17)],
+    # A session has stopped after the cancel key: one low note, the only sound that does not move.
+    "stopped": [(261.6, 0.2)],
 }
 
 

@@ -40,6 +40,7 @@ class Stopping:
     busy: bool  # it has been seen in the middle of a turn since it was asked
     pressed: bool = False  # Escape was typed into its terminal through the editor: stopped at once
     taken: bool = False  # its own step took the file: its turn has ended, its agents are still to end
+    said: float = 0.0  # when "Stopped" was said with its file kept on, for the turn its agents' notice starts
 
 
 @dataclass

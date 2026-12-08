@@ -2406,6 +2406,103 @@ class PushToTalk(HubCase):
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
         self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [], "a prompt of yours calls all of it off")
 
+    def notice(self):
+        """The last notice on the overlay: (its words, the seconds it stays; 0 = until replaced)."""
+        last = self.overlay.of("talk")[-1]
+        return last.get("text"), last.get("seconds")
+
+    def test_stopping_stays_up_through_a_long_step_and_stopped_follows(self):
+        """A session in a step of 17 s: "Stopping" was gone after 3 s and "Stopped" came when
+        the step was over, so for 14 s nothing said the key had been taken (the hooks
+        session's lab, 2026-12-07)."""
+        hub, own, _ = self.stopped_beside_agents()
+        hub.sounds = FakeSounds()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        os.unlink(own)  # hooks/stop.sh, as its step ends
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(hub.sounds.played, ["stopped"])
+
+    def test_stopping_and_stopped_are_said_where_answers_are_words(self):
+        hub, own, _ = self.stopped_beside_agents(talk_feedback="voice")
+        self.assertEqual(self.spoken(), ["Stopping."])
+        os.unlink(own)
+        hub.reconcile()
+        self.assertEqual(self.spoken(), ["Stopping.", "Stopped."])
+
+    def test_a_stop_that_is_called_off_takes_stopping_down(self):
+        hub, _, _ = self.stopped_beside_agents()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="do this instead"))
+        self.assertEqual(self.notice(), (None, None))
+        hub.cancel()
+        hub.focus(1)  # another notice took its place: that one is not taken down
+        shown = self.notice()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="or this"))
+        self.assertEqual(self.notice(), shown)
+
+    def test_a_turn_that_ends_by_itself_after_the_key_says_stopped_too(self):
+        hub, _, _ = self.stopped_beside_agents()
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("All done.")))
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+
+    def only_an_agent_at_work(self):
+        """The session's own turn has ended and its agent works on; the cancel key, and the
+        agent's next step is refused, which ends it."""
+        hub = self.make()
+        hub.sounds = FakeSounds()
+        agent = dict(agent_id="a1", agent_type="general-purpose")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
+        hub.on_event(ev("SubagentStart", sid="a", cwd="/w/a", **agent))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("An agent is at it."),
+                        background_tasks=[{"id": "a1", "type": "subagent", "status": "running"}]))
+        self.spoken()
+        hub.on_event(ev("PreToolUse", sid="a", cwd="/w/a", tool_name="Bash", tool_input={"command": "npm test"}, **agent))
+        hub.talk_target = "a"
+        hub.cancel()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.reconcile()
+        self.assertEqual(self.notice(), ("Stopping at its next step", 0))
+        hub.on_event(ev("SubagentStop", sid="a", cwd="/w/a", **agent))
+        hub.reconcile()
+        return hub, os.path.join(self.tmp, "stop", "a")
+
+    def test_with_only_an_agent_at_work_stopped_comes_when_the_agent_ends(self):
+        """It came when the session, woken by the agent's notice, was refused a step of its
+        own, and never when that session only answered (the hooks session's lab, 2026-12-07)."""
+        hub, own = self.only_an_agent_at_work()
+        self.assertEqual(self.notice(), ("Stopped", 2.5))
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertEqual(hub.sounds.played, ["failed", "stopped"])
+        self.assertTrue(os.path.exists(own), "the turn the agent's notice starts would go on with the plan, not told why")
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.reconcile()
+        self.assertTrue(os.path.exists(own))
+        os.unlink(own)  # hooks/stop.sh: its first step is refused
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual((self.row()["state"], self.row()["text"]), ("idle", "stopped"))
+        self.assertEqual(hub.sounds.played, ["failed", "stopped"], "said once")
+
+    def test_a_session_that_only_answers_its_agents_notice_is_not_said_to_have_stopped_twice(self):
+        hub, own = self.only_an_agent_at_work()
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="<task-notification>\n<task-id>a1</task-id>\n</task-notification>"))
+        hub.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("The agent was stopped.")))
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual(hub.sounds.played, ["failed", "stopped"])
+        self.assertNotIn("The agent was stopped.", " ".join(self.spoken()))
+
+    def test_a_stop_kept_for_a_notice_that_never_comes_is_let_go(self):
+        hub, own = self.only_an_agent_at_work()
+        hub.reconcile()
+        self.assertTrue(os.path.exists(own))
+        hub._stopping["a"].said -= base.STOP_WAIT + 1
+        hub.reconcile()
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "stop")), [])
+        self.assertEqual(self.row()["text"], "stopped")
+
     def test_the_cancel_key_can_be_kept_from_stopping_sessions(self):
         hub = self.make(cancel_stops="sent")
         hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="go"))
