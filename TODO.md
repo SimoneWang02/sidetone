@@ -316,6 +316,8 @@ moves the hooks out of the checkout.
       description). Picture: https://claude.ai/artifact/PHmjNyAui5uppp3fhyss18
 - [ ] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
       "Speech" renamed "Hearing".
+      **Agreed by the author, 2026-12-07, by voice** (design proposal 7: Look, Motion,
+      Characters, Marks, History and Usage; Hearing beside Talking).
 - [ ] Mode tags in alarm colors. — "Permission Mode Colors", Calm or Bright.
 - [ ] Keys drawn three ways. — One way to draw a key.
 - [ ] The listening light looks like the speaking one. — "Listening Light", Bars or Meter.
