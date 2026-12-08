@@ -247,6 +247,9 @@ moves the hooks out of the checkout.
       since the night; files already there keep their permissions. — Make every file that
       gets the secret 0600, and the state folder 0700 (`voice.log` has every spoken line);
       before the first public version.
+      **Decided otherwise by the author, 2026-12-07, by voice:** it waits for the Mac work,
+      as the run folder above: it only matters on a computer shared with other users, and
+      on Windows with WSL there are none.
 - [ ] Reduce Motion still spins the working arc. — A still arc and a steady needs-you light.
 - [ ] The bubble and the request shrink with twenty sessions. — Keep them full size; only
       the bar and rows shrink (a mend, no setting).
