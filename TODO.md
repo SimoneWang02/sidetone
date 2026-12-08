@@ -226,6 +226,12 @@ moves the hooks out of the checkout.
       voice ("count as 400,000"); built the same evening (`context_window`).**
 - [ ] The Mac and Linux branch is 312 commits behind main (2026-12-07). — Decide whether
       the first version waits for it; if yes, merge main into it before more features land.
+      **Decided by the author, 2026-12-07, by voice:** the first version does not wait ("I
+      would do the conversion to Mac and Linux another time when we have a first version to
+      release"). Main is merged into the branch once, after the first version is out; until
+      then nobody spends time on it (320 commits behind by then, 10 files in conflict, and
+      about 1,300 lines added to `Overlay.cs` since the fork that the Swift and Qt overlays
+      lack).
 - [ ] A run folder made by another user (only without `XDG_RUNTIME_DIR`, so on every Mac).
       The hooks and the extension refuse one that is not yours or is a link; the hub does
       not yet. — Make the hub refuse it too, before the first public version (the Mac
@@ -652,6 +658,8 @@ all the features that we've done". Told in reply: the Mac, native Windows and Li
 real machine; proposed: all platforms in it, Windows with WSL as the finished one and the others
 called previews until a person has followed `docs/testing/` (on that branch) on each. The author, of trying
 them: "before releasing, I'll try them"; whether any is called a preview is open.
+Changed 2026-12-07, by voice: the first version is Windows with WSL only; Mac and Linux come
+after it (step 2, "The Mac and Linux branch").
 
 - [ ] Packaging as a Claude Code plugin, so it installs in one step.
 - [ ] `install.sh` checks Claude Code's version and says what is needed (the night review of
