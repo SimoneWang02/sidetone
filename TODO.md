@@ -170,30 +170,57 @@ background work" are one change; a prompt spoken at once needs a new extension; 
 moves the hooks out of the checkout.
 
 - [ ] A turn that ends without its spoken line is silent: one in 130 turns, mostly replies
-      that wait on background work. — Say "<name> is done" in the session's voice; a
-      setting, on.
+      that wait on background work. **Decided by the author, 2026-12-07, by voice:** a new
+      short "done" sound, then "<title> is done", or "<title> is waiting on background work"
+      when the session file says `shell`; the session's title, not its folder name and
+      number ("sidetone 6" is not recognizable by ear, the author). A setting: Sound and
+      Title (default), Sound Only, Off. Goes with "waiting on background work" as a state of
+      its own (research's report, section 9, item 3): one change.
+- [ ] Open, raised with the item above: every spoken name ("sidetone 6 needs you") says the
+      folder and a number, which the author cannot tell apart by ear. Say the title there
+      too?
 - [ ] A background agent's permission prompt can sit open for minutes while the light says
       "done" (a proven bug, left as a decision). — Read Claude Code's session file, which
-      says `waiting`, and show "needs you".
+      says `waiting`, and show "needs you". **Agreed by the author, 2026-12-07, by voice.**
 - [ ] Permission prompts wait 6 seconds before they are spoken. — Speak one at once when
       its terminal is not in front (needs a new extension). With it, from design: start
       only the lines that need an answer with the session's name ("api server needs
-      you"), "Say the Name When Asking", on.
+      you"), "Say the Name When Asking", on. **Agreed by the author, 2026-12-07, by voice,**
+      with the session's title as the name, as in the first item.
 - [ ] Words on the glass over a white window: a violet name is invisible on a white page. —
-      A soft dark halo behind every word, "Shadow Under Words", on.
+      A soft dark halo behind every word, "Shadow Under Words", on. **Agreed by the author,
+      2026-12-07, by voice, to try:** "don't make it too harsh"; measure its cost in frames
+      first (WPF text effects), and show it before and after over a white and a dark window.
 - [ ] The cancel key and agents: since the night it stops the agent and the session. Open:
       should it stop the agents at all; "Stopped" comes late when the session's own step is
       long (17.6 s in the lab), so say "Stopping" meanwhile; when the woken session only
-      answers, nothing says "Stopped"; with several agents one may run on.
+      answers, nothing says "Stopped"; with several agents one may run on. **Decided by the
+      author, 2026-12-07, by voice:** the cancel key stops the agents too. The other three
+      as bugs: "Stopping" until the session's own step is refused, "Stopped" when only an
+      agent was at work and it ends, the stop kept until every agent of the session ended.
 - [ ] The cancel key while a session asks: it does not stop the turn. — Leave it so; the
-      deny key is there.
+      deny key is there. **Decided otherwise by the author, 2026-12-07, by voice:** the
+      cancel key refuses the request and ends the turn, as Esc does in the terminal (one
+      condition in `Talk._stoppable`, the request denied with `interrupt`), so it means
+      "stop everything" here too, as in the item above.
 - [ ] The end key's question is only a sound ("queued", which elsewhere means your words
       wait). — Say it, short, with the session's name. The same for the usage limit: say
-      when work can go on ("Back at 4:20 AM").
+      when work can go on ("Back at 4:20 AM"). **Agreed by the author, 2026-12-07, by
+      voice, both:** the end key's question said always, with the title: "<title> is still
+      running something. Press again to end it."; the limit: "Usage limit reached. Back at
+      4:20 AM.", from the reset time in the event's last message (`usage.clock`).
 - [ ] Done you have not seen: a finished session keeps its full check until selected, then a
-      thin outline. — "Settle Done Once Seen", on.
+      thin outline. — "Settle Done Once Seen", on. **Agreed by the author, 2026-12-07.**
 - [ ] The overlay costs 14.5% of a core while a session works. — Draw the steady motion at
       about 30 frames a second, the rest at full rate; look at it side by side first.
+      **Chosen by the author, 2026-12-07:** the arc stays, drawn from a timer at 32 a second
+      (Windows' timer gives 64, 32, 21, 16), after a preview of arc and glow at each rate
+      (https://claude.ai/artifact/J1EWN38TyF1tt3sL8tH73e). Lower was weighed and left: 21 a
+      second saves 1.5 points of one core more (5.8% to 4.2%; 24 threads, so 0.06% of the
+      machine) and the arc may show its steps. Still to check in the real overlay. What
+      looks smooth is how far it moves in a frame (the author: slower feels like more
+      frames): Calm moves 0.7 px a frame at 32, Lively (`working_motion`, config only) 2.4,
+      so Lively keeps the full rate.
 - [ ] The context arc counts against 1M tokens; sessions compact near 400K. — 400K as the
       default, so "full" means "about to compact".
 - [ ] The Mac and Linux branch is 312 commits behind main (2026-12-07). — Decide whether
