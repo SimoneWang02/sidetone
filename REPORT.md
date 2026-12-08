@@ -33,6 +33,22 @@ State: done
   move. A picture view `background-closed` / `background-open` in `tests/overlay_check.py`
   ("notes" waiting on background work beside the other states).
 
+- **Every place a state is read as "done"**, gone through (the orchestrator's list, 21:40):
+  `hub/talk.py`: words for it go at once (`_in_turn`: not busy), the clear key clears at once
+  (`_cannot_clear` reads the file, where `shell` is at its prompt), the cancel key leaves it as
+  it left "done" (`_stoppable`: only "working"), the end key reads the file and now says its
+  question. `hub/hub.py`: a turn's token count takes it as ended, as "done"; a late batch is
+  not said twice. `hub/overlay.py` sends the state as it is; `Ui.Tint` gives it the blue of work
+  (not idle grey), `Orb.OnRender` its own light, the row its note ("waiting on background work"
+  or its line). The characters (`Moment`, off by default) had no case for it and would have
+  stood idle: it now takes the "done" pose it had before (the last commit). `hub/characters.py`
+  and `hub/sketch.py` only know poses, given by `Moment`; `hub/usage.py` and `hub/demo.py` read
+  no state. `tests/overlay_check.py` has a view of it.
+- **With done-seen's "seen" flag**: `background` takes none. Its work is not finished, so there
+  is nothing to settle; it keeps its full light until its state changes. The `done` that follows
+  (a woken turn's `Stop`, or `reconcile` reading `idle`, which is silent) is a new done and
+  starts unseen, with the full check.
+
 ## 2. Pictures and numbers
 
 - `~/personal/sidetone-work/pictures/silent-end/before/background-{closed,open}.png`: the code
