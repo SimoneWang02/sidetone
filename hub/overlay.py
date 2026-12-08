@@ -56,6 +56,9 @@ DEFAULTS = {
     # A session's permission mode as a small tag after its name in the details (Plan, Edits, Auto,
     # Bypass), only when it is not the default.
     "mode_label": True,
+    # A session's check of "done" settles to a thin outline once you have seen how its turn ended
+    # (Hub._at), so that the result you have not seen is the brightest. False = every check full.
+    "settle_seen": True,
     # A small pixel-art figure beside the speech bubble that acts what its session is doing
     # (hub/characters.py): none | familiars | operators | sketch (hub/sketch.py). None by default,
     # so that what people know does not change by itself.

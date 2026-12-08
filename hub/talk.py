@@ -56,6 +56,7 @@ class Talk:
             self._talking, self._mic = time.monotonic(), mic
             self._sent = None  # speaking again: what went out before stays out
             self.talk_target = s.id  # the session shown as listening is the one that gets it
+            self._at(s)
             if not (self._pending and self._pending.confirm):  # that one may be about to get its confirming tap
                 self._cancel_pending()
                 self._talk("listening", s)
@@ -107,6 +108,7 @@ class Talk:
                 ids = list(self.sessions.by_id) if self.cfg.talk_tap == "next" else []
                 if ids:
                     self.talk_target = ids[(ids.index(self._target().id) + 1) % len(ids)]
+                    self._at(self.sessions.by_id[self.talk_target])
                     self._talk("focus", self.sessions.by_id[self.talk_target], seconds=1.6)
                 else:
                     # Nothing follows a tap, so nothing else would take "Release to send" away:
@@ -1499,6 +1501,7 @@ class Talk:
     def _focus_on(self, s) -> None:
         """Give this session the focus because the user chose it. Call with the lock held."""
         self.talk_target = s.id
+        self._at(s)
         self._focus_lost = ("", 0.0)  # chosen by hand: nothing to reach back to
         if self._talk_shown:  # what is on screen for push-to-talk follows the focus
             if self._pending:
@@ -1520,15 +1523,24 @@ class Talk:
         with self.lock:
             same, self._front = tty == self._front, tty
             s = next((x for x in self.sessions.by_id.values() if tty and x.tty == tty), None)
-            if not s or (same and not switched) or self._target() is s:
-                return None
-            if time.monotonic() - self._shown_at.get(tty, base.NEVER) < SHOWN_ECHO:
+            if not s or time.monotonic() - self._shown_at.get(tty, base.NEVER) < SHOWN_ECHO:
                 return None  # the editor only did as asked, for a focus that has moved on since
-            self._focus_on(s)
-            name = s.name
-        log(self.cfg, "hub.log", f"focus on {name}: its terminal ({tty}) came to the front")
-        self.publish()
+            news = self._at(s)  # in front of you, even where the focus does not move
+            name = None if (same and not switched) or self._target() is s else s.name
+            if name:
+                self._focus_on(s)
+        if name:
+            log(self.cfg, "hub.log", f"focus on {name}: its terminal ({tty}) came to the front")
+        if name or news:
+            self.publish()
         return name
+
+    def _at(self, s) -> bool:
+        """You are at this session: how its turn ended counts as seen, and so does the end of
+        the turn it is in. Returns whether that is news. Call with the lock held."""
+        news = self._chosen != s.id or (s.state == "done" and not s.done_seen)
+        self._chosen, s.done_seen = s.id, True
+        return news
 
     def _target(self):
         """Who a follow-up goes to: the chosen session, else the one that spoke last, else the newest."""

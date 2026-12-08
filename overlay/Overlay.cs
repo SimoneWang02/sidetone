@@ -371,6 +371,7 @@ namespace ClaudeSpeaks
         public bool Speaking;
         public int Waiting;  // how many messages of yours are held for this session until it can take them
         public bool Muted;  // its own voice is off: a struck-out speaker in the lower right corner
+        public bool Seen;  // done, and you have seen how it ended: the check settles to a thin outline
         public double WaitingSince = -10;  // when the last of them joined
         public bool Covers = true;  // that one shows itself across the whole light before it goes to the corner
         public Wave Wave, Listening;  // Listening: your own voice, while you hold the talk key for this session
@@ -490,11 +491,13 @@ namespace ClaudeSpeaks
                 }
                 case "done":
                 {
-                    dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
+                    if (Seen) dc.DrawEllipse(null, Ui.Line(tint, 0.5, 1.2), c, 13, 13);
+                    else dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
                     // The check is drawn stroke by stroke when the turn ends.
                     double drawn = Ui.EaseOut(age / 0.35), first = Math.Min(1, drawn / 0.4), second = Ui.Clamp((drawn - 0.4) / 0.6);
-                    Pen pen = Ui.Line(Colors.White, 0.95, 2.3);
-                    Point p0 = new Point(c.X - 5.6, c.Y + 0.4), p1 = new Point(c.X - 1.8, c.Y + 4.4), p2 = new Point(c.X + 5.8, c.Y - 4.2);
+                    Pen pen = Seen ? Ui.Line(tint, 0.75, 1.5) : Ui.Line(Colors.White, 0.95, 2.3);
+                    double k = Seen ? 0.85 : 1;
+                    Point p0 = new Point(c.X - 5.6 * k, c.Y + 0.4 * k), p1 = new Point(c.X - 1.8 * k, c.Y + 4.4 * k), p2 = new Point(c.X + 5.8 * k, c.Y - 4.2 * k);
                     dc.DrawLine(pen, p0, new Point(p0.X + (p1.X - p0.X) * first, p0.Y + (p1.Y - p0.Y) * first));
                     if (second > 0) dc.DrawLine(pen, p1, new Point(p1.X + (p2.X - p1.X) * second, p1.Y + (p2.Y - p1.Y) * second));
                     break;
@@ -3189,6 +3192,7 @@ namespace ClaudeSpeaks
             Speaking = Orb.Speaking = s.ContainsKey("speaking") && Convert.ToBoolean(s["speaking"]);
             Focus = s.ContainsKey("target") && Convert.ToBoolean(s["target"]);
             Muted = Orb.Muted = s.ContainsKey("muted") && Convert.ToBoolean(s["muted"]);
+            Orb.Seen = s.ContainsKey("seen") && Convert.ToBoolean(s["seen"]);
             quiet.Visibility = Muted ? Visibility.Visible : Visibility.Collapsed;
             int waits = s.ContainsKey("waiting") ? (int)Convert.ToDouble(s["waiting"], CultureInfo.InvariantCulture) : 0;
             if (waits > Orb.Waiting)  // another message joined: the number shows itself again

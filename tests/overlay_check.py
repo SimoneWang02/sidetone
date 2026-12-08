@@ -256,6 +256,8 @@ $timer.Start()
 
 def glass_shot(name, seconds=12):
     """Capture the see-through overlay over our own test card (never over the user's screen)."""
+    if ONLY and not name.startswith(ONLY):
+        return
     b = bounds()
     if not b or not b.get("visible"):
         print(f"  {name}: not visible")
@@ -631,6 +633,31 @@ shot("context-open", 0.6)
 send(type="peek", on=False)
 send(type="state", sessions=sessions(context=CONTEXT, waiting=WAITING), history=HISTORY)
 shot("context-waiting")
+# Done you have not seen (`settle_seen`): three finished sessions; two were seen and their checks
+# settle to an outline, data-pipeline's is new. "-off": every check full, as before the setting.
+SEEN = {"sidetone": ("done", "Pushed, all up to date.", True), "api-server": ("done", "All forty two tests pass.", True),
+        "web-app": ("working", "Reading the code", False), "data-pipeline": ("done", "The export runs at two now.", False),
+        "notes": ("needs_you", "asks: May I delete the old notes?", False)}
+
+
+def seen_rows(settle=True):
+    rows = sessions()
+    for row in rows:
+        row["state"], row["text"], seen = SEEN[row["name"]]
+        row["seen"] = settle and seen
+    return rows
+
+
+send(type="flash", name="api-server", text="", seconds=0)  # no sentence left over from the views before
+for name, settle in (("done-seen-off", False), ("done-seen", True)):
+    send(type="state", sessions=seen_rows(settle), history=HISTORY)
+    shot(name)
+    send(type="peek", on=True)
+    shot(name + "-open", 0.6)
+    send(type="peek", on=False)
+send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="island", **HERE)
+shot("done-seen-island", 1.2)
+send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="bar", **HERE)
 # A session's figures in a line of their own under the rows: of the session in focus, and
 # of the one the mouse is on (which has four of them).
 USAGE = [["5H", 41, "", "2:39 AM"], ["7D", 86, "warn", "Sun"]]  # the plan's usage, at the foot of the card
@@ -1208,6 +1235,10 @@ if "--glass" in sys.argv:
         send(type="banner", text=None)
         time.sleep(0.8)
         glass_shot(f"glass-{kind}-focus")
+        send(type="config", opaque=False, glass=kind, mode="dots", hotkeys=KEYS, **spot)
+        send(type="state", sessions=seen_rows(), history=HISTORY)
+        time.sleep(0.8)
+        glass_shot(f"glass-{kind}-done-seen")
 
 proc.stdin.close()
 try:

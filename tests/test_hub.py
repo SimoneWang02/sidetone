@@ -2983,6 +2983,96 @@ class SideQuestions(HubCase):
         self.assertLess(time.monotonic() - started, 3)
 
 
+class DoneSeen(HubCase):
+    """A finished session keeps its full check until you have seen it ("Settle Done Once Seen"):
+    selected, its terminal in front, or the one you were at when it finished."""
+
+    def make(self, **kw):
+        hub = super().make(**kw)
+        hub.overlay = self.overlay = FakeOverlay()
+        self.ttys = {7001: "/dev/pts/91", 7002: "/dev/pts/92"}  # their shells' terminals
+        real = terminal.tty_of
+        terminal.tty_of = lambda pid: self.ttys.get(pid, "")
+        self.addCleanup(setattr, terminal, "tty_of", real)
+        for sid in "ab":
+            hub.on_event(ev("SessionStart", sid=sid, cwd=f"/w/{sid}"))
+            hub.sessions.by_id[sid].tty = self.ttys[7001 if sid == "a" else 7002]
+        hub.on_event(ev("UserPromptSubmit", sid="a", cwd="/w/a", prompt="fix the login test"))  # you are at A
+        return hub
+
+    def seen(self):
+        self.hub.publish()
+        return {r["name"]: r["seen"] for r in self.overlay.of("state")[-1]["sessions"]}
+
+    def finish(self, sid, line="Done."):
+        self.hub.on_event(ev("UserPromptSubmit", sid=sid, cwd=f"/w/{sid}", prompt="<task-notification>go on</task-notification>"))
+        self.hub.on_display(ev("MessageDisplay", sid=sid, cwd=f"/w/{sid}", delta=tag(line)))
+        self.hub.on_event(ev("Stop", sid=sid, cwd=f"/w/{sid}", last_assistant_message=tag(line)))
+        self.spoken()
+
+    def test_a_session_that_finishes_away_from_you_keeps_its_full_check_until_selected(self):
+        hub = self.make()
+        self.finish("b")
+        self.assertEqual(hub._target().id, "b")  # it spoke and took the focus: that is not you looking at it
+        self.assertEqual(self.seen(), {"a": False, "b": False})
+        hub.on_overlay({"type": "hotkey", "name": "focus_prev"})  # the wheel goes to A, then back to B
+        hub.on_overlay({"type": "hotkey", "name": "focus_next"})
+        self.assertTrue(self.seen()["b"])
+
+    def test_its_terminal_coming_to_the_front_is_seeing_it(self):
+        hub = self.make()
+        self.finish("b")
+        self.assertIsNone(hub.terminal_in_front(7002), "B has the focus already, from speaking")
+        self.assertTrue(self.seen()["b"])
+
+    def test_the_session_you_are_at_settles_when_it_finishes_even_after_another_spoke(self):
+        hub = self.make()
+        self.finish("b")  # B speaks and takes the focus; your eyes are still on A
+        self.finish("a")
+        self.assertEqual(self.seen(), {"a": True, "b": False})
+        hub.terminal_in_front(7002)  # you go to B's terminal
+        self.finish("a")
+        self.assertEqual(self.seen(), {"a": False, "b": True})
+
+    def test_a_new_turn_makes_it_unseen_again(self):
+        hub = self.make()
+        self.finish("b")
+        hub.on_overlay({"type": "hotkey", "name": "focus_next"})
+        self.assertTrue(self.seen()["b"])
+        hub.on_overlay({"type": "hotkey", "name": "focus_prev"})  # back to A
+        hub.on_event(ev("UserPromptSubmit", sid="b", cwd="/w/b", prompt="<task-notification>and the docs</task-notification>"))
+        self.assertFalse(self.seen()["b"])
+        self.finish("b")
+        self.assertFalse(self.seen()["b"])
+
+    def test_talking_to_a_session_is_seeing_it(self):
+        hub = self.make()
+        hub.recorder = FakeRecorder()
+        self.finish("b")
+        hub.talk_start()  # to B, which spoke last
+        self.assertTrue(self.seen()["b"])
+        hub.cancel()
+
+    def test_kept_over_a_hub_restart(self):
+        hub = self.make()
+        self.finish("a")
+        self.finish("b")
+        hub.publish()
+        again = Hub(self.cfg, NullEngine())
+        self.addCleanup(again.speech.close)
+        for sid in "ab":
+            again.listen(sid)
+        self.assertEqual({s.name: s.done_seen for s in again.sessions.by_id.values()}, {"a": True, "b": False})
+        again.on_event(ev("Stop", sid="a", cwd="/w/a", last_assistant_message=tag("Again.")))
+        self.assertTrue(again.sessions.by_id["a"].done_seen, "the session you were at is still the one you are at")
+
+    def test_the_setting_off_keeps_every_check_full(self):
+        hub = self.make()
+        hub.cfg.overlay["settle_seen"] = False
+        self.finish("a")
+        self.assertEqual(self.seen(), {"a": False, "b": False})
+
+
 class SpokenLanguages(unittest.TestCase):
     def test_which_languages_a_model_listens_for(self):
         import stt
