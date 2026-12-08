@@ -282,6 +282,8 @@ moves the hooks out of the checkout.
       gets "waiting on background work" (first item): an agent is doing work. The clear key
       keeps waiting until the agent ends (clearing could throw away the agent's result).
 - [ ] The 100 ms of silence before each line. — Try 50 ms by ear first.
+      **Decided otherwise by the author, 2026-12-07:** left at 100 ms, not tried: 50 ms
+      sooner on about 380 ms from tag to sound is not heard, a scratch on every line is.
 - [ ] The next line is made only after this one ends. — Make it meanwhile: closes a gap of
       up to 640 ms on the processor.
 - [ ] "Stop hook feedback" above your spoken words. — `rewakeSummary` in the settings
