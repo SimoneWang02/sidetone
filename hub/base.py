@@ -38,7 +38,11 @@ class Stopping:
     """A session that was asked to end its turn (see Hub._stop_turn)."""
     at: float
     busy: bool  # it has been seen in the middle of a turn since it was asked
-    pressed: bool = False  # Escape was typed into its terminal through the editor: stopped at once
+    pressed: bool = False  # stopped at once: Escape was typed into its terminal through the editor, or its request refused with `interrupt`
+    told: bool = False  # a step of its own was refused: it knows of the key
+    agents: bool = False  # agents of it were at work when it was asked, or since
+    noticed: float = 0.0  # when a turn last began that you did not start (time.time): the notice of an agent's end does that
+    said: float = 0.0  # when "Stopped" was said with the stop kept on, for the turn its agents' notices start
 
 
 @dataclass
@@ -216,6 +220,8 @@ OWN_SESSION = re.compile(r"CLAUDECODE\Z|CLAUDE_(PID|EFFORT)\Z|CLAUDE_CODE_(CHILD
 
 
 # What Claude is told when its request is turned down because the user began to speak to it.
+# What a session is told when the cancel key ends its turn (hooks/stop.sh says the same at its next step).
+STOP_TOLD = "The user stopped this turn with the cancel key. Do not go on with it unless they ask."
 VOICE_AT_PROMPT = ("Not approved for now: the user is answering by voice with more details instead of a yes or a no. "
                    "Do not retry this or work around it; their message follows.")
 
@@ -255,6 +261,7 @@ class Request:
     questions: list = field(default_factory=list)  # for AskUserQuestion: the questions, each with options
     answers: dict = field(default_factory=dict)  # question text -> chosen option label
     message: str = ""  # with a deny: what Claude is told beside it (it reads this as the tool's output, not as the user)
+    interrupt: bool = False  # with a deny: the turn ends with it, as Esc at the prompt ends it (the cancel key)
     ticked: set = field(default_factory=set)  # a question with several choices to tick: those ticked so far, counted from 0
     shells: set | None = None  # the session's commands that were already running when it asked (None: not known)
     agent: str = ""  # the subagent that asks (Claude Code's agent_id), "" for the session itself
@@ -335,6 +342,9 @@ class Config:
     # told to ignore them. The old values "always", "sent" and "never" are still read: "sent"
     # counts as on (see `interrupts`).
     cancel_stops: bool | str = True
+    # Whether the cancel key also acts on a session that asks: its requests are refused with
+    # `interrupt` and its turn is ended, as Esc does in its terminal. False: it is left alone.
+    cancel_at_prompt: bool = True
     # Asking for the plan's usage by voice ("what's my usage", "how much of the five hours have
     # I used"): the hub answers aloud, the five-hour window first, and the words do not go to
     # a session. False: such words are a session's like any others.
@@ -558,7 +568,7 @@ class Config:
             user = {}
         user = cfg._checked(user, path)
         for key in ("voices", "voice_pool", "colors", "label", "max_age", "idle_exit", "default_voice", "speed",
-                    "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "stop_at_once", "followup_when", "voice_at_prompt", "plan_approved_mode", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
+                    "permission_grace", "whisper_model", "whisper_device", "whisper_gpu_model", "voice_device", "mic_source", "followup_delay", "talk_tail", "unsend_seconds", "cancel_stops", "cancel_at_prompt", "stop_at_once", "followup_when", "voice_at_prompt", "plan_approved_mode", "usage_by_voice", "clear_by_voice", "clear_progress", "clear_words", "usage_shown", "usage_every", "usage_warn", "usage_models", "usage_labels", "usage_resets", "context_shown", "context_window", "turn_tokens", "turn_tokens_label", "turn_tokens_history", "history_time", "history_missed", "separator", "waiting_words", "row_metrics", "detail_metrics",
                     "followup_confirm", "end_background", "end_progress", "words_in_terminal", "whisper_language", "whisper_lean", "whisper_mixed", "whisper_unsure", "keep_recordings", "push_to_mute", "push_to_mute_key", "whisper_unload_minutes", "talk_tap", "focus_reach_back", "focus_on_prompt", "titles", "reply_language", "language_voices",
                     "talk_feedback", "sound_volume", "volume", "other_volume", "muted_asks", "ask_at_once", "ask_name", "limit_once", "unspoken_end", "mode_events_port", "mode_events_token", "aside", "aside_words", "aside_model", "aside_timeout", "aside_claude", "projects_dir"):
             if key in user:

@@ -125,6 +125,7 @@ class Hub(Permissions, Talk):
         self.history: collections.deque = collections.deque(maxlen=100)  # lines sessions said, newest last
         self._restore_sessions()
         self._talk_shown: tuple | None = None  # what the overlay shows for push-to-talk while it can still change session
+        self._stopping_shown = ""  # the session whose "Stopping" is on the overlay until it has stopped
         self._mic_meter = Meter()  # turns microphone audio into a loudness for the overlay
         self._talking: float | None = None  # when the talk key went down
         self._transcribing = False  # the key is up and the words are not out of the speech model yet
@@ -366,6 +367,11 @@ class Hub(Permissions, Talk):
                     if self.cfg.focus_on_prompt and self._target() is not s and not (self._talking or self._transcribing or self._pending):
                         self._focus_on(s)
                         log(self.cfg, "hub.log", f"focus on {s.name}: a prompt was typed to it")
+                elif sid in self._stopping:
+                    # A turn you did not start, while the stop is on. A refusal before it was of
+                    # the turn before: taken note of here, or it would be read as this turn's end.
+                    self._stopping[sid].noticed = time.time()
+                    self._own_step_refused(sid, self._stopping[sid])
             elif event == "PreToolUse":
                 s.state, s.activity, s.resting = "working", describe(ev.get("tool_name", ""), ev.get("tool_input") or {}), resting
             elif event in ("PostToolUse", "PostToolUseFailure"):
@@ -410,7 +416,11 @@ class Hub(Permissions, Talk):
                     self._say_line(s, speech, lang_from_message(message), "stop")
                 elif not speech:
                     self._end_unspoken(s)
-                self._unstop(sid, "its turn ended by itself")
+                stopping = self._stopping.get(sid)
+                # With agents of it stopped or still to stop, `reconcile` ends the stop: they would run on.
+                if stopping and not stopping.agents and all(a.done for a in s.agents.values()):
+                    self._stopped(s)
+                    self._unstop(sid, "its turn ended by itself")
                 # Kept until the next turn starts: once, the streamed batch with the line reached
                 # the hub six seconds after Stop had already said it, and it was said again.
                 s.spoken = speech or None
@@ -675,29 +685,54 @@ class Hub(Permissions, Talk):
                     self._not_ending(sid)
                     log(self.cfg, "hub.log", f"end [{sid[:8]}] not ended: its question was answered in its terminal, and it goes on")
                     changed = True
-            # A session that was asked to stop: its hook takes the file away as it ends the turn.
+            # A session that was asked to stop: its hook takes the file away as it ends a turn,
+            # and leaves one for each agent it ends. The stop stays until the turn and every
+            # agent have ended, so that none runs on; then it has stopped.
             for sid, stopping in list(self._stopping.items()):
-                s = self.sessions.by_id.get(sid)
+                s, now = self.sessions.by_id.get(sid), time.monotonic()
                 if not s:
                     self._unstop(sid)
-                elif not os.path.exists(self._stop_file(sid)):
-                    del self._stopping[sid]
+                    continue
+                ended = self._stopped_agents(sid)
+                for agent in ended:
+                    if agent in s.agents and not s.agents[agent].done:
+                        s.agents[agent].done = now - base.AGENT_CHEER  # stopped: it goes without a cheer
+                # The turn the notices of their end start has begun: for one stopped later, another comes.
+                noticed = stopping.noticed and all(at <= stopping.noticed for at in ended.values())
+                agents = any(not a.done for a in s.agents.values())
+                stopping.agents = stopping.agents or agents
+                if self._own_step_refused(sid, stopping):  # the turn it was in has ended
                     self._settle(sid, "stopped")
-                    s.state, s.activity, s.note, s.turn_started = "idle", "", "stopped", None
-                    if not (self._talking or self._transcribing or self._pending):
-                        self._talk("stopped", s, "Stopped", seconds=2.5)
-                    log(self.cfg, "hub.log", f"stop [{sid[:8]}] its turn was ended {time.monotonic() - stopping.at:.1f} s after the key")
+                    s.resting, s.turn_started = True, None  # what it shows from here on is its agents' work
+                    if not agents:
+                        s.state, s.activity, s.note, s.resting = "idle", "", "stopped", False
                     changed = True
-                elif s.state in BUSY:
+                if agents or self._in_turn(s):
                     stopping.busy = True
-                    if not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
+                    if self._in_turn(s) and not stopping.pressed:  # it had not begun when it was asked, or no editor was waiting yet
                         stopping.pressed = self._press(s)
-                elif stopping.busy or time.monotonic() - stopping.at > STOP_WAIT:
-                    if stopping.pressed and stopping.busy:
-                        s.note = "stopped"
-                        if not (self._talking or self._transcribing or self._pending):
-                            self._talk("stopped", s, "Stopped", seconds=2.5)
-                    self._unstop(sid, "Escape in its terminal ended the turn" if stopping.pressed else "its turn ended by itself")
+                elif stopping.said:
+                    # It has stopped, and the stop is kept for the turn the notices of its agents'
+                    # end start: that turn has come and gone, or none came.
+                    if noticed or now - stopping.said > STOP_WAIT:
+                        s.state, s.activity, s.note, s.resting, s.turn_started = "idle", "", "stopped", False, None
+                        self._unstop(sid, "the turn its agents' end started is over" if noticed else "no turn followed its agents' end")
+                        changed = True
+                elif stopping.told or (stopping.busy and (stopping.pressed or stopping.agents)):
+                    s.state, s.activity, s.note, s.resting, s.turn_started = "idle", "", "stopped", False, None
+                    self._stopped(s)
+                    log(self.cfg, "hub.log", f"stop [{sid[:8]}] stopped {now - stopping.at:.1f} s after the key")
+                    if stopping.agents and not noticed:
+                        # The notices of their end start a turn that may know nothing of the key
+                        # (measured: it went on with its plan) and takes them for finished.
+                        stopping.said = now
+                    else:
+                        self._unstop(sid)
+                    changed = True
+                elif s.state in BUSY:  # at work for an agent the hub has no record of
+                    stopping.busy = True
+                elif stopping.busy or now - stopping.at > STOP_WAIT:
+                    self._unstop(sid, "its turn ended by itself")
                     changed = True
             # Words that waited for a busy session go out once it is no longer busy. After a
             # reply that happens by itself (its new listener asks for them); after an interrupt
@@ -1097,7 +1132,7 @@ class Hub(Permissions, Talk):
                 "color": s.color,
                 "state": s.state,
                 "title": s.title,
-                "text": self._stop_words(s.id) if s.id in self._stopping else s.activity if s.state == "working" else s.note,
+                "text": self._stop_words(s.id) or (s.activity if s.state == "working" else s.note),
                 "meta": base.gap(self.cfg).join(figures[key][0] for key in in_row if figures.get(key, ("",))[0]),
                 # Its figures for under the rows, each [what it is, the figure, its share of a
                 # whole or None, "warn" or ""], in the order of the settings. One that is not
