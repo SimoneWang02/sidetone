@@ -236,6 +236,11 @@ moves the hooks out of the checkout.
       The hooks and the extension refuse one that is not yours or is a link; the hub does
       not yet. — Make the hub refuse it too, before the first public version (the Mac
       branch's `runDir()` too); cleaner: keep the run folder in your own state folder.
+      **Decided otherwise by the author, 2026-12-07, by voice:** not before the first version,
+      which is Windows with WSL only, where the run folder is `/run/user/UID` (only yours) and
+      everything that starts the hub already goes through the hooks' check ("we can wait,
+      just note it down for later for the Mac version"). Done with the Mac work, the cleaner
+      way: the run folder in your own state folder.
 - [ ] Private files readable by other users: the mode-events secret sits in
       `settings.json`, `config.json` and their backups, readable by anyone; with it another
       user can set the mode the hub believes. A file `mode-events on` makes itself is 0600
