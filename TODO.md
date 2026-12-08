@@ -297,6 +297,9 @@ moves the hooks out of the checkout.
       (that is "Your Words in the Terminal", off for the author).
 - [ ] Selected Session: the name sits by another session's light. — Draw the row level with
       its own light, "Selected Session Row".
+      **Agreed by the author, 2026-12-07, by voice** ("it should move up"), after the picture
+      https://claude.ai/artifact/HpCebcNwFhJWSegGF5Y59q: Level With Its Light the new
+      default, At the Foot kept as the other choice.
 - [ ] The waiting-words number in alarm red. — Beside the light, in the blue that means you;
       a color line "Your Waiting Words".
 - [ ] Settings that do nothing are drawn like the rest (five Character settings while
