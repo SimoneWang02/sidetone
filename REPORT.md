@@ -1,4 +1,4 @@
-State: working
+State: done
 
 # prompts-at-once: report
 
@@ -6,8 +6,8 @@ Branch `work/prompts-at-once`. Two decisions of `TODO.md` step 2: a background a
 shows "needs you" for as long as it is open, and a prompt is spoken at once unless you are
 looking at its terminal, with the session's title before it.
 
-Where I am (kept current, the PC crashes often): all four steps built, tested and tried in a
-lab; the adversary's pass done and its two fixes in; what is left is this report's last look.
+All four steps are built, tested, tried in a lab and pushed; the second look as an adversary is
+done and its two fixes are in. Nothing here has been tried by the author yet.
 
 **One mistake of mine, said first.** At 22:42 my first lab session reached the author's live
 hub for about a minute: `tmux new-session` does not hand a new session the variables exported
@@ -62,7 +62,7 @@ live `hub.log` silent). Proposed line for `CLAUDE.md` in section 4.
    no name. Setting `ask_name`, on. `base.name_to_say` is the helper `work/silent-end` wrote
    (7b3cdf6): the same four lines at the same place, so the two merge. Proof:
    `TheNameWhenAsking`.
-5. (this commit) **Two fixes from my own second look.** Only the notice of what was already said
+5. `0d4f051` **Two fixes from my own second look.** Only the notice of what was already said
    is kept quiet, not the next dialog's (`test_a_notice_that_follows_another_is_said_as_before`);
    a title in Chinese gives way to the folder's name before an English line, which the session's
    English voice could not read (`Hub._who`,
@@ -206,7 +206,30 @@ server that already runs does not pass on what the calling shell exports, and th
 hooks then reach the real hub. Before the first prompt, check the hub's socket is in your
 `CS_RUN`." (My mistake above.)
 
+**`README.md`, "How it works", the `PermissionRequest` line (not changed by me: not my file):**
+"... until you answer it in either place. The voice says a prompt the moment it comes up when
+you are somewhere else, and at its terminal only once it has waited about six seconds, so it
+stays quiet when you are answering there anyway (Say a Request at Once; it knows where you are
+from the VS Code extension)."
+
 ## 5. Not checked, and notes for other sessions
+
+What the second look went through, and what it found:
+
+- **Clear key**: a session with such a prompt open is "needs you", so `/clear` is refused as
+  for any busy session (`Talk._cannot_clear`); its Enter would have answered the prompt.
+- **End key**: as before (Escape closes the prompt, `/exit` ends the session); nothing new.
+- **Cancel key**: does nothing for a session that is "needs you" with no request held; left to
+  `work/cancel-key`, note in its inbox.
+- **Mute**: the line said at once is of the kind "needs you" like the one it replaces, so
+  `muted_asks` decides as before. **Voice off**: shown at once at the light, not said (tested).
+- **Talk keys**: while you speak the line waits in the queue like every line.
+- **Several sessions**: two editor windows in either order (tested). Found: a waiting "needs
+  you" line is dropped by the same session's next line (proposed for `TODO.md` above).
+- **A hub restart**: a prompt open at the start shows "needs you" (tested). Where you are is
+  known again with the extension's next request, about 5 s; until then it waits as before.
+- **Reduce Motion**: no look or motion changed.
+- Found and fixed: the two of commit `0d4f051`.
 
 - **The real VS Code.** The extension is tested under node with a stand-in editor. Not checked:
   that `onDidChangeWindowState` fires with `focused: false` when another Windows program takes

@@ -28,7 +28,7 @@ AT_PROMPT = ("idle", "shell")
 def asks(info: dict | None) -> bool:
     """Whether a session's file says a permission prompt is open in its terminal: its own, or
     one of an agent of it. For an agent in the background it says so only once the hub's hook
-    has returned, and until then `busy` (measured 2026-12-07, Claude Code 2.1.337). Not a
+    has returned, and until then `busy` (measured 2026-12-07, Claude Code 2.1.337 and 2.1.339). Not a
     question ("input needed") and not "dialog open", a picker or what it asks before it exits."""
     return bool(info) and info["status"] == "waiting" and info["waiting_for"] == "permission prompt"
 
