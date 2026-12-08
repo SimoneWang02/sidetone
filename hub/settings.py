@@ -114,6 +114,8 @@ SECTIONS = [
          "options": [["spoken", "Match My Language"]] + [[code, base.LANGUAGE_NAMES.get(code, "English")] for code in SUMMARY_LANGUAGES]},
         choice("label", "Say the Session Name", "Its name as the overlay shows it, from its folder, said before each of its lines so you know who talks without looking.",
                ("always", "Always"), ("never", "Never")),
+        switch("ask_name", "Say the Name When Asking", "What a session asks starts with its title, so you hear which one needs you. "
+               "Its other lines stay as they are. Off: only its voice tells."),
         choice("voice_device", "Voice Made On", "Where the voice is made. The graphics card (NVIDIA) starts each line "
                "sooner; Automatic uses it when there is one.", ("auto", "Automatic"), ("cpu", "Processor"), ("gpu", "Graphics Card")),
         # "When Your Words Go Out" (talk_feedback: sound, voice, nothing) left the window on

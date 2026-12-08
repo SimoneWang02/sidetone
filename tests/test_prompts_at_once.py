@@ -347,6 +347,60 @@ class SaidAtOnce(PromptCase):
         self.assertEqual([m["text"] for m in self.overlay.of("flash")], [PERMISSION])
 
 
+class TheNameWhenAsking(PromptCase):
+    """By ear nothing said which session asks: "sidetone 6" and "sidetone 7" share a folder
+    and the author cannot tell thirteen voices apart. What needs an answer starts with the
+    session's title; its other lines stay as they are."""
+
+    def make(self, **kw):
+        hub = super().make(ask_name=True, ask_at_once="never", **kw)
+        hub.on_event(ev("UserPromptSubmit"))
+        hub.on_event(ev("Stop", last_assistant_message='<speak title="Night review decisions">Ready.</speak>'))
+        self.assertEqual(self.spoken(), ["Ready."])  # an ordinary line: no name
+        self.engine.spoken.clear()
+        return hub
+
+    def test_a_permission_a_question_and_a_plan_start_with_the_title(self):
+        for request, said in ((ask(), PERMISSION), (ask_question(question("Which color?", "Red", "Blue")), "Question: Which color? One: Red. Two: Blue."),
+                              (ask_question(question("Which color?", "Red")), "Question: Which color?")):
+            with self.subTest(said=said):
+                hub = self.make()
+                hub.request_permission(request)
+                hub.on_event(NOTICE)
+                self.assertEqual(self.spoken(), [f"Night review decisions. {said}"])
+
+    def test_with_nothing_more_to_say_the_name_is_the_line(self):
+        hub = self.make()
+        hub.on_event(NOTICE)
+        self.assertEqual(self.spoken(), ["Night review decisions needs you"])
+
+    def test_without_a_title_it_is_the_name(self):
+        hub = super().make(ask_name=True, label="never")
+        hub.on_event(ev("Notification", sid="b", cwd="/work/api-server", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), ["api server needs you"])
+
+    def test_the_folders_name_is_not_said_as_well(self):
+        hub = self.make()
+        hub.cfg.label = "always"
+        hub.request_permission(ask())
+        hub.on_event(NOTICE)
+        self.assertEqual(self.spoken(), [f"Night review decisions. {PERMISSION}"])
+
+    def test_the_question_after_one_you_answered_has_no_name(self):
+        hub = self.make()
+        hub.request_permission(ask_question(question("Which color?", "Red", "Blue"), question("Which size?", "Big", "Small")))
+        self.assertTrue(hub.choose(1))
+        self.assertEqual(self.spoken(), ["Next. Question 2 of 2: Which size? One: Big. Two: Small."])
+
+    def test_off_it_is_as_before(self):
+        hub = self.make()
+        hub.cfg.ask_name = False
+        hub.request_permission(ask())
+        hub.on_event(NOTICE)
+        hub.on_event(ev("Notification", sid="b", cwd="/w/b", notification_type="permission_prompt"))
+        self.assertEqual(self.spoken(), [PERMISSION, "I need your input"])
+
+
 class TheEditorSaysWhereYouAre(PromptCase):
     """The same over the hub's socket, as the extension sends it."""
 

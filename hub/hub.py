@@ -1273,9 +1273,14 @@ class Hub(Permissions, Talk):
             said = base.FEEDBACK_WORDS.get(words, {}).get(lang, words)
             self._say(s, said, "allowed", "follow-up", self._voice_for(s, lang) if said != words else None)
 
-    def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False) -> None:
+    def _say(self, s, text: str, kind: str, src: str, voice: str | None = None, shown: bool = False,
+             label: str | None = None) -> None:
         """A line of a session: said in its voice, and kept in the history. `shown`: only
-        shown at its light, as with its voice off (you know it already)."""
+        shown at its light, as with its voice off (you know it already). `label`: what is
+        said before it; None leaves that to the settings: who it is before what it asks
+        (`ask_name`), else its name before every line or none (`label`)."""
+        if label is None and kind == "needs_you" and self.cfg.ask_name:
+            label = base.name_to_say(s)
         if s.id in self._stopping and kind in ("done", "progress"):
             log(self.cfg, "hub.log", f"stop [{s.id[:8]}] not spoken, its turn is being stopped: {text[:80]}")
             return
@@ -1290,7 +1295,7 @@ class Hub(Permissions, Talk):
             if entry:
                 entry["shown"] = True  # read, not heard: nothing was missed
         else:
-            self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry))
+            self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry, label=label))
 
     def _spoken_without_hub(self, sid: str, speech: str) -> bool:
         """True if display.sh spoke this line itself while the hub was down (it leaves a marker)."""

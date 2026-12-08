@@ -76,7 +76,10 @@ class Permissions:
                 self._say(s, f"Permission needed: {req.summary}", "needs_you", "permission")
         elif not req and s.id not in self._said_asking:
             self._said_asking.add(s.id)
-            self._say(s, s.asking or "I need your input", "needs_you", "notify")
+            if s.asking or not self.cfg.ask_name:
+                self._say(s, s.asking or "I need your input", "needs_you", "notify")
+            else:  # who it is, is the line
+                self._say(s, f"{base.name_to_say(s)} needs you", "needs_you", "notify", label="")
 
     def _said_at_once(self, s) -> bool:
         """Whether what this session asks is said the moment it asks (`Config.ask_at_once`):
@@ -164,7 +167,8 @@ class Permissions:
             if s:
                 s.note = f"asks: {req.question['question']}"
                 said = f"{answer}. " if echo and self.cfg.talk_feedback == "voice" else ""
-                self._say(s, f"{said}Next. {_read_out(req.question, req.place)}", "needs_you", "question")
+                # No name before it: you have just answered this session.
+                self._say(s, f"{said}Next. {_read_out(req.question, req.place)}", "needs_you", "question", label="")
             self._show_request()
         else:
             self._resolve(req, "answer", why)
