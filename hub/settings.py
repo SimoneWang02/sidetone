@@ -98,6 +98,10 @@ SECTIONS = [
         # One session muted by its own key (overlay.hotkeys.mute_session) is not a switch here:
         # it belongs to a session, not to the settings. What gets through from it is.
         switch("muted_asks", "Muted Sessions Still Ask", "A session you muted by itself still says when it needs your answer. Off: it only shows it."),
+        choice("ask_at_once", "Say a Request at Once", "A permission, a question or a plan is said the moment it comes up when you "
+               "are not at its terminal. At its terminal you may be answering already, so it is said only if it still waits after "
+               "about six seconds, as in a terminal Sidetone cannot see (it sees those of VS Code, with its extension from 0.10.0 on).",
+               ("away", "When I Am Elsewhere"), ("always", "Always"), ("never", "Never")),
         switch("limit_once", "Say the Usage Limit Once", "At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time."),
         # One volume for the voice and the sounds; `sound_volume` stays in config.json as the
         # sounds' level beside the voice.

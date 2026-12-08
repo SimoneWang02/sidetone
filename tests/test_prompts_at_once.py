@@ -13,7 +13,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "hub"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import base  # noqa: E402
-from test_hub import FakeOverlay, HubCase, ask, ev, tag  # noqa: E402
+import hub as hub_module  # noqa: E402
+from hub import serve  # noqa: E402
+from test_hub import FakeOverlay, HubCase, ask, ask_question, ev, question, tag  # noqa: E402
 
 AGENT = {"agent_id": "a1", "agent_type": "general-purpose"}
 
@@ -175,6 +177,212 @@ class TheSessionsOwnPrompt(PromptCase):
         self.prompt_open()
         self.assertEqual((self.light(), self.session()["note"]), ("needs_you", "needs your input"))
         self.assertEqual(self.spoken(), [])  # Claude Code's notice says it, or the request did
+
+
+PERMISSION = "Permission needed: Run tests"
+NOTICE = ev("Notification", notification_type="permission_prompt")
+
+
+class SaidAtOnce(PromptCase):
+    """What a session asks waited for Claude Code's own notice, about six seconds, so as not
+    to nag someone answering in the terminal. Of the author's 87 prompts 17 were answered
+    there. Now it is said the moment it comes up, unless you are at its terminal: the one in
+    front in an editor's window that has the keyboard."""
+
+    def make(self, **kw):
+        hub = super().make(label="never", **kw)
+        self.addCleanup(setattr, hub_module.terminal_mod, "tty_of", hub_module.terminal_mod.tty_of)
+        hub_module.terminal_mod.tty_of = lambda pid: {4001: "/dev/pts/41", 4002: "/dev/pts/42"}.get(pid, "")
+        hub.on_event(ev("SessionStart"))
+        hub.sessions.by_id["s1"].tty = "/dev/pts/41"
+        return hub
+
+    def editor(self, front, pids=(4001, 4002)):
+        """The editor's window asks the hub again, as it does every half minute, and says
+        which of its terminals you are at (0: none, its window has not got the keyboard)."""
+        self.hub.editor_sees(self.hub.editor_waits(list(pids)).ttys, front)
+
+    def asked(self, request=None):
+        """What is said as the session asks, and then all that is said once Claude Code's notice has come too."""
+        self.hub.request_permission(request or ask())
+        at_once = self.spoken()
+        self.hub.on_event(NOTICE)
+        return at_once, self.spoken()
+
+    def test_in_another_program_it_is_said_at_once_and_not_again(self):
+        self.make()
+        self.editor(front=0)
+        self.assertEqual(self.asked(), ([PERMISSION], [PERMISSION]))
+        self.assertTrue(self.hub.requests[0].confirmed)  # the notice still says it waits: held on
+
+    def test_at_its_terminal_it_waits_for_claude_codes_notice(self):
+        self.make()
+        self.editor(front=4001)
+        self.assertEqual(self.asked(), ([], [PERMISSION]))
+
+    def test_at_another_terminal_of_the_editor_it_is_said_at_once(self):
+        self.make()
+        self.editor(front=4002)
+        self.assertEqual(self.asked(), ([PERMISSION], [PERMISSION]))
+
+    def test_the_window_loses_the_keyboard(self):
+        hub = self.make()
+        self.editor(front=4001)
+        hub.at_terminal(4001, False)
+        self.assertEqual(self.asked()[0], [PERMISSION])
+
+    def test_the_window_gets_the_keyboard_back(self):
+        hub = self.make()
+        self.editor(front=0)
+        hub.at_terminal(4001, True)
+        self.assertEqual(self.asked()[0], [])
+
+    def test_you_go_to_another_terminal_in_the_window(self):
+        hub = self.make()
+        self.editor(front=4001)
+        hub.at_terminal(4002, True)
+        self.assertEqual(self.asked()[0], [PERMISSION])
+
+    def test_two_windows_whichever_report_comes_first(self):
+        """The window you leave and the one you go to report each on its own."""
+        for first in ("away", "front"):
+            with self.subTest(first=first):
+                hub = self.make()
+                self.editor(front=4001, pids=[4001])
+                self.editor(front=0, pids=[4002])
+                for step in (("away", "front") if first == "away" else ("front", "away")):
+                    hub.at_terminal(*((4001, False) if step == "away" else (4002, True)))
+                self.assertEqual(self.asked()[0], [PERMISSION])
+
+    def test_the_keyboard_goes_to_a_window_with_an_older_extension(self):
+        """That window says which terminal it has in front; the one you left says it lost the
+        keyboard only after, or its word is lost."""
+        hub = self.make()
+        self.editor(front=4001, pids=[4001])
+        hub.editor_waits([4002])
+        hub.at_terminal(4002, True)
+        self.assertEqual(self.asked()[0], [PERMISSION])
+
+    def test_an_extension_from_before_this_waits_as_before(self):
+        """It says which terminal came to the front and never that its window lost the
+        keyboard, so the hub cannot tell where you are."""
+        hub = self.make()
+        hub.editor_waits([4001, 4002])
+        hub.at_terminal(4002, True)
+        self.assertEqual(self.asked(), ([], [PERMISSION]))
+
+    def test_a_terminal_no_editor_has_waits_as_before(self):
+        hub = self.make()
+        self.editor(front=0)
+        hub.sessions.by_id["s1"].tty = "/dev/pts/7"  # a terminal program of its own, tmux
+        self.assertEqual(self.asked(), ([], [PERMISSION]))
+
+    def test_an_editor_not_heard_of_for_a_while_is_not_believed(self):
+        """Its window closed with the keyboard elsewhere; the terminal's number is handed out
+        again, to a terminal no editor has."""
+        hub = self.make()
+        self.editor(front=0)
+        hub._at = {tty: (there, told - base.EDITOR_SEEN - 1) for tty, (there, told) in hub._at.items()}
+        self.assertEqual(self.asked(), ([], [PERMISSION]))
+
+    def test_always_and_never_are_choices(self):
+        self.make(ask_at_once="always")
+        self.editor(front=4001)
+        self.assertEqual(self.asked(), ([PERMISSION], [PERMISSION]))
+        self.make(ask_at_once="never")
+        self.editor(front=0)
+        self.assertEqual(self.asked(), ([], [PERMISSION]))
+
+    def test_a_question_the_keys_answer(self):
+        self.make()
+        self.editor(front=0)
+        said = "Question: Which color? One: Red. Two: Blue."
+        self.assertEqual(self.asked(ask_question(question("Which color?", "Red", "Blue"))), ([said], [said]))
+
+    def test_a_question_the_keys_cannot_answer_and_a_plan(self):
+        for request, said in ((ask_question(question("Which color?", "Red")), "Question: Which color?"),
+                              (ev("PermissionRequest", tool_name="ExitPlanMode", tool_input={"plan": "# Plan: Tidy up\n\nSteps."}),
+                               "My plan is ready: Tidy up. Say yes to approve it, or tell me what to change.")):
+            with self.subTest(said=said):
+                self.make()
+                self.editor(front=0)
+                self.assertEqual(self.asked(request), ([said], [said]))
+
+    def test_the_next_one_is_said_too(self):
+        hub = self.make()
+        self.editor(front=0)
+        self.asked(ask_question(question("Which color?", "Red")))
+        hub.on_event(ev("PostToolUse", tool_name="AskUserQuestion", tool_input={}))  # answered in the terminal
+        self.assertEqual(self.asked(ask_question(question("Which size?", "Big")))[1], ["Question: Which color?", "Question: Which size?"])
+
+    def test_an_agents_request_is_said_once_though_its_notice_comes_after_the_hub_let_go(self):
+        hub = self.make()
+        self.editor(front=0)
+        hub.on_event(ev("UserPromptSubmit"))
+        hub.on_event(ev("Stop", last_assistant_message=""))
+        req = hub.request_permission(ask(**AGENT))
+        hub.let_go(req)
+        self.prompt_open()
+        hub.on_event(NOTICE)  # fifteen seconds after it asked: no request of the hub's is left to name
+        self.assertEqual(self.spoken(), [PERMISSION])
+        self.assertEqual(self.light(), "needs_you")
+
+    def test_an_agents_second_request_is_said_at_its_notice_when_the_first_was_refused(self):
+        """Refused in the terminal, nothing reports it; the agent asks for something else, with
+        you at the terminal now, so that one waits for the notice, and must not be taken for said."""
+        hub = self.make()
+        self.editor(front=0)
+        hub.let_go(hub.request_permission(ask(**AGENT)))
+        self.assertEqual(self.spoken(), [PERMISSION])  # said to its end: a line still waiting gives way to the session's next
+        self.editor(front=4001)
+        hub.let_go(hub.request_permission(ask(description="Push", command="git push", **AGENT)))
+        hub.on_event(NOTICE)
+        self.assertEqual(self.spoken(), [PERMISSION, "I need your input"])
+
+    def test_with_the_voice_off_it_is_shown_at_once(self):
+        hub = self.make()
+        self.editor(front=0)
+        open(self.cfg.mute_file, "a").close()
+        self.assertEqual(self.asked(), ([], []))
+        self.assertEqual([m["text"] for m in self.overlay.of("flash")], [PERMISSION])
+
+
+class TheEditorSaysWhereYouAre(PromptCase):
+    """The same over the hub's socket, as the extension sends it."""
+
+    def test_away_and_front_reach_the_hub(self):
+        import http.client
+        import socket
+        import threading
+        hub = self.make(label="never")
+        self.addCleanup(setattr, hub_module.terminal_mod, "tty_of", hub_module.terminal_mod.tty_of)
+        hub_module.terminal_mod.tty_of = lambda pid: {4001: "/dev/pts/41"}.get(pid, "")
+        hub.on_event(ev("SessionStart"))
+        hub.sessions.by_id["s1"].tty = "/dev/pts/41"
+        sock = os.path.join(self.tmp, "hub.sock")
+        server = serve(hub, sock)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def post(path, body, wait=True):
+            conn = http.client.HTTPConnection("localhost")
+            conn.sock = socket.socket(socket.AF_UNIX)
+            conn.sock.connect(sock)
+            conn.request("POST", path, json.dumps(body), {"Content-Type": "application/json"})
+            self.addCleanup(conn.close)
+            return json.loads(conn.getresponse().read() or b"null") if wait else None
+
+        post("/editor", {"terminals": [4001], "can": [], "front": 4001}, wait=False)  # held by the hub
+        deadline = time.monotonic() + 5
+        while not hub._at and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual({tty: there for tty, (there, _) in hub._at.items()}, {"/dev/pts/41": True})
+        post("/terminal", {"away": 4001})
+        self.assertFalse(hub._at["/dev/pts/41"][0])
+        post("/terminal", {"front": 4001, "why": "window"})
+        self.assertTrue(hub._at["/dev/pts/41"][0])
+        self.assertEqual(post("/terminal", {"away": "x"}), {"error": "away is a process id"})
 
 
 if __name__ == "__main__":

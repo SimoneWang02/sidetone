@@ -11,6 +11,7 @@ import claude_sessions
 import overlay as overlay_mod
 import settings as settings_mod
 import stt
+import terminal as terminal_mod
 from state import permission_summary
 from base import BUSY, OWN_DIALOG, Request, _answerable, _dialog_line, _plan_summary, _plan_title, _read_out, _same_call, log
 
@@ -29,6 +30,7 @@ class Permissions:
         with self.lock:
             self.last_event = time.monotonic()
             s = self.sessions.touch(sid, ev.get("cwd", ""))
+            self._said_asking.discard(sid)  # a new prompt: what was said was about another
             if ev.get("agent_id") and s.state not in BUSY:
                 s.resting = True  # an agent's, after the session's own turn has ended
             tool_input = ev.get("tool_input") or {}
@@ -56,8 +58,55 @@ class Permissions:
                 req.agent = str(ev.get("agent_id") or "")
                 self.requests.append(req)
                 self._show_request()
+            if self._said_at_once(s):
+                self._say_asking(s, req)
         self.publish()
         return req
+
+    def _say_asking(self, s, req: Request | None = None) -> None:
+        """Say what a session asks, once: the request the keys answer, else what its own
+        dialog is said as (`Session.asking`), else that it needs you. Call with the lock held."""
+        if req and not req.said:
+            req.said = True
+            if req.question:
+                self._say(s, _read_out(req.question, req.place), "needs_you", "question")
+            elif req.tool in OWN_DIALOG:
+                self._say(s, _dialog_line(req.tool, req.tool_input), "needs_you", "question")
+            else:
+                self._say(s, f"Permission needed: {req.summary}", "needs_you", "permission")
+        elif not req and s.id not in self._said_asking:
+            self._said_asking.add(s.id)
+            self._say(s, s.asking or "I need your input", "needs_you", "notify")
+
+    def _said_at_once(self, s) -> bool:
+        """Whether what this session asks is said the moment it asks (`Config.ask_at_once`):
+        with "away", when an editor says the keyboard is not at its terminal. Call with the
+        lock held."""
+        if self.cfg.ask_at_once != "away":
+            return self.cfg.ask_at_once == "always"
+        there, told = self._at.get(s.tty or "", (True, base.NEVER))
+        return not there and time.monotonic() - told < base.EDITOR_SEEN
+
+    def editor_sees(self, ttys: dict, front) -> None:
+        """A window of the editor asks to be told of keys (`editor_waits`) and says where the
+        keyboard is, as the extension does from 0.10.0 on: `front` is the process of the one
+        of its terminals you are at, 0 when its window has not got the keyboard. `ttys`: its
+        terminals, each with its process."""
+        now = time.monotonic()
+        with self.lock:
+            for tty, pid in ttys.items():
+                self._at[tty] = (pid == front, now)
+
+    def at_terminal(self, pid: int, there: bool) -> None:
+        """An editor's window got the keyboard with the terminal of process `pid` in front, or
+        lost it. Only for a window that says both ways (`editor_sees`): one that never says it
+        lost the keyboard would leave you at its terminal for good."""
+        tty = terminal_mod.tty_of(pid)
+        with self.lock:
+            if there:  # there is one keyboard: the window you left may say so only after this
+                self._at = {t: (False, told) for t, (_, told) in self._at.items()}
+            if tty in self._at:
+                self._at[tty] = (there, time.monotonic())
 
     def decide(self, decision: str) -> bool:
         """Answer the request on screen (hotkey or command line). False if there was nothing to answer."""
@@ -148,6 +197,8 @@ class Permissions:
         the hub stops holding the request: the session's own was answered in its terminal. An
         agent's in the background is on screen only from now on."""
         with self.lock:
+            if req.said:
+                self._said_asking.add(req.session)
             self._resolve(req, None, "let go: its terminal shows it now" if req.agent else "answered in the terminal", shut=False)
         self.publish()
 

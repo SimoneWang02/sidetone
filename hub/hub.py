@@ -93,6 +93,8 @@ class Hub(Permissions, Talk):
         self.talk_target: str | None = None  # session a spoken follow-up goes to
         self._kept_sessions: dict | None = None  # what sessions.json last said (see _keep_sessions)
         self._front = ""  # the terminal the editor last said you were in (see terminal_in_front)
+        self._at: dict[str, tuple[bool, float]] = {}  # terminal -> (you are at it, when its editor last said so), for editors that say both (see Permissions.editor_sees)
+        self._said_asking: set[str] = set()  # sessions whose open prompt was said and is held by no request: not said again at Claude Code's notice
         self._prompt_open: set[str] = set()  # sessions with a permission prompt open in their terminal that the hub holds no request for (see reconcile)
         self._file_from: dict[str, float] = {}  # session id -> when its file's word on that is taken again (base.PROMPT_LAG)
         self._shown_by: dict[str, float] = {}  # terminal -> when a request of an editor that can show it last ended
@@ -333,6 +335,7 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "turn moved on")
             if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
                 s.asking = ""  # its dialog was answered, or the turn ended without it
+                self._said_asking.discard(sid)
             # An agent in the background reports its steps under the session's id, also after the
             # session's own turn has ended: its row shows them, and the session is at its prompt.
             resting = bool(ev.get("agent_id")) and (s.state not in BUSY or s.resting)
@@ -379,16 +382,11 @@ class Hub(Permissions, Talk):
                     waiting = [r for r in self.requests if r.session == sid and not r.confirmed]
                     if waiting:  # we know what it is asking for, so say that
                         waiting[0].confirmed = True
-                        if waiting[0].question:
-                            self._say(s, _read_out(waiting[0].question, waiting[0].place), "needs_you", "question")
-                        elif waiting[0].tool in OWN_DIALOG:
-                            self._say(s, _dialog_line(waiting[0].tool, waiting[0].tool_input), "needs_you", "question")
-                        else:
-                            self._say(s, f"Permission needed: {waiting[0].summary}", "needs_you", "permission")
+                        self._say_asking(s, waiting[0])
                     else:
                         s.resting = s.resting or s.state not in BUSY  # outside a turn of its own it is an agent's prompt
                         s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
-                        self._say(s, s.asking or "I need your input", "needs_you", "notify")
+                        self._say_asking(s)
                         s.asking = ""
             elif event == "Stop":
                 s.state, s.activity, s.turn_started = "done", "", None
@@ -506,6 +504,7 @@ class Hub(Permissions, Talk):
         self._unstop(sid)
         self._prompt_open.discard(sid)
         self._file_from.pop(sid, None)
+        self._said_asking.discard(sid)
         self._clear_after.pop(sid, None)
         self._drop_aside(self._asides.get(sid))
         self._keep_followups()
