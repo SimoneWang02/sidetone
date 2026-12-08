@@ -143,14 +143,30 @@ class Permissions:
             if tool is None or (req.tool == tool and _same_call(tool, req.tool_input, tool_input or {})):
                 self._resolve(req, None, why)
 
-    def _resolve(self, req: Request, decision: str | None, why: str) -> None:
+    def let_go(self, req: Request) -> None:
+        """Claude Code did not say within `permission_grace` that the prompt still waits, and
+        the hub stops holding the request: the session's own was answered in its terminal. An
+        agent's in the background is on screen only from now on."""
+        with self.lock:
+            self._resolve(req, None, "let go: its terminal shows it now" if req.agent else "answered in the terminal", shut=False)
+        self.publish()
+
+    def _resolve(self, req: Request, decision: str | None, why: str, shut: bool = True) -> None:
+        """`shut`: the hub knows the prompt is no longer on screen. Not when it only lets go."""
         if req.done.is_set():
             return
         req.decision = decision
         self.requests.remove(req)
         req.done.set()
         s = self.sessions.by_id.get(req.session)
-        if s and s.state == "needs_you" and not any(r.session == req.session for r in self.requests):
+        if shut:
+            self._prompt_open.discard(req.session)
+        elif req.agent:
+            self._prompt_open.add(req.session)
+        if shut or req.agent:  # Claude Code's file follows a moment later
+            self._file_from[req.session] = time.monotonic() + base.PROMPT_LAG
+        if (s and s.state == "needs_you" and req.session not in self._prompt_open
+                and not any(r.session == req.session for r in self.requests)):
             s.state, s.note = "working", ""
         log(self.cfg, "hub.log", f"permission [{req.session[:8]}] {req.tool}: {decision or 'no answer'} ({why})")
         self._show_request()

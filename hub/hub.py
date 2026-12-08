@@ -93,6 +93,8 @@ class Hub(Permissions, Talk):
         self.talk_target: str | None = None  # session a spoken follow-up goes to
         self._kept_sessions: dict | None = None  # what sessions.json last said (see _keep_sessions)
         self._front = ""  # the terminal the editor last said you were in (see terminal_in_front)
+        self._prompt_open: set[str] = set()  # sessions with a permission prompt open in their terminal that the hub holds no request for (see reconcile)
+        self._file_from: dict[str, float] = {}  # session id -> when its file's word on that is taken again (base.PROMPT_LAG)
         self._shown_by: dict[str, float] = {}  # terminal -> when a request of an editor that can show it last ended
         self._show_wanted: tuple[str, float] = ("", base.NEVER)  # a terminal asked to the front while its editor was between two requests
         self._shown_at: dict[str, float] = {}  # terminal -> when it was last asked to the front
@@ -413,6 +415,16 @@ class Hub(Permissions, Talk):
                 known = ev.get("error") == "rate_limit" and self._limit_known(s)
                 s.yours = False
                 self._say(s, f"I hit an error: {error}", "failed", "stop-failure", shown=known)
+            if sid in self._prompt_open:
+                self._prompt_stays(s)
+
+    def _prompt_stays(self, s) -> None:
+        """A permission prompt is open in the session's terminal (`_prompt_open`): it needs
+        you, whatever it has just reported. Outside a turn of its own the prompt is an
+        agent's. Call with the lock held."""
+        if s.state != "needs_you":
+            s.resting = s.resting or s.state not in BUSY
+            s.state, s.note = "needs_you", "needs your input"
 
     def _agent_event(self, s, ev: dict) -> None:
         """Which of a session's subagents run, for the small companions beside its character
@@ -492,6 +504,8 @@ class Hub(Permissions, Talk):
         self.followups.pop(sid, None)
         self._waiting.discard(sid)
         self._unstop(sid)
+        self._prompt_open.discard(sid)
+        self._file_from.pop(sid, None)
         self._clear_after.pop(sid, None)
         self._drop_aside(self._asides.get(sid))
         self._keep_followups()
@@ -590,6 +604,20 @@ class Hub(Permissions, Talk):
                         s.named = info["name"]
                         if not s.given:  # its own words for what it is doing say more than that name
                             s.title = short_title(info["name"])
+                    # A prompt the hub holds no request for: an agent's in the background, which
+                    # is on screen only once the hub has let go of it, and then for as long as
+                    # nobody answers. No hook says it is still open; the file does.
+                    if time.monotonic() >= self._file_from.get(s.id, base.NEVER):
+                        if claude_sessions.asks(info):
+                            self._prompt_open.add(s.id)
+                        elif s.id in self._prompt_open:
+                            self._prompt_open.discard(s.id)
+                            if s.state == "needs_you" and not any(r.session == s.id for r in self.requests):
+                                s.state, s.note = "working", ""
+                                changed = True
+                    if s.id in self._prompt_open and s.state != "needs_you":
+                        self._prompt_stays(s)
+                        changed = True
                     at_prompt = info["status"] in claude_sessions.AT_PROMPT and quiet > 3 and time.time() - info["status_at"] > 2
                     if (s.state in ("working", "needs_you") and (at_prompt or self._interrupted_beside_an_agent(s, info))
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks

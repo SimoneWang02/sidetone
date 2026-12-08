@@ -25,6 +25,14 @@ def alive(pid: int) -> bool:
 AT_PROMPT = ("idle", "shell")
 
 
+def asks(info: dict | None) -> bool:
+    """Whether a session's file says a permission prompt is open in its terminal: its own, or
+    one of an agent of it. For an agent in the background it says so only once the hub's hook
+    has returned, and until then `busy` (measured 2026-12-07, Claude Code 2.1.337). Not a
+    question ("input needed") and not "dialog open", a picker or what it asks before it exits."""
+    return bool(info) and info["status"] == "waiting" and info["waiting_for"] == "permission prompt"
+
+
 def read(directory: str) -> dict[str, dict]:
     """session id -> {"pid", "pids", "status", "status_at": epoch seconds, "waiting_for", "name": its title}
     for running sessions. `status`: "busy", "idle", "shell" (at its prompt with a command of

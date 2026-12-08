@@ -88,6 +88,10 @@ END_SHOWN = 10.0
 AGENTS_SHOWN = 3
 AGENT_CHEER = 3.0
 EDITOR_GAP = 3.0  # seconds an editor counts as still there after a request of its ended: the next one is on its way
+# Seconds Claude Code's session file may lag what the hub has just learned about a prompt: one it
+# answered may still read `waiting`, and an agent's it let go reads `busy` until it is on screen
+# ("within the same second", measured 2026-12-07).
+PROMPT_LAG = 2.0
 NEVER = float("-inf")  # "has not happened", for times on the clock that counts from the boot
 RECOUNT = 1.5  # seconds after a turn ended until what it used is added up once more (its last reply may be written late)
 STOP_WAIT = 20.0  # seconds a session that was asked to stop may take to show that it is in a turn at all

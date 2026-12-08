@@ -199,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
             if self._client_gone():  # Claude Code killed the hook: you pressed Esc
                 hub.abandon(req, "hook ended", interrupted=True)
             elif not req.confirmed and time.monotonic() - req.created > hub.cfg.permission_grace:
-                hub.abandon(req, "answered in the terminal")
+                hub.let_go(req)
         if not req.decision:
             return self._reply(None)  # no output: Claude Code's own prompt stays in charge
         if req.decision == "answer":  # the chosen options go back as the tool's own answers field
