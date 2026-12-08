@@ -32,6 +32,11 @@
 // hub what its own window has open, and when this window is the one in front and the hub names
 // what another one has open, it opens that, which VS Code answers by showing that window.
 //
+// From 0.10.0 it also says when its window loses the keyboard, and with each request which of its
+// terminals you are at, if any: the hub says a prompt at once unless you are at its terminal.
+// It knows the terminal in front in the window that has the keyboard, not whether the keyboard
+// is in that terminal or in a file beside it: VS Code does not tell an extension.
+//
 // It runs where the terminals run (the remote side under WSL or SSH), which is where the
 // hub's socket is.
 const fs = require("fs");
@@ -69,10 +74,21 @@ function tell(body) {
 // `why`: "switch" when you went to another terminal in this window, "window" when this
 // window came to the front (the hub then only acts if that is another terminal than before).
 async function report(why) {
-  const terminal = vscode.window.activeTerminal;
-  if (!terminal || !vscode.window.state.focused) return;
-  const pid = await terminal.processId;
+  const pid = await inFront();
   if (pid) tell({ front: pid, why });
+}
+
+// The terminal you are at: the one in front here, while this window has the keyboard. 0: none.
+async function inFront() {
+  const terminal = vscode.window.activeTerminal;
+  return (terminal && vscode.window.state.focused && await terminal.processId) || 0;
+}
+
+// This window lost the keyboard: you are no longer at its terminal.
+async function away() {
+  const terminal = vscode.window.activeTerminal;
+  const pid = terminal && await terminal.processId;
+  if (pid && !vscode.window.state.focused) tell({ away: pid });
 }
 
 // All that can be asked for, each as what is typed one piece after the other.
@@ -169,8 +185,9 @@ async function listen() {
   if (closed) return;
   const mine = ++asking;
   const pids = (await Promise.all(vscode.window.terminals.map((terminal) => terminal.processId))).filter(Boolean);
+  const front = await inFront();
   if (closed || open || mine !== asking) return;  // a later call saw more terminals; a shell starts in its own time
-  const data = JSON.stringify({ terminals: pids, can: ["escape", "show", "clear", "open", "window", "confirm", "mode"], theme: theme(), folder: folder() });  // what the hub may ask of us
+  const data = JSON.stringify({ terminals: pids, can: ["escape", "show", "clear", "open", "window", "confirm", "mode"], theme: theme(), folder: folder(), front });  // what the hub may ask of us, and where you are
   const request = http.request({
     socketPath: socket(), path: "/editor", method: "POST", timeout: 60000,
     headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(data) },
@@ -222,7 +239,7 @@ function activate(context) {
   closed = false;
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTerminal(() => report("switch")),
-    vscode.window.onDidChangeWindowState((state) => { if (state.focused) report("window"); }),
+    vscode.window.onDidChangeWindowState((state) => (state.focused ? report("window") : away())),
     vscode.window.onDidOpenTerminal(() => relisten()),
     vscode.window.onDidCloseTerminal(() => relisten()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => relisten()),
