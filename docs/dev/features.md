@@ -2259,6 +2259,14 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   at the top of the file is read back at start. `sidetone settings list` prints them
   all and `sidetone settings KEY VALUE` sets one, which is also how the live hub was
   tried (`history_time` on and off; a wrong value refused).
+  A setting that changes nothing as things are set is drawn faint, its description kept
+  and a note under it (2026-12-10; `"needs": [key, value, note]` on its line in
+  `SECTIONS`, `idle` in what `describe` sends, `Opacity` 0.45 in `SettingsWindow.Line`).
+  So far the five Character settings while Character is None ("With Character on.",
+  `WITH_CHARACTER`). Agreed by the author 2026-12-07 by voice, from
+  https://claude.ai/artifact/PHmjNyAui5uppp3fhyss18, with the description kept (the
+  design's picture had replaced it). Still clickable. Picture:
+  `settings-overlay-character`.
   The Keys page (2026-11-22, the author asked whether its names and descriptions were
   intuitive, then "do them all"): grouped under small titles (`heading(...)` in `SECTIONS`,
   drawn like the language titles on the Voices page; `items` leaves them out, they are not

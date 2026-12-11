@@ -78,6 +78,10 @@ def color(key: str, name: str, help: str, swatches: list) -> dict:
             "swatches": ([first] + [c for c in swatches if c != first])[:9]}
 
 
+# Drawn faint, with this note, while Character is None: they change nothing then.
+WITH_CHARACTER = {"needs": ["overlay.character", "none", "With Character on."]}
+
+
 def heading(key: str, name: str) -> dict:
     """A small title over the settings that follow it, inside a section."""
     return {"key": f"heading.{key}", "kind": "heading", "name": name, "help": ""}
@@ -247,20 +251,20 @@ SECTIONS = [
          "help": "A small figure beside the bubble that acts what its session is doing: speaking, needing you, done, "
                  "failed. Each session keeps its own.",
          "options": [["none", "None"], ["familiars", "Familiars"], ["operators", "Operators"], ["sketch", "Sketch"]]},
-        choice("overlay.character_place", "Character Place", "On the bubble's edge, so the bubble keeps its size, or inside it "
-               "beside the words, smaller.", ("edge", "On the Edge"), ("inside", "Inside")),
-        choice("overlay.character_pick", "Character Pick", "Which figure a session gets: by its color, so the same "
+        {**choice("overlay.character_place", "Character Place", "On the bubble's edge, so the bubble keeps its size, or inside it "
+               "beside the words, smaller.", ("edge", "On the Edge"), ("inside", "Inside")), **WITH_CHARACTER},
+        {**choice("overlay.character_pick", "Character Pick", "Which figure a session gets: by its color, so the same "
                "project keeps the same one, or at random, kept for as long as the session lasts.",
-               ("color", "By Session Color"), ("random", "At Random")),
-        number("overlay.character_strength", "Character Color Strength", "How strong a pixel figure's color is: 100 is its "
-               "session's color as it is, 0 a pastel of it. The Sketch keeps the session's color.", 0, 100, 5, "%"),
+               ("color", "By Session Color"), ("random", "At Random")), **WITH_CHARACTER},
+        {**number("overlay.character_strength", "Character Color Strength", "How strong a pixel figure's color is: 100 is its "
+               "session's color as it is, 0 a pastel of it. The Sketch keeps the session's color.", 0, 100, 5, "%"), **WITH_CHARACTER},
         # Character Look (classic, mix, refined) left on 2026-11-26: the Mix is the one look (the author: "There
         # shouldn't be two choices. Make it only one. I guess mix is better.").
-        switch("overlay.character_details", "Character in the Details", "With the details out too: on their edge in "
-               "Selected Session, small beside each session in All Sessions. Only a session with news moves."),
-        switch("overlay.character_agents", "Companions for Subagents", "While a session's subagents run, half-size copies of "
+        {**switch("overlay.character_details", "Character in the Details", "With the details out too: on their edge in "
+               "Selected Session, small beside each session in All Sessions. Only a session with news moves."), **WITH_CHARACTER},
+        {**switch("overlay.character_agents", "Companions for Subagents", "While a session's subagents run, half-size copies of "
                "its character stand beside it on the edge, one for each, up to three and then a count. Each cheers and goes "
-               "when its subagent finishes. Rest the mouse on one to read its task."),
+               "when its subagent finishes. Rest the mouse on one to read its task."), **WITH_CHARACTER},
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
         switch("overlay.settle_seen", "Settle Done Once Seen", "A finished session keeps its full check until you have seen it: "
@@ -1314,6 +1318,10 @@ def describe(hub) -> list:
             values = [{**item, "help": _with_keys(hub, item["help"]),
                        "value": item["value"] if "value" in item else  # a row of the copied voices: its own
                        None if item["kind"] in ("heading", "intro", "pack", "button", "file", "step", "remove") else read(hub, item["key"])} for item in listed]
+            for item in values:
+                needs = item.pop("needs", None)
+                if needs and read(hub, needs[0]) == needs[1]:
+                    item["idle"] = needs[2]  # it changes nothing now: drawn faint, with this note
             for item in values:
                 if item["key"] == "reply_language":  # only languages installed (and the one chosen, if it is not)
                     item["options"] = [o for o in item["options"] if has_pack(hub, o[0]) or o[0] == item["value"]

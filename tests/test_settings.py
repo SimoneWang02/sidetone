@@ -73,6 +73,14 @@ class Offered(SettingsCase):
                 else:
                     self.assertIn(key, fields, key)
 
+    def test_character_settings_are_faint_while_character_is_none(self):
+        hub = self.make()
+        idle = lambda: {i["key"]: i.get("idle") for s in settings.describe(hub) for i in s["items"] if i["key"].startswith("overlay.character")}
+        self.assertEqual(idle()["overlay.character_pick"], "With Character on.")
+        self.assertIsNone(idle()["overlay.character"])  # the one that turns them on is never faint
+        settings.apply(hub, "overlay.character", "familiars")
+        self.assertEqual(set(idle().values()), {None})
+
     def test_what_a_new_install_has_is_among_the_choices(self):
         hub = self.make()
         for section in settings.describe(hub):

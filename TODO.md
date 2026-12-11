@@ -363,11 +363,13 @@ moves the hooks out of the checkout.
       Badge at the Corner); the digit reads well in the picture. A failed, done or idle light
       still has the corner badge (not asked). **Not seen by the author yet**; needs
       `sidetone hub restart` and `sidetone overlay restart`.
-- [ ] Settings that do nothing are drawn like the rest (five Character settings while
+- [x] Settings that do nothing are drawn like the rest (five Character settings while
       Character is None). — Draw them faint, "With Character on".
       **Agreed by the author, 2026-12-07, by voice,** with each setting's description kept
       and "With Character on." added under it (the design's picture replaced the
       description). Picture: https://claude.ai/artifact/PHmjNyAui5uppp3fhyss18
+      **Built 2026-12-10**, in pictures (`settings-overlay-character`). **Not seen by the
+      author yet**; needs `sidetone hub restart` and `sidetone overlay restart`.
 - [ ] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
       "Speech" renamed "Hearing".
       **Agreed by the author, 2026-12-07, by voice** (design proposal 7: Look, Motion,

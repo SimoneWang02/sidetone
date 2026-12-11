@@ -769,6 +769,13 @@ if not ONLY or "settings".startswith(ONLY) or "logo".startswith(ONLY):
 for section in SETTINGS:
     send(type="settings", open=True, quiet=True, sections=SETTINGS, section=section["name"])
     shot("settings-" + section["name"].lower(), 0.7)
+# The Overlay page from Character on (the window has no scrolling here): with Character None the
+# settings under it are faint, each with "With Character on."
+_page = next(s for s in SETTINGS if s["name"] == "Overlay")
+_from = next(i for i, item in enumerate(_page["items"]) if item["key"] == "overlay.character")
+send(type="settings", open=True, quiet=True, section="Overlay",
+     sections=[{**s, "items": s["items"][_from:]} if s is _page else s for s in SETTINGS])
+shot("settings-overlay-character", 0.7)
 # A color's list of ready colors, dropped down by a click on the Working dot: a window of its
 # own, whose place is reported with the settings window's.
 if not ONLY or "settings-colors-open".startswith(ONLY) or ONLY.startswith("settings-colors"):

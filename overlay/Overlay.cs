@@ -2531,6 +2531,12 @@ namespace ClaudeSpeaks
                 words.Children.Add(row);
             }
             else if (help.Length > 0) words.Children.Add(new TextBlock { Text = help, FontSize = 11.5, Foreground = warn ? Ui.Paint("#FFE8A0A0") : typing ? Ui.Dim : Ui.Faint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+            string idle = Overlay.Str(item, "idle");
+            if (idle.Length > 0)  // it changes nothing as things are set: faint, and when it would
+            {
+                words.Children.Add(new TextBlock { Text = idle, FontSize = 11.5, Foreground = Ui.Faint, Margin = new Thickness(0, 2, 0, 0) });
+                line.Opacity = 0.45;
+            }
             line.Children.Add(words);
 
             FrameworkElement control;
