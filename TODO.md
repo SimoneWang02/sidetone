@@ -315,10 +315,14 @@ moves the hooks out of the checkout.
 - [ ] The 100 ms of silence before each line. — Try 50 ms by ear first.
       **Decided otherwise by the author, 2026-12-07:** left at 100 ms, not tried: 50 ms
       sooner on about 380 ms from tag to sound is not heard, a scratch on every line is.
-- [ ] The next line is made only after this one ends. — Make it meanwhile: closes a gap of
+- [x] The next line is made only after this one ends. — Make it meanwhile: closes a gap of
       up to 640 ms on the processor.
       **Agreed by the author, 2026-12-07:** for the first version, for those without an
       NVIDIA card (75 ms on the author's card, 640 ms on the processor).
+      **Built 2026-12-10** (no setting): once a line's last part has gone to the player, the
+      first part of the line that would come next is made while the end plays. Measured with
+      the real Kokoro on the processor: line two's first sound 3 ms after its start, where it
+      was 200 to 1,100 ms. **Not heard by the author yet**; needs `sidetone hub restart`.
 - [x] "Stop hook feedback" above your spoken words. — `rewakeSummary` in the settings
       snippet labels them "Your words, by voice" (a field internal to Claude Code).
       **Decided by the author, 2026-12-07, by voice:** yes, labelled "🎤  Voice message"

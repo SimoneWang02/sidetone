@@ -27,6 +27,42 @@ class FirstSound(unittest.TestCase):
         self.assertIsNotNone(first)
         self.assertLess(first, 0.3)
 
+    def test_the_next_lines_first_part_is_made_while_this_one_ends(self):
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        with open(os.path.join(tmp, "paplay"), "w") as f:
+            f.write("#!/bin/sh\ncat > /dev/null\n")
+        os.chmod(os.path.join(tmp, "paplay"), 0o755)
+        engine = KokoroEngine("", 1.0, "any")
+        engine.voices = {"any"}
+        made = []
+        engine._make = lambda text, voice: made.append(text) or b"\0" * 100
+        engine.upcoming = lambda: ("Next.", "any")
+        with mock.patch.dict(os.environ, {"PATH": tmp + os.pathsep + os.environ["PATH"]}):
+            engine.speak(["First."], "any")
+            self.assertEqual(made, ["First.", "Next."])
+            engine.upcoming = lambda: ("Third.", "any")  # another line came first
+            engine.speak(["Other.", "More."], "any")
+        self.assertEqual(made, ["First.", "Next.", "Other.", "More.", "Third."])
+        with mock.patch.dict(os.environ, {"PATH": tmp + os.pathsep + os.environ["PATH"]}):
+            engine.speak(["Third.", "End."], "any")  # made already: not made again
+        self.assertEqual(made[5:], ["End.", "Third."])
+
+    def test_the_queue_tells_the_engine_which_line_comes_next(self):
+        import time
+        import tts
+        queue = tts.SpeechQueue(tts.NullEngine(duration=0.3), label_for=lambda u: "web app")
+        self.addCleanup(queue.close)
+        queue.put(tts.Utterance(text="Now.", voice="af_heart", session="a"))
+        deadline = time.monotonic() + 5
+        while queue.current is None and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertIsNone(queue.engine.upcoming())  # nothing waits
+        queue.put(tts.Utterance(text="Done. Tests pass.", voice="bf_emma", session="b"))
+        queue.put(tts.Utterance(text="Need you.", voice="am_adam", session="c", kind="needs_you", label=""))
+        self.assertEqual(queue.engine.upcoming(), ("Need you.", "am_adam"))  # the urgent one goes first
+        queue.drop_session("c")
+        self.assertEqual(queue.engine.upcoming(), ("web app.", "bf_emma"))  # its label is said first
+
 
 if __name__ == "__main__":
     unittest.main()

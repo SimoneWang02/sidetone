@@ -142,6 +142,9 @@ class KokoroEngine:
         # One sentence made at a time: the settings window times voices beside the speech queue
         # (`settings.time_voices`), and espeak, which Kokoro reads through, is not for two at once.
         self._making = threading.Lock()
+        # () -> (first part, voice) of the line likely said next, or None; set by the speech queue.
+        self.upcoming: Callable[[], tuple | None] = lambda: None
+        self._ready: tuple = ()  # (part, voice, pcm): made while the line before it played
 
     def _session(self, path: str):
         """An onnxruntime session for the model at `path`, on the graphics card when wanted and
@@ -380,7 +383,22 @@ class KokoroEngine:
 
     def _pcm(self, text: str, voice: str) -> bytes:
         with self._making:
-            return self._make(text, voice)
+            ready, self._ready = self._ready, ()
+            return ready[2] if ready[:2] == (text, voice) else self._make(text, voice)
+
+    def _make_next(self) -> None:
+        """Make the next line's first part while the end of this one still plays: between two
+        lines that was a pause of 640 ms on the processor, 75 ms on the card."""
+        upcoming = None if self._stop.is_set() else self.upcoming()
+        if not upcoming:
+            return
+        text, voice = upcoming
+        voice = voice if self.has(voice) else self.fallback_voice
+        try:
+            with self._making:
+                self._ready = (text, voice, self._make(text, voice))
+        except Exception:  # noqa: BLE001  nothing to say aloud: speak() leaves that part out in its turn
+            pass
 
     def time(self, text: str, voice: str) -> float:
         """Seconds this voice takes to make the sentence, not counting a wait for another one."""
@@ -461,6 +479,7 @@ class KokoroEngine:
             if first is not None:
                 proc.stdin.write(self.TAIL)
             proc.stdin.close()
+            self._make_next()
             proc.wait()
         except OSError:  # the player was killed by stop()
             pass
@@ -748,6 +767,23 @@ class SpeechQueue:
                 "queued": [{"session": q.session, "kind": q.kind, "text": q.text} for q in self.queued],
             }
 
+    def _next(self) -> Utterance:
+        """The line to say next. Call with the lock held and something queued."""
+        return min(self.queued, key=lambda q: (PRIORITY.get(q.kind, 2), q.created))
+
+    def _parts(self, u: Utterance) -> tuple[str, list[str]]:
+        label = self.label_for(u) if u.label is None else u.label
+        return label, ([label + "."] if label else []) + sentences(u.text)
+
+    def _upcoming(self) -> tuple | None:
+        """The first part and voice of the line that would be said next (`KokoroEngine.upcoming`)."""
+        with self._cond:
+            if self._paused or not self.queued:
+                return None
+            u = self._next()
+        parts = self._parts(u)[1]
+        return (parts[0], u.voice) if parts else None
+
     def _run(self) -> None:
         try:
             self.engine.load()
@@ -756,12 +792,13 @@ class SpeechQueue:
             # system voice rather than not at all (the hooks do not fall back while the hub is up)
             self.engine = fallback_engine()
             self.on_load_failed(self, e)  # the queue itself: a failure at once comes before the hub has kept it
+        self.engine.upcoming = self._upcoming
         while True:
             with self._cond:
                 self._cond.wait_for(lambda: (self.queued and not self._paused) or self._closed)
                 if self._closed:
                     return
-                u = min(self.queued, key=lambda q: (PRIORITY.get(q.kind, 2), q.created))
+                u = self._next()
                 self.queued.remove(u)
                 self._settling = True  # until what follows a line (on_change, on_done) has run
                 waited = time.monotonic() - u.created
@@ -775,9 +812,8 @@ class SpeechQueue:
                 self.on_done(u, "", waited, None, "dropped-stale")
                 self._settled()
                 continue
-            label = self.label_for(u) if u.label is None else u.label
+            label, parts = self._parts(u)
             self.on_change(u)
-            parts = ([label + "."] if label else []) + sentences(u.text)
             meter = self.meter
             if meter:
                 meter.start(lambda levels, step: self.on_audio(u, levels, step))
