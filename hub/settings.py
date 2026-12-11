@@ -163,6 +163,9 @@ SECTIONS = [
         # name, which `large-v3-turbo` fits for nearly everyone with a card.
         switch("whisper_mixed", "Mixed Languages", "When one message goes from one of your languages to another, "
                "each part is written in its own. It splits where you pause."),
+        number("whisper_mixed_cpu_max", "Mixed Languages on the Processor", "Messages longer than this are taken in one "
+               "language when written down on the processor, where splitting a minute's message takes about 12 seconds. "
+               "The graphics card splits every length. 0 splits every length here too.", 0, 300, 10, "s"),
         number("whisper_unsure", "Mark Unsure Words", "Words the speech model was less sure of than this reach Claude "
                "marked (?), so it works out what you meant from the conversation. Higher marks more words; 0 marks none.",
                0, 0.9, 0.05),

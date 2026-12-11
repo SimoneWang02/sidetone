@@ -163,6 +163,7 @@ class Talk:
             if self.transcriber:
                 self.transcriber.lean = self.cfg.whisper_lean
                 self.transcriber.mixed = self.cfg.whisper_mixed
+                self.transcriber.mixed_cpu_max = self.cfg.whisper_mixed_cpu_max
                 self.transcriber.unsure = self.cfg.whisper_unsure
             text = self.transcriber.transcribe(pcm) if self.transcriber else ""
         except Exception as e:  # a broken model must not take the hub down

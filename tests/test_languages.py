@@ -419,3 +419,14 @@ class MixedRecording(unittest.TestCase):
         t, written = self.transcriber(0.66, [("it", 0, 72000), ("en", 72000, 171000)])
         t.mixed = False
         self.assertEqual((t.transcribe(bytes(2 * 171000)), t.parts), ("All of it.", []))
+
+    def test_one_over_a_minute_on_the_processor_is_left_alone(self):
+        runs = [("it", 0, 500000), ("en", 500000, 1000000)]  # 62.5 s
+        t, written = self.transcriber(0.66, runs)
+        t.running = "small on the processor"
+        self.assertEqual((t.transcribe(bytes(2 * 1000000)), t.parts), ("All of it.", []))
+        t.mixed_cpu_max = 0  # every length
+        self.assertEqual(t.transcribe(bytes(2 * 1000000)), "Va bene. And then English.")
+        t, written = self.transcriber(0.66, runs)
+        t.running = "large-v3-turbo on the graphics card"
+        self.assertEqual(t.transcribe(bytes(2 * 1000000)), "Va bene. And then English.")

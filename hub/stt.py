@@ -202,6 +202,7 @@ class Transcriber:
         self.heard = ""  # the language of the last recording
         self.lean = True  # see UNSURE; `whisper_lean` in the settings
         self.mixed = True  # see MIXED_SURE; `whisper_mixed` in the settings
+        self.mixed_cpu_max = 60.0  # seconds; `whisper_mixed_cpu_max`
         self.parts: list = []  # the languages of the last recording, in order, when it mixed them
         self.last = ""  # the language last heard for sure (or in a long recording)
         self.leaned = False  # the last recording was taken in `last` instead of the model's guess
@@ -281,7 +282,8 @@ class Transcriber:
             else:
                 sure = 1.0  # clearly the other language: a change of language
         self.parts = []
-        if self.mixed and long and text and sure < self.UNSURE and len(self.languages) != 1:
+        slow = self.mixed_cpu_max and self.running.endswith("on the processor") and len(audio) / RATE > self.mixed_cpu_max
+        if self.mixed and long and not slow and text and sure < self.UNSURE and len(self.languages) != 1:
             runs = self._runs(audio)
             if len(runs) > 1:
                 written = [(lang, *self._write(audio[start:end], lang, {})[::3]) for lang, start, end in runs]

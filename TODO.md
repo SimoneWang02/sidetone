@@ -366,10 +366,12 @@ moves the hooks out of the checkout.
       **Decided otherwise by the author, 2026-12-07:** left as it is: the listening light only
       shows while you hold the talk key yourself, the bubble says "Release to send", and the
       key cuts a session that speaks, so the two are rarely seen together.
-- [ ] The mixed-language check is slow on the processor for long takes. — Skip it on the
+- [x] The mixed-language check is slow on the processor for long takes. — Skip it on the
       processor for takes over a minute, as a setting's default.
       **Agreed by the author, 2026-12-07:** a 59 s unsure take spent 12.7 s on the check on
-      the processor; on the graphics card nothing changes.
+      the processor; on the graphics card nothing changes. **Built 2026-12-10**
+      (`whisper_mixed_cpu_max`, 60 s, "Mixed Languages on the Processor"); tests only. The
+      author's push-to-talk runs on the card, so they will not meet it.
 - [x] `sidetone status` and `hub.log` say nothing when there is no overlay. — One line each.
       **Agreed by the author, 2026-12-07.** **Built 2026-12-10** ("no overlay: turned off",
       or "powershell.exe or wslpath not found"); checked on a real silent hub.

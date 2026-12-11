@@ -353,6 +353,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   0.34 s each (every stretch is padded to Whisper's 30 s), so it waits for an unsure one. A
   switch in the middle of a sentence with no pause still comes out in one language. The log
   line says "(mixed: it, en, zh)".
+  On the processor, only up to a minute (2026-12-10, `whisper_mixed_cpu_max`, 60 s, "Mixed
+  Languages on the Processor"; 0 splits every length): an unsure 59 s take spent 12.7 s on
+  the check there, nothing changes on the graphics card. Agreed by the author 2026-12-07 as
+  a setting's default (night review). Tests only.
 - Unsure words marked for Claude (2026-12-01, `whisper_unsure`, 0.4; "Mark Unsure Words" in
   the window; `Transcriber.MARK`). Offered 2026-11-26 from the measurements in
   `docs/dev/facts.md` (the wrong words are the ones Whisper was least sure of); the author by
