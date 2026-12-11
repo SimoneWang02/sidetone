@@ -949,7 +949,7 @@ def click(section, x, y, expect):
     return told == expect
 
 
-clicks = [click("Overlay", 716, 117, ("overlay.layout", "island")),
+clicks = [click("Overlay", 716, 137, ("overlay.layout", "island")),
           click("Talking", 735, 117, ("followup_when", "end"))]
 # Reset asks first; a second click within 4 s resets. Asked at 0 s, done at 1 s, asked again at
 # 2 s: a click at 4.6 s is within the second ask's 4 s and must reset, not ask again.
