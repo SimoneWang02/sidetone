@@ -5919,14 +5919,23 @@ namespace ClaudeSpeaks
                 foreach (string key in parts[0][0].Split('+')) requestCaps.Children.Add(Cap(key, CapGap));
                 requestCaps.Children.Add(new TextBlock { Text = "+", Foreground = Ui.AmberEdge, Margin = new Thickness(1, 0, 1 + CapGap, 4), VerticalAlignment = VerticalAlignment.Center });
             }
+            // Shared: a thin bracket, open at the top, round the answers, so [N] does not read as N alone.
+            Panel answers = requestCaps;
+            if (alike && parts.Count > 1)
+            {
+                answers = new WrapPanel();
+                requestCaps.Children.Add(new Border { Child = answers, BorderBrush = Ui.Alpha(Ui.Amber, 0.55), BorderThickness = new Thickness(1, 0, 1, 1),
+                    CornerRadius = new CornerRadius(0, 0, 5, 5), Padding = new Thickness(4, 1, 0, 0), Margin = new Thickness(0, 0, 0, CapGap), VerticalAlignment = VerticalAlignment.Center });
+            }
             foreach (string[] part in parts)
             {
-                if (!alike && part[0].Length > 0) foreach (string key in part[0].Split('+')) requestCaps.Children.Add(Cap(key, CapGap));
+                if (!alike && part[0].Length > 0) foreach (string key in part[0].Split('+')) answers.Children.Add(Cap(key, CapGap));
                 int first, last;
                 if (part[3].Length > 0 && int.TryParse(part[1], out first) && int.TryParse(part[3], out last) && last > first && last - first < 9)
-                    for (int n = first; n <= last; n++) requestCaps.Children.Add(Cap(n.ToString(CultureInfo.InvariantCulture), CapGap));
-                else requestCaps.Children.Add(Cap(part[3].Length > 0 && part[3] != part[1] ? part[1] + "\u2013" + part[3] : part[1], CapGap));
-                requestCaps.Children.Add(new TextBlock { Text = part[2], Foreground = Ui.AmberEdge, Margin = new Thickness(2, 0, 14, 4), VerticalAlignment = VerticalAlignment.Center });
+                    for (int n = first; n <= last; n++) answers.Children.Add(Cap(n.ToString(CultureInfo.InvariantCulture), CapGap));
+                else answers.Children.Add(Cap(part[3].Length > 0 && part[3] != part[1] ? part[1] + "\u2013" + part[3] : part[1], CapGap));
+                bool lastOne = part == parts[parts.Count - 1] && answers != requestCaps;
+                answers.Children.Add(new TextBlock { Text = part[2], Foreground = Ui.AmberEdge, Margin = new Thickness(2, 0, lastOne ? 6 : 14, 4), VerticalAlignment = VerticalAlignment.Center });
             }
         }
 
@@ -5950,15 +5959,33 @@ namespace ClaudeSpeaks
 
         // One key, drawn as a key: every cap has the same look. `gap`: the room to its right
         // (and under it, where a line of caps may wrap); 0 for one that stands in a line of text.
-        static Border Cap(string key, double gap)
+        static Border Cap(string key, double gap) { return Cap(key, gap, Ui.Amber); }
+
+        static Border Cap(string key, double gap, Color ink)
         {
             return new Border {
                 CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(5, 0, 5, 1),
                 Margin = new Thickness(0, 0, gap, gap), VerticalAlignment = VerticalAlignment.Center, MinWidth = 21,
-                BorderBrush = Ui.Alpha(Ui.Amber, 0.80), Background = Ui.Alpha(Ui.Amber, 0.16),
+                BorderBrush = Ui.Alpha(ink, 0.80), Background = Ui.Alpha(ink, 0.16),
                 // Its own line height: a cap in a line of text would take that text's, and grow tall.
                 Child = new TextBlock { Text = Ui.KeyLabel(key), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, LineHeight = double.NaN },
             };
+        }
+
+        // A notice's hint that starts with a key ("Ctrl+Alt+Minus to confirm"): the key as caps,
+        // as on a request but in grey, then the words. Any other hint stays words.
+        static void HintRuns(InlineCollection into, string hint)
+        {
+            int space = hint.IndexOf(' ');
+            string combo = space > 0 ? hint.Substring(0, space) : hint;
+            if (combo.IndexOf('+') <= 0 || combo.EndsWith("+")) { into.Add(new Run(hint) { Foreground = Ui.Faint, FontSize = 11.5 }); return; }
+            foreach (string key in combo.Split('+'))
+            {
+                Border cap = Cap(key, 0, Color.FromRgb(0xB0, 0xB6, 0xC0));
+                cap.Margin = new Thickness(0, 0, 3, 0);
+                into.Add(new InlineUIContainer(cap) { BaselineAlignment = BaselineAlignment.Center });
+            }
+            if (space > 0) into.Add(new Run(hint.Substring(space)) { Foreground = Ui.Faint, FontSize = 11.5 });
         }
 
         // The voice off or on, as one row: the speaker (struck out, or sounding in the blue of
@@ -5972,7 +5999,7 @@ namespace ClaudeSpeaks
             if (!muted) speaker.Ink = Ui.Alpha(Ui.Tint("working"), 1);
             row.Inlines.Add(new InlineUIContainer(speaker) { BaselineAlignment = BaselineAlignment.Center });
             row.Inlines.Add(new Run(text) { Foreground = Ui.Dim });
-            if (hint.Length > 0) row.Inlines.Add(new Run("   " + hint) { Foreground = Ui.Faint, FontSize = 11.5 });
+            if (hint.Length > 0) { row.Inlines.Add(new Run("   ")); HintRuns(row.Inlines, hint); }
         }
 
         void StopSpin()
@@ -6034,9 +6061,9 @@ namespace ClaudeSpeaks
                         bannerTitle.Inlines.Add(new LineBreak());
                         bannerTitle.Inlines.Add(new Run(sign) { FontFamily = signs, FontSize = 14, Foreground = Brushes.Transparent, BaselineAlignment = BaselineAlignment.Center });
                         bannerTitle.Inlines.Add(new Run("  "));
-                        bannerTitle.Inlines.Add(new Run(confirm) { Foreground = Ui.Faint, FontSize = 11.5 });
+                        HintRuns(bannerTitle.Inlines, confirm);
                     }
-                    else if (confirm.Length > 0) bannerTitle.Inlines.Add(new Run("   " + confirm) { Foreground = Ui.Faint, FontSize = 11.5 });
+                    else if (confirm.Length > 0) { bannerTitle.Inlines.Add(new Run("   ")); HintRuns(bannerTitle.Inlines, confirm); }
                     bannerHint.Text = "";
                 }
                 else

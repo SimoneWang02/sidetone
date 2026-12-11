@@ -1545,6 +1545,14 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   session to show it on, the sign is still in the bubble. The paper plane was redrawn the
   same day (the author: "it doesn't feel centered"): its three corners are equally far from
   the middle and it is the same on both sides of its line of flight (`Badge.Aim`).
+- One way to draw a key (2026-12-10, no setting; agreed by the author 2026-12-07 by voice,
+  from https://claude.ai/artifact/7Qe1KbokEpuQMTMD6GgYJ1: "you're grouping the options ...
+  they look good"). A request's answers that share Ctrl+Alt show it once, then a thin
+  bracket, open at the top, round "[Y] allow  [N] deny" (`Caps`), so the N does not read as
+  N alone. The end, clear and mute notices draw a hint that starts with a key as caps too,
+  grey where a request's are amber (`HintRuns`, `Cap(key, gap, ink)`): "End sidetone?
+  [Ctrl] [Alt] [-] to confirm", where it was grey text. A hint without a key stays words.
+  Pictures: `permission`, `end-ask`, `end-background`, `focus-banner-mute`.
 - Hotkeys (rebind or blank them under `overlay.hotkeys`; `jump` has no key by default, see further down): always claimed are `toggle` Ctrl+Alt+L,
   `talk` Ctrl+Alt+Space, `repeat` Ctrl+Alt+R, `settings` Ctrl+Alt+S and `mute` Ctrl+Alt+M
   (2026-11-19, `Permissions.toggle_mute`: the voice-off file for every session, cuts the line being
