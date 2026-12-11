@@ -118,6 +118,23 @@ class Queue(HubCase):
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("New.")))
         self.assertEqual(self.spoken(), ["A.", "New."])
 
+    def test_a_waiting_ask_stays_while_the_session_still_needs_you(self):
+        hub = self.make(duration=0.2, label="never")
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))
+        time.sleep(0.05)
+        hub.on_event(ev("Notification", sid="b", cwd="/w/b", notification_type="permission_prompt"))
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B.")))  # e.g. while its agent asks
+        self.assertEqual(self.spoken(), ["A.", "I need your input", "B."])
+
+    def test_a_waiting_ask_goes_once_it_was_answered(self):
+        hub = self.make(duration=0.2, label="never")
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))
+        time.sleep(0.05)
+        hub.on_event(ev("Notification", sid="b", cwd="/w/b", notification_type="permission_prompt"))
+        hub.on_event(ev("PostToolUse", sid="b", cwd="/w/b", tool_name="Bash"))  # answered in the terminal
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B.")))
+        self.assertEqual(self.spoken(), ["A.", "B."])
+
     def test_line_that_waited_too_long_is_dropped(self):
         hub = self.make(duration=0.3, label="never", max_age=0.1)
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))

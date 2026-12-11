@@ -36,7 +36,7 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   make it speak, and later approve or inject). Started lazily by the hooks, single instance by
   `flock`, exits after 30 min with no sessions.
 - `hub/tts.py`: Kokoro kept loaded, synthesized sentence by sentence into `paplay`. Queue rules:
-  one line at a time; needs-you > failed > done; a session's newer line replaces its queued one;
+  one line at a time; needs-you > failed > done; a session's newer line replaces its queued one, except a waiting "needs you" while the session still needs you (2026-12-10, found by the prompts-at-once build: an agent's prompt said behind another session was dropped by the session's own next line);
   lines older than 60 s are dropped; a new **typed** prompt silences that session.
   A part Kokoro cannot say is left out and the rest of the line is said (2026-11-21, found in
   a bug pass): Kokoro raises `ValueError` for a sentence with no phonemes (`✓`, `-`, `` ` ``,

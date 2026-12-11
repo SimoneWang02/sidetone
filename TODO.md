@@ -383,6 +383,8 @@ moves the hooks out of the checkout.
       line waiting behind another session's speech is dropped by that session's next reply and
       never said. One condition would keep it: never drop a waiting `needs_you` for a line of
       another kind.
+      **Built 2026-12-10:** kept while the session is still "needs you" (`keep_asks`), dropped
+      once it was answered; tests only, a fix with no setting. Needs `sidetone hub restart`.
 - [ ] Open (prompts-at-once): could Claude Code send `PermissionRequest` for a prompt that auto
       mode's own judge answers a moment later? Such a request is now said at once. Not seen.
 - [ ] Possible (prompts-at-once): Claude Code's session file could also end "needs you" for a

@@ -653,10 +653,12 @@ class SpeechQueue:
         with self._cond:
             return [u for u in [self.current, self._cut, *self.queued] if u]
 
-    def put(self, u: Utterance) -> None:
+    def put(self, u: Utterance, keep_asks: bool = False) -> None:
+        """`keep_asks`: the session still needs you, so its waiting "needs you" line stays."""
         with self._cond:
             if u.session and u.kind not in FEEDBACK:  # a session's newer line replaces its queued one
-                self.queued = [q for q in self.queued if q.session != u.session or q.kind in FEEDBACK]
+                self.queued = [q for q in self.queued if q.session != u.session or q.kind in FEEDBACK
+                               or (keep_asks and q.kind == "needs_you" and u.kind != "needs_you")]
             self.queued.append(u)
             self._cond.notify_all()
 
