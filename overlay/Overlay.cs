@@ -3648,6 +3648,9 @@ namespace ClaudeSpeaks
         string focusWas = "";  // the session in focus as of the last state, to notice when it moves
         string historyOf = "";  // the session whose lines the history shows: the one the mouse was on last
         bool focusHistory = true;  // Selected Session: the history is in the card without the mouse resting (`focus_history: always`)
+        bool focusLevel = true;  // Selected Session: its row level with its own light (`focus_row: level`), not at the foot
+        bool levelUp;  // that row's card goes above it: there is no room under it
+        bool stacked;  // the order Stack last gave the panel: from the far end (as under a bar at the bottom)
         int historyTicks = 3;  // looks of 30 ms the mouse rests on the details before the history shows (`history_after`)
         int monitor, insideTicks, outsideTicks;  // monitor: 0 = primary, 1.. = the others in Windows' order
         bool moving, dragging, catching, hover, peek, peekForced, opaque, hasRequest, hasBanner, running, slow, still, stillAsked;
@@ -3959,6 +3962,7 @@ namespace ClaudeSpeaks
                     keepTalk = Str(msg, "keep_talk_key", keepTalk);
                     if (msg.ContainsKey("history")) historyAll = Str(msg, "history") == "all";
                     if (msg.ContainsKey("focus_history")) focusHistory = Str(msg, "focus_history") != "rest";
+                    if (msg.ContainsKey("focus_row")) { focusLevel = Str(msg, "focus_row") != "foot"; Stack(); }
                     if (msg.ContainsKey("usage_layout")) usageRows = Str(msg, "usage_layout") != "line";
                     historyTicks = (int)Math.Max(1, Math.Round(Num(msg, "history_after", historyTicks * 0.03) / 0.03));
                     if (msg.ContainsKey("hover")) hoverOpens = Str(msg, "hover") != "keys";
@@ -4167,7 +4171,7 @@ namespace ClaudeSpeaks
         // them when the bar hangs from the bottom of the screen.
         void Stack()
         {
-            bool bottom = Low;
+            bool bottom = stacked = LevelRow() != null ? levelUp : Low;
             // The voice off for everyone reads first, then who is muted alone, whichever way the panel grows.
             var parts = bottom ? new List<UIElement> { rowsPanel, emptyLine, quietBox, mutedBox, requestBox, bannerBox, historyBox }
                                : new List<UIElement> { rowsPanel, emptyLine, mutedBox, quietBox, requestBox, bannerBox, historyBox };
@@ -4294,6 +4298,7 @@ namespace ClaudeSpeaks
                 if (row.Chosen != (row == chosen)) { row.Chosen = row == chosen; row.Refresh(); }
                 row.Text.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             }
+            if (stacked != (LevelRow() != null ? levelUp : Low)) Stack();  // into Selected Session's order, or out of it
             double goal = open && show ? panel.Natural() : 0;
             if (goal > 0 && panel.Goal == 0) openedAt = Ui.Now;  // the rows come in one after another from now
             panel.Goal = goal;
@@ -4743,6 +4748,9 @@ namespace ClaudeSpeaks
         // The session the card is about: whichever was chosen last, the row the mouse went onto or
         // the session the focus moved to (`historyOf` is set by both). Before either, the one in
         // focus. In the Selected Session view its row is the one shown.
+        // Selected Session's one row, when it sits level with its own light (`focus_row`).
+        Row LevelRow() { return mode == "focus" && focusLevel && !Island && order.Count > 0 ? Chosen() : null; }
+
         Row Chosen()
         {
             // In Selected Session the mouse only borrows the card: off the lights and the card, it
@@ -6113,6 +6121,23 @@ namespace ClaudeSpeaks
             {
                 panel.Left = right ? rail.Left - panel.Width - Gap : rail.Left + width + Gap;
                 double top = bottom ? rail.Top + height - panel.Goal : rail.Top;
+                Row level = LevelRow();
+                if (level != null)
+                {
+                    // Its row's top level with its light's: the card under it, or over it when the
+                    // screen ends first.
+                    double light = rail.Top;
+                    try { light += level.Light.TransformToAncestor(rail).Transform(new Point(0, 0)).Y - order[0].Light.TransformToAncestor(rail).Transform(new Point(0, 0)).Y; }
+                    catch (InvalidOperationException) { }  // its light is not on screen yet
+                    bool up = light + panel.Goal > work.Bottom - 4;
+                    if (up != levelUp) { levelUp = up; Stack(); panel.Body.UpdateLayout(); }
+                    top = light;
+                    if (up)
+                    {
+                        try { top -= level.Text.TransformToAncestor(panel.Body).Transform(new Point(0, 0)).Y; }
+                        catch (InvalidOperationException) { }
+                    }
+                }
                 panel.Top = Math.Max(work.Top + 4, Math.Min(work.Bottom - panel.Goal - 4, top));
             }
             if (bubble.Goal > 0)

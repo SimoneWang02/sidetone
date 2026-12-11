@@ -999,6 +999,17 @@ send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, **{**HE
 send(type="banner", text=None)
 shot("focus-top", 0.6)
 send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, **HERE)
+# The row level with its own light (focus_row "level"): a low one's card goes over it, as
+# the screen ends under it; and "foot", the row at the end of the details by the bar's end.
+NOTES = [dict(ago="", name="notes", color=COLORS[4], text=f"Note {i} is filed under the right heading now.", tokens="", kind="done", missed=False) for i in range(4)]
+send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, **{**HERE, "offset_y": 8})
+send(type="state", sessions=sessions(focus="notes"), history=HISTORY + NOTES)
+shot("focus-low", 0.8)
+send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, **HERE)
+send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, focus_row="foot", **HERE)
+send(type="state", sessions=sessions(), history=HISTORY)
+shot("focus-foot", 0.8)
+send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, focus_row="level", **HERE)
 send(type="config", opaque=True, still=True, mode="list", hotkeys=KEYS, **HERE)
 send(type="peek", on=False)
 send(type="mode", mode="dots")

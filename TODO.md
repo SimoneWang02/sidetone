@@ -342,11 +342,14 @@ moves the hooks out of the checkout.
       (that is "Your Words in the Terminal", off for the author).
       **Built 2026-12-10:** in the snippet and in the author's own settings; seen in a lab
       session on 2.1.345. **Not seen by the author yet**: their next spoken words show it.
-- [ ] Selected Session: the name sits by another session's light. — Draw the row level with
+- [x] Selected Session: the name sits by another session's light. — Draw the row level with
       its own light, "Selected Session Row".
       **Agreed by the author, 2026-12-07, by voice** ("it should move up"), after the picture
       https://claude.ai/artifact/HpCebcNwFhJWSegGF5Y59q: Level With Its Light the new
       default, At the Foot kept as the other choice.
+      **Built 2026-12-10** (`overlay.focus_row`), in pictures; by the screen's end the card
+      goes over the row so the row stays level (not in the picture you saw). **Not seen by
+      the author yet**; needs `sidetone hub restart` and `sidetone overlay restart`.
 - [ ] The waiting-words number in alarm red. — Beside the light, in the blue that means you;
       a color line "Your Waiting Words".
       **Decided otherwise by the author, 2026-12-07, by voice:** neither ("I don't like the

@@ -273,6 +273,8 @@ SECTIONS = [
                ("session", "This Session"), ("all", "All Sessions")),
         choice("overlay.focus_history", "History in Selected Session", "In the Selected Session view, what it said last: always in its card, or only when the mouse rests on the details.",
                ("always", "Always"), ("rest", "When the Mouse Rests")),
+        choice("overlay.focus_row", "Selected Session Row", "In the Selected Session view, where the session's name sits: level with its own light, or at the foot of the details.",
+               ("level", "Level With Its Light"), ("foot", "At the Foot")),
         # "\"Release to Send\"" (overlay.talk_text: glint, breathe, still) and "Messages That Wait"
         # (overlay.waiting_mark: number, clock, dot) left the window on 2026-11-22, the author: "Yes, go
         # ahead ... also remove messages that wait. Let's just keep number". Glint and Number stay;

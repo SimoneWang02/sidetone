@@ -1891,6 +1891,14 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   mouse resting (`overlay.focus_history: always`, "History in Selected Session"; `rest` waits
   as All Sessions does). The author, 2026-11-22: "it would be cool to also have the history
   displayed by default"; the other rows are left out there, so it has the room.
+  Its one row sits level with its own light (2026-12-10, `overlay.focus_row: level`,
+  "Selected Session Row", Level With Its Light; `foot` keeps it at the end of the details by
+  the bar's end, as before). Agreed by the author 2026-12-07 by voice ("it should move up"),
+  from https://claude.ai/artifact/HpCebcNwFhJWSegGF5Y59q: at the foot, api-server's name
+  stood beside another session's red light. The card goes under the row, or over it when the
+  screen ends first (`levelUp`, `Stack`, `PlaceSides`). Pictures: `focus-only`, `focus-top`,
+  `focus-low` (the bar at the screen's foot, the last light's card over its row),
+  `focus-foot`.
 - Follow-ups waiting for a busy session are also written to `followups.json` in the run folder
   (owner-only, dropped when over an hour old), because a hub restart lost one for real: the
   author asked a question by voice during a reply, and a restart made while working on the

@@ -133,6 +133,9 @@ DEFAULTS = {
     # In Selected Session: always = the session's history is in its card whenever the details are
     # out | rest = only once the mouse rests on them, as in All Sessions.
     "focus_history": "always",
+    # In Selected Session: level = the session's row level with its own light, its card on the
+    # side with room | foot = at the end of the details by the bar's end, as at first.
+    "focus_row": "level",
     # The plan's usage at the foot of the card: rows = each bar on a line of its own, names in
     # one column | line = the five hours and the week side by side, as at first
     "usage_layout": "rows",
