@@ -1249,6 +1249,14 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   A "needs you" line of the session you spoke to that came while the key was held is not
   started until the words are dealt with (`Talk._resume_once_answered`, at most
   `base.ANSWER_WAIT`): it began and was cut by the answer.
+- The label above spoken words (2026-12-10, no setting): each `listen.sh` entry of
+  `hooks/settings-snippet.json` has `"rewakeSummary": "🎤  Voice message"`, so the terminal shows
+  that where Claude Code wrote "● Stop hook feedback". Decided by the author 2026-12-07 by voice
+  ("your words, by voice" was not a good label to them); two spaces after the emoji, since they
+  saw no gap with one. Fixed text, read by Claude Code from the settings (an internal field,
+  still there in 2.1.345). Seen in a lab session on 2.1.345: `● 🎤  Voice message`. The
+  author's own `~/.claude/settings.json` got the same field the same day (backup
+  `settings.json.bak-before-voice-label`); an older install gets it by running `install.sh`.
 - Your words in the terminal (2026-11-26, `words_in_terminal`, "Your Words in the Terminal" under
   Talking, off; `Talk._handed`, `_shown_said`, `Hub.on_display`, `hooks/display.sh`). The author:
   "whenever I say something, the transcript gets displayed only on the overlay, but not in the

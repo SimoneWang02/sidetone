@@ -317,13 +317,15 @@ moves the hooks out of the checkout.
       up to 640 ms on the processor.
       **Agreed by the author, 2026-12-07:** for the first version, for those without an
       NVIDIA card (75 ms on the author's card, 640 ms on the processor).
-- [ ] "Stop hook feedback" above your spoken words. — `rewakeSummary` in the settings
+- [x] "Stop hook feedback" above your spoken words. — `rewakeSummary` in the settings
       snippet labels them "Your words, by voice" (a field internal to Claude Code).
       **Decided by the author, 2026-12-07, by voice:** yes, labelled "🎤  Voice message"
       ("your words, by voice" was not a good label to them), with a clear gap after the
       emoji: they saw none with one space, so two, checked in the terminal. Claude Code
       2.1.339 still has the field. The label is fixed text: it cannot be the transcript
       (that is "Your Words in the Terminal", off for the author).
+      **Built 2026-12-10:** in the snippet and in the author's own settings; seen in a lab
+      session on 2.1.345. **Not seen by the author yet**: their next spoken words show it.
 - [ ] Selected Session: the name sits by another session's light. — Draw the row level with
       its own light, "Selected Session Row".
       **Agreed by the author, 2026-12-07, by voice** ("it should move up"), after the picture
