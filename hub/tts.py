@@ -691,7 +691,8 @@ class SpeechQueue:
         with self._cond:
             if self._paused:
                 cut, self._cut = self._cut, None
-                if cut and not (answering and cut.session == answering):
+                # A cut "Sent." or "Allowed." answers what is already done: not said again.
+                if cut and not (answering and cut.session == answering) and cut.kind not in ("allowed", "denied"):
                     self.queued.append(cut)
                 now = time.monotonic()
                 for q in self.queued:  # only the quiet time it spent waiting: some came during it

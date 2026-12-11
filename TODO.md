@@ -294,11 +294,13 @@ moves the hooks out of the checkout.
       ms; the joins checked by ear.
       **Decided by the author, 2026-12-07:** later, with the cloned voice in step 3 ("put it
       with the voice cloning for later"); 4 of their last 500 lines were in a copied voice.
-- [ ] A cut "Sent.", "Allowed." or "Denied." is said again (talk to two sessions quickly:
+- [x] A cut "Sent.", "Allowed." or "Denied." is said again (talk to two sessions quickly:
       "Sent." three times). — Don't bring those back once cut; a side question's answer
       still comes back.
       **Agreed by the author, 2026-12-07.** Neither do the hints said the same way (they stay
       on the banner). The test is ready in the night's `night-notes/where-features-meet.py`.
+      **Built 2026-12-10** (`SpeechQueue.resume`, the night's test now in
+      `tests/test_voice_edges.py`). Tests only, needs `sidetone hub restart`.
 - [ ] A line is said again when you tap on right after it ends. — Count a line as heard once
       its last part has had time to play; try by ear.
       **Agreed by the author, 2026-12-07,** to be tried by ear before it is kept (a cut last

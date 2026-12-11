@@ -231,5 +231,18 @@ class WhereTalkingMeetsTheRest(HubCase):
         self.assertEqual(hub.followups.get("a", []), [])
 
 
+    def test_a_second_recording_does_not_bring_back_the_sent_of_the_first(self):
+        hub = self.make(duration=0.3, talk_feedback="words")  # the default, "sound", plays a sound instead where it can
+        hub.listen("a")
+        hub.listen("b")
+        for words, to in (("Add a test.", "a"), ("And you the docs.", "b")):
+            hub.transcriber.text, hub.talk_target = words, to
+            self.assertTrue(hub.talk_start())
+            hub.talk_end()
+            self.assertTrue(wait_for(lambda: not hub._transcribing))
+            if to == "a":
+                self.assertTrue(wait_for(lambda: hub.speech.current is not None))  # "Sent." is being said
+        self.assertEqual(self.spoken().count("Sent."), 2, self.spoken())
+
 if __name__ == "__main__":
     unittest.main()

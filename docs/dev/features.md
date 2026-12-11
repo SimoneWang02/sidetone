@@ -55,7 +55,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   markup (a voice follow-up arrives wrapped in `<task-notification>`) does not silence; the
   hub's own short answers ("Sent.", "Allowed.", kinds in `tts.FEEDBACK`) do not replace a
   session's waiting line; a line cut by the talk key is said again from its start on release,
-  unless the key was held to answer that very session (`SpeechQueue.resume(answering)`); and
+  unless the key was held to answer that very session (`SpeechQueue.resume(answering)`), or
+  it is "Sent.", "Allowed." or "Denied." (kinds `allowed`, `denied`; 2026-12-10, agreed by the
+  author 2026-12-07: talking to two sessions quickly gave "Sent." three times; a side
+  question's answer, a `notice`, still comes back; hints said this way stay on the banner); and
   time spent holding the key does not count towards the 60 s. `voice.log` now says `cut`
   for a line that was stopped, and such a line stays "not heard" for catching up.
 - A turn with no line (measured 2026-12-07 from 14 days of the author's transcripts, each turn
