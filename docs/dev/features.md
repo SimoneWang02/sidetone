@@ -2259,6 +2259,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   at the top of the file is read back at start. `sidetone settings list` prints them
   all and `sidetone settings KEY VALUE` sets one, which is also how the live hub was
   tried (`history_time` on and off; a wrong value refused).
+  The order since 2026-12-10 (the night review's design proposal 7, agreed by the author
+  2026-12-07 by voice): "Speech" is now "Hearing" (what you hear), next to "Talking" (what
+  you say), then Voices; Hearing starts with Volume, Speed, the language and the names, and
+  ends with the rare cases. Overlay, 23 settings in one card, has headings: Look (with
+  Selected Session Row), Motion, Characters, Marks (with Your Waiting Words), History and
+  Usage. Keys: Switch Permission Mode under Sessions, so Mute One Session sits by Mute.
+  Pictures: `settings-hearing`, `settings-overlay`, `settings-keys`.
   A setting that changes nothing as things are set is drawn faint, its description kept
   and a note under it (2026-12-10; `"needs": [key, value, note]` on its line in
   `SECTIONS`, `idle` in what `describe` sends, `Opacity` 0.45 in `SettingsWindow.Line`).

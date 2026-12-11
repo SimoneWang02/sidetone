@@ -370,10 +370,13 @@ moves the hooks out of the checkout.
       description). Picture: https://claude.ai/artifact/PHmjNyAui5uppp3fhyss18
       **Built 2026-12-10**, in pictures (`settings-overlay-character`). **Not seen by the
       author yet**; needs `sidetone hub restart` and `sidetone overlay restart`.
-- [ ] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
+- [x] The Overlay settings page is 20 entries in one card. — Headings, a clearer order,
       "Speech" renamed "Hearing".
       **Agreed by the author, 2026-12-07, by voice** (design proposal 7: Look, Motion,
       Characters, Marks, History and Usage; Hearing beside Talking).
+      **Built 2026-12-10**, with the rest of proposal 7: Hearing's everyday settings first,
+      Talking moved up beside it, Switch Permission Mode under Sessions in Keys. In
+      pictures. **Not seen by the author yet**; needs `sidetone hub restart`.
 - [ ] Mode tags in alarm colors. — "Permission Mode Colors", Calm or Bright.
       **Decided otherwise by the author, 2026-12-07, by voice:** kept as they are ("I'll keep
       them as they are"): they copy Claude Code's terminal (no tag for the default mode, Auto

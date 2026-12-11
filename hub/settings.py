@@ -97,24 +97,10 @@ SUMMARY_LANGUAGES = ["en", "it", "zh"]
 
 SECTIONS = [
     # Most used first: what you reach for every day, then what is set once.
-    ("Speech", [
-        switch("mute", "Mute", "No voice for any session. The mute key does the same."),
-        # One session muted by its own key (overlay.hotkeys.mute_session) is not a switch here:
-        # it belongs to a session, not to the settings. What gets through from it is.
-        switch("muted_asks", "Muted Sessions Still Ask", "A session you muted by itself still says when it needs your answer. Off: it only shows it."),
-        choice("unspoken_end", "Turn Ends Without a Line", "When a reply has no spoken line (often one that waits on "
-               "background work): a short sound, then its title, \"Login page is done\"; or the sound alone; or it is only shown.",
-               ("title", "Sound and Title"), ("sound", "Sound Only"), ("off", "Off")),
-        choice("ask_at_once", "Say a Request at Once", "A permission, a question or a plan is said the moment it comes up when you "
-               "are not at its terminal. At its terminal you may be answering already, so it is said only if it still waits after "
-               "about six seconds, as in a terminal Sidetone cannot see (it sees those of VS Code, with its extension from 0.10.0 on).",
-               ("away", "When I Am Elsewhere"), ("always", "Always"), ("never", "Never")),
-        switch("limit_once", "Say the Usage Limit Once", "At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time."),
+    ("Hearing", [
         # One volume for the voice and the sounds; `sound_volume` stays in config.json as the
         # sounds' level beside the voice.
         number("volume", "Volume", "The voice and the short sounds together.", 0, 100, 5),
-        number("other_volume", "Other Sound While Speaking", "How loud music, videos and calls stay while a line is spoken. "
-               "100 leaves them alone.", 0, 100, 5),
         number("speed", "Speed", "How fast the voice talks.", 0.7, 1.6, 0.05, "x"),
         {"key": "reply_language", "kind": "pick", "name": "Language of the Summary",
          "help": "The spoken line in the language you wrote or spoke in, or always in one language.",
@@ -123,13 +109,26 @@ SECTIONS = [
                ("always", "Always"), ("never", "Never")),
         switch("ask_name", "Say the Name When Asking", "What a session asks starts with its title, so you hear which one needs you. "
                "Its other lines stay as they are. Off: only its voice tells."),
+        switch("mute", "Mute", "No voice for any session. The mute key does the same."),
+        # One session muted by its own key (overlay.hotkeys.mute_session) is not a switch here:
+        # it belongs to a session, not to the settings. What gets through from it is.
+        choice("ask_at_once", "Say a Request at Once", "A permission, a question or a plan is said the moment it comes up when you "
+               "are not at its terminal. At its terminal you may be answering already, so it is said only if it still waits after "
+               "about six seconds, as in a terminal Sidetone cannot see (it sees those of VS Code, with its extension from 0.10.0 on).",
+               ("away", "When I Am Elsewhere"), ("always", "Always"), ("never", "Never")),
+        choice("unspoken_end", "Turn Ends Without a Line", "When a reply has no spoken line (often one that waits on "
+               "background work): a short sound, then its title, \"Login page is done\"; or the sound alone; or it is only shown.",
+               ("title", "Sound and Title"), ("sound", "Sound Only"), ("off", "Off")),
+        number("other_volume", "Other Sound While Speaking", "How loud music, videos and calls stay while a line is spoken. "
+               "100 leaves them alone.", 0, 100, 5),
+        switch("muted_asks", "Muted Sessions Still Ask", "A session you muted by itself still says when it needs your answer. Off: it only shows it."),
+        switch("limit_once", "Say the Usage Limit Once", "At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time."),
         choice("voice_device", "Voice Made On", "Where the voice is made. The graphics card (NVIDIA) starts each line "
                "sooner; Automatic uses it when there is one.", ("auto", "Automatic"), ("cpu", "Processor"), ("gpu", "Graphics Card")),
         # "When Your Words Go Out" (talk_feedback: sound, voice, nothing) left the window on
         # 2026-11-20, the author: "I think the sound is kind of necessary ... only to sound". It is
         # still read from config.json.
     ]),
-    ("Voices", []),  # filled in by `describe`: one line for each project, with the voices this machine has
     ("Talking", [
         # Most important first. Choice labels are kept short: long ones took half the width.
         choice("followup_when", "Talking to a Busy Session", "Your words reach a session that is working at its next step, "
@@ -206,11 +205,15 @@ SECTIONS = [
         # itself does not work (the overlay keeps that key from other programs). The setup is in the
         # README.
     ]),
+    ("Voices", []),  # filled in by `describe`: one line for each project, with the voices this machine has
     ("Overlay", [
+        heading("overlay.look", "Look"),
         choice("overlay.layout", "Layout", "A bar of lights at the side, or an island at the top. The layout key switches them.",
                ("bar", "Bar"), ("island", "Island")),
         choice("overlay.mode", "Details", "What the overlay shows beside the lights. The details key goes through them.",
                ("dots", "Bar Only"), ("list", "All Sessions"), ("focus", "Selected Session")),
+        choice("overlay.focus_row", "Selected Session Row", "In the Selected Session view, where the session's name sits: level with its own light, or at the foot of the details.",
+               ("level", "Level With Its Light"), ("foot", "At the Foot")),
         # "Details Changing Size" (overlay.resize: quick, instant) left the window on 2026-11-21, the
         # author: "the animation is pretty standard". Still read from config.json.
         # "Move It by the Details" (overlay.panel_drag) left the window on 2026-11-21, the author:
@@ -237,12 +240,14 @@ SECTIONS = [
         # below were tried and not liked. Still read from config.json.
         number("overlay.size", "Size", "How big the bar, the details and the bubble are drawn. Windows' own display scale "
                "comes on top of this.", 75, 150, 5, "%"),
+        heading("overlay.motion", "Motion"),
         switch("overlay.still", "Reduce Motion", "The overlay opens and changes at once, with no springs, slides or glints, "
                "and the lights hold still. "
                "It is on by itself while Windows' animation effects are off."),
         choice("overlay.close_motion", "Details Closing", "How the details and the bubble fold away: swiftly, in a fifth of "
                "a second, or on a soft spring, which takes about twice as long.",
                ("swift", "Swift"), ("spring", "Soft Spring")),
+        heading("overlay.characters", "Characters"),
         # "Working Light" (overlay.working_motion: calm, lively) left the window on 2026-11-26,
         # the author: "I don't think is needed ... just put a single spinning speed". Calm stays;
         # still read from config.json. Characters: a list to drop down, not buttons, with room for
@@ -265,6 +270,7 @@ SECTIONS = [
         {**switch("overlay.character_agents", "Companions for Subagents", "While a session's subagents run, half-size copies of "
                "its character stand beside it on the edge, one for each, up to three and then a count. Each cheers and goes "
                "when its subagent finishes. Rest the mouse on one to read its task."), **WITH_CHARACTER},
+        heading("overlay.marks", "Marks"),
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
         switch("overlay.settle_seen", "Settle Done Once Seen", "A finished session keeps its full check until you have seen it: "
@@ -273,19 +279,18 @@ SECTIONS = [
                "is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt."),
         switch("overlay.muted_session_mark", "Muted Sessions on the Bar", "A small struck-out speaker on the light of a session you muted by itself. "
                "The one beside its name in the details stays."),
-        choice("overlay.history", "History Shows", "What was said last, when the mouse rests on the details: by this session, or by all of them.",
-               ("session", "This Session"), ("all", "All Sessions")),
-        choice("overlay.focus_history", "History in Selected Session", "In the Selected Session view, what it said last: always in its card, or only when the mouse rests on the details.",
-               ("always", "Always"), ("rest", "When the Mouse Rests")),
         choice("overlay.waiting_place", "Your Waiting Words", "How many of your messages wait for a busy session: "
                "the number inside its light, in place of the dot, or on a badge at its corner.",
                ("inside", "Inside the Light"), ("corner", "Badge at the Corner")),
-        choice("overlay.focus_row", "Selected Session Row", "In the Selected Session view, where the session's name sits: level with its own light, or at the foot of the details.",
-               ("level", "Level With Its Light"), ("foot", "At the Foot")),
         # "\"Release to Send\"" (overlay.talk_text: glint, breathe, still) and "Messages That Wait"
         # (overlay.waiting_mark: number, clock, dot) left the window on 2026-11-22, the author: "Yes, go
         # ahead ... also remove messages that wait. Let's just keep number". Glint and Number stay;
         # both still read from config.json.
+        heading("overlay.history", "History and Usage"),
+        choice("overlay.history", "History Shows", "What was said last, when the mouse rests on the details: by this session, or by all of them.",
+               ("session", "This Session"), ("all", "All Sessions")),
+        choice("overlay.focus_history", "History in Selected Session", "In the Selected Session view, what it said last: always in its card, or only when the mouse rests on the details.",
+               ("always", "Always"), ("rest", "When the Mouse Rests")),
         # The page "Figures" was folded into this one on 2026-11-22, when two of its settings
         # were left (the author: "moving them into overlays instead?"). What left it:
         # "Context" (context_shown: arc, text, both, off) left the window on 2026-11-22, the
@@ -356,8 +361,6 @@ SECTIONS = [
         # read from config.json, with off.
         hotkey("cancel", "Cancel or Stop", "Drops a recording, takes back words not yet sent, cuts the line being spoken, or stops the turn."),
         hotkey("mute", "Mute", "Turns the voice off for every session, and on again."),
-        hotkey("mode_session", "Switch Permission Mode", "Moves the session in focus to its next permission mode, as Shift+Tab in its "
-               "terminal does. Not while it is asking you something. Needs the VS Code extension."),
         hotkey("mute_session", "Mute One Session", "Turns the voice off for the session in focus only, and on again. The others go on speaking."),
         hotkey("repeat", "Say It Again", "Repeats the last line of the session in focus."),
         heading("keys.answering", "Answering"),
@@ -385,6 +388,8 @@ SECTIONS = [
         hotkey("end_session", "End Session", "Press it twice: the editor types /exit for the session in focus and closes its terminal. "
                "With work in the background: Ending With Background Work, under Terminal."),
         hotkey("clear", "Clear the Chat", "Press it twice: the editor types /clear for the session in focus, at its prompt."),
+        hotkey("mode_session", "Switch Permission Mode", "Moves the session in focus to its next permission mode, as Shift+Tab in its "
+               "terminal does. Not while it is asking you something. Needs the VS Code extension."),
     ]),
 ]
 KEY_PARTS = {"ctrl", "alt", "shift", "win"}

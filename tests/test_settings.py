@@ -245,13 +245,13 @@ class Chosen(SettingsCase):
         open(self.cfg.mute_file, "a").close()
         for key, value in (("speed", 1.4), ("label", "always"), ("overlay.layout", "island"), ("history_time", True)):
             self.assertIsNone(hub.set_setting(key, value))
-        voice = next(s for s in settings.describe(hub) if s["name"] == "Speech")
+        voice = next(s for s in settings.describe(hub) if s["name"] == "Hearing")
         self.assertTrue(voice["resettable"] and voice["changed"])
-        self.assertIsNone(hub.set_setting("reset", "Speech"))
+        self.assertIsNone(hub.set_setting("reset", "Hearing"))
         self.assertEqual((hub.cfg.speed, self.engine.speed, hub.cfg.label), (Config.speed, Config.speed, Config.label))
         self.assertFalse(os.path.exists(self.cfg.mute_file))  # the voice is on again
         self.assertEqual((hub.cfg.overlay["layout"], hub.cfg.history_time), ("island", True))  # other sections stay
-        voice = next(s for s in settings.describe(hub) if s["name"] == "Speech")
+        voice = next(s for s in settings.describe(hub) if s["name"] == "Hearing")
         self.assertFalse(voice["changed"])
         self.assertEqual(self.saved()["speed"], Config.speed)  # what the next hub starts with
         self.assertIsNone(hub.set_setting("reset", "overlay"))  # any case, as from the command line
@@ -463,7 +463,7 @@ class Shown(SettingsCase):
         hub.on_overlay({"type": "hotkey", "name": "settings"})
         opened = self.window.of("settings")[-1]
         self.assertTrue(opened["open"] and opened["toggle"])
-        self.assertEqual([s["name"] for s in opened["sections"]], ["Speech", "Talking", "Overlay", "Colors", "Terminal", "Keys"])
+        self.assertEqual([s["name"] for s in opened["sections"]], ["Hearing", "Talking", "Overlay", "Colors", "Terminal", "Keys"])
         hub.on_overlay({"type": "settings", "open": False})  # it was in front, so the window shut and said so
         self.assertFalse(hub._settings_open)
         hub.on_overlay({"type": "hotkey", "name": "settings"})  # behind another program it would only come forward

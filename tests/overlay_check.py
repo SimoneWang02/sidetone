@@ -936,8 +936,8 @@ if not ONLY or "settings-clone".startswith(ONLY) or ONLY.startswith("settings-cl
         clone_shot("settings-clone-install", CloneHub(yours=True))
     wide = max(bounds()["pieces"], key=lambda p: p[2] * p[3])[2]  # maximized: as wide as this screen
     send(type="settings", open=True, quiet=True, sections=settings_mod.describe(hub), section="Voices", click=[round(wide / scale) - 58, 24])  # back to its size
-CHANGED =[{**s, "changed": s["name"] == "Speech"} for s in SETTINGS]  # one setting of Speech moved: its reset button lit
-send(type="settings", open=True, quiet=True, sections=CHANGED, section="Speech")
+CHANGED =[{**s, "changed": s["name"] == "Hearing"} for s in SETTINGS]  # one setting of Hearing moved: its reset button lit
+send(type="settings", open=True, quiet=True, sections=CHANGED, section="Hearing")
 shot("settings-voice-changed", 0.7)
 # What is drawn answers to a click: one on a choice, a switch, a section at the left, a
 # hotkey. The places are read off the pictures above (the window's own units, from its corner).
@@ -964,7 +964,7 @@ for at, listen in ((0, 0), (1, 0.5), (2, 0), (4.6, 0.8)):
 print(f"  Reset clicked at 0, 1, 2 and 4.6 s: {told}" + ("" if told == [("reset", "Colors")] * 2 else "   !! expected a reset at 1 s and at 4.6 s"))
 clicks.append(told == [("reset", "Colors")] * 2)
 KEYS_AT = 70 + 35 * [s["name"] for s in SETTINGS if not s.get("under")].index("Keys")  # the sections at the left, 35 apart
-send(type="settings", open=True, quiet=True, sections=SETTINGS, section="Speech", click=[46, KEYS_AT])  # "Keys" at the left
+send(type="settings", open=True, quiet=True, sections=SETTINGS, section="Hearing", click=[46, KEYS_AT])  # "Keys" at the left
 shot("settings-clicked-keys", 0.5)
 send(type="settings", open=True, quiet=True, sections=SETTINGS, click=[690, 230])  # the hotkey of "Details"
 shot("settings-typing-key", 0.5)
