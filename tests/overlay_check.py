@@ -627,6 +627,11 @@ if not ONLY or ONLY.startswith("many"):
         fitted("many-20-speaking", shot("many-20-speaking", 1.6), 20)
         send(type="state", sessions=crowd(20), history=HISTORY)
         send(type="flash", name="api-server", text="", seconds=0)
+        # A request keeps its full size while the rows beside the lights are drawn smaller.
+        send(type="request", name="web-app", color=COLORS[2], text="wants to: Push to the remote", detail="git push origin main",
+             keys="Ctrl+Alt+Y allow    Ctrl+Alt+N deny", hints=[["Ctrl+Alt+Y", "allow", ""], ["Ctrl+Alt+N", "deny", ""]], more=0)
+        fitted("many-20-request", shot("many-20-request", 1.2), 20)
+        send(type="request")
         across = int((round((right - left) / scale) - 8 - 8) // 44) + 6  # six lights more than the screen is wide
         send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="island", **HERE)
         send(type="state", sessions=crowd(across), history=HISTORY)

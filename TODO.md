@@ -287,11 +287,15 @@ moves the hooks out of the checkout.
       circle does not read as the context gauge just outside it.
       **Built 2026-12-10**; in pictures the blue circle and the white arc have a dark gap
       between them. **Not seen by the author yet**; needs `sidetone overlay restart`.
-- [ ] The bubble and the request shrink with twenty sessions. — Keep them full size; only
+- [x] The bubble and the request shrink with twenty sessions. — Keep them full size; only
       the bar and rows shrink (a mend, no setting).
       **Agreed by the author, 2026-12-07, by voice** ("I would shrink only the bar"): the
       rows beside the lights shrink with it to stay level; the bubble and the request card
       keep full size. Pictures: https://claude.ai/artifact/BjmR6HDE1Sq4zh91C9zhea
+      **Built 2026-12-10**, in pictures (`many-20-speaking`, `many-20-request`). One thing
+      not asked: while a request shows, the bar shrinks a little more (62.6 % to 59.6 % at
+      twenty sessions on a laptop) so the rows stay level under the full-size request.
+      **Not seen by the author yet**; needs `sidetone overlay restart`.
 - [ ] Copied voices wait a second before any sound. — Stream them: the first piece after 79
       ms; the joins checked by ear.
       **Decided by the author, 2026-12-07:** later, with the cloned voice in step 3 ("put it

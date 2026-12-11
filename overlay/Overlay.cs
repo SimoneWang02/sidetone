@@ -1270,6 +1270,12 @@ namespace ClaudeSpeaks
             if (Unfolds) Width = Math.Round(baseWidth * scale);
         }
 
+        // As wide as at this scale, what it holds still drawn at its own.
+        public void WideAs(double scale)
+        {
+            if (Unfolds) Width = Math.Round(baseWidth * scale);
+        }
+
         // How tall the window is when fully open: what it holds, plus the edge.
         public double Natural()
         {
@@ -3647,6 +3653,7 @@ namespace ClaudeSpeaks
         bool moving, dragging, catching, hover, peek, peekForced, opaque, hasRequest, hasBanner, running, slow, still, stillAsked;
         double zoom = 1;  // the bar, the details and the bubble drawn this much bigger or smaller: overlay.size, or less (Fit)
         double asked = 1;  // overlay.size as it was set
+        double bubbleScale = 1;  // the bubble's size: always the one asked for
         bool sessionTick = false;  // `session_tick`: each light in the bar has a tick of its session's color
 
         // A new size, in percent; true if it changed anything.
@@ -3658,7 +3665,8 @@ namespace ClaudeSpeaks
 
         // The size in use: the one asked for, or as much smaller as it takes for every light to be
         // on the screen (a bar ran off its end past 21 sessions on a 1080p screen at 100 %). The
-        // details and the bubble shrink with the bar, so rows stay level with their lights. Beside
+        // details shrink with the bar, so rows stay level with their lights; the bubble and a
+        // request keep the size asked for (`FitRequest`), as their words are read. Beside
         // a bar the room must hold the card of the details too (`CardRoom`), which stands past the
         // rows' end: counted without it, the details were pushed along the bar and each name stood
         // two lights from its own. A request or the history can be taller and still push them.
@@ -3674,11 +3682,29 @@ namespace ClaudeSpeaks
                 double natural = order.Count * Row.High + 8 + (Island ? 0 : CardRoom);  // the lights, the bar's own edge, the card; at 100 %
                 double room = Island ? work.Width - 8 : work.Height - offsetY - 4;
                 if (natural * size > room) size = Math.Max(Math.Min(0.4, asked), room / natural);
+                if (hasRequest && !Island)  // a request, at the size asked for, takes the card's room or more
+                {
+                    requestBox.LayoutTransform = Transform.Identity;
+                    requestBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    double rows = order.Count * Row.High + 8, request = (requestBox.DesiredSize.Height + 10) * asked;  // and the panel's edges: 6 px short at 60 % without
+                    if (rows * size + request > room) size = Math.Max(Math.Min(0.4, asked), Math.Min(size, (room - request) / rows));
+                }
             }
-            if (size == zoom) return false;
+            if (size == zoom && bubbleScale == asked) return false;
             zoom = size;
-            foreach (Glass g in new[] { rail, panel, bubble, muteChip, perch, tag }) g.Zoom(zoom);
+            bubbleScale = asked;
+            foreach (Glass g in new[] { rail, panel, muteChip, perch, tag }) g.Zoom(zoom);
+            bubble.Zoom(asked);
             return true;
+        }
+
+        // A request is drawn at the size asked for inside details drawn smaller, which are then as
+        // wide as that size would make them.
+        void FitRequest()
+        {
+            double keep = hasRequest ? asked / zoom : 1;
+            requestBox.LayoutTransform = keep == 1 ? Transform.Identity : new ScaleTransform(keep, keep);
+            panel.WideAs(hasRequest ? asked : zoom);
         }
         string mode = "dots", corner = "top-right", glass = "blur", bubbleShows = "";
         double offsetX = 12, offsetY = 96, idleOpacity = 1.0, listOpacity = 1.0, lastFade = -1;
@@ -4195,8 +4221,9 @@ namespace ClaudeSpeaks
         {
             bool isList = Listed, open = IsOpen();
             SyncRows();
+            requestBox.Visibility = hasRequest ? Visibility.Visible : Visibility.Collapsed;  // before Fit, which measures it
             Fit();  // a session more or less, the bar in another place: every light on the screen
-            requestBox.Visibility = hasRequest ? Visibility.Visible : Visibility.Collapsed;
+            FitRequest();
             bannerBox.Visibility = hasBanner ? Visibility.Visible : Visibility.Collapsed;
             emptyLine.Visibility = sessions.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             bool showHistory = isList && (peek || (mode == "focus" && focusHistory)) && history.Length > 0;

@@ -509,6 +509,16 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
     768 px laptop (measured there: 11 at 100 %, 12 at 97 %, 20 at 63 %), 27 on the author's
     own (1440 px high, no taskbar). Seen in pictures only: no screen has held that many
     real sessions.
+    Since 2026-12-10 the bubble and a request keep the size asked for (agreed by the author
+    2026-12-07 by voice, "I would shrink only the bar", from
+    https://claude.ai/artifact/BjmR6HDE1Sq4zh91C9zhea, where the bubble's words were 8 px
+    tall at twenty sessions): `bubble.Zoom(asked)`, and `FitRequest` draws the request box at
+    `asked / zoom` inside the smaller details, which are as wide as `asked` makes them while
+    it shows. A request at full size is taller than the card's room, so `Fit` counts it (its
+    measured height and 10 units of the panel's edges): without that the rows stood 24 px
+    from their lights. So while a request shows at twenty sessions the bar is a little
+    smaller (59.6 % instead of 62.6 % on the 768 px laptop's room); the rows end 1 px from the
+    bar's end (`many-20-request`).
 - Character (`overlay.character`: none, familiars, operators, sketch; none by default; a
   drop-down since 2026-11-26) and Character
   Place (`overlay.character_place`: edge, inside), in the Overlay section (2026-11-25). A small
