@@ -93,6 +93,7 @@ namespace ClaudeSpeaks
         // or a color of your own (waiting_color, "#RRGGBB").
         public static Color Waiting = Color.FromRgb(0xFF, 0x3B, 0x30);
         public static string WaitingMark = "number";  // or "clock", "dot"
+        public static bool WaitingInside = true;  // `waiting_place: inside`: the number in the middle of a working light, not at its corner
         // How a working light moves (`working_motion`): calm = its arc goes round once in five
         // seconds, at one length | lively = round in 1.4 s, breathing, its dot beating.
         public static bool WorkingCalm = true;
@@ -378,6 +379,7 @@ namespace ClaudeSpeaks
         public bool Seen;  // done, and you have seen how it ended: the check settles to a thin outline
         public double WaitingSince = -10;  // when the last of them joined
         public bool Covers = true;  // that one shows itself across the whole light before it goes to the corner
+        bool inside;  // this frame, the waiting words are said inside the light (or held back), not at its corner
         public Wave Wave, Listening;  // Listening: your own voice, while you hold the talk key for this session
         public double Born = Ui.Now, Changed = -10, Hot, SignSince;
         public double Context = -1;  // how full its context is, in percent; below 0 = not known or not shown
@@ -435,6 +437,7 @@ namespace ClaudeSpeaks
             double t = Ui.Now, age = t - Changed;
             var c = new Point(Size / 2, Size / 2);
             bool signed = Signed;
+            inside = false;
             Color tint = signed ? (Sign == "sent" ? Ui.Tint("done") : Sign == "failed" || Sign == "stop" ? Ui.Tint("failed") : Ui.Mic) : Listening != null ? Ui.Mic : Ui.Tint(State);
             Wave wave = Listening ?? Wave;
             double bump = age < 0.4 ? 0.2 * Math.Sin(Math.PI * age / 0.4) : 0;
@@ -490,7 +493,13 @@ namespace ClaudeSpeaks
                     }
                     if (!Ui.StillLights) dc.DrawGeometry(null, Ui.Line(tint, 1, 2.2), arc);
                     double beat = calm ? 3 : 3 + 0.5 * Math.Sin(t * 4.2);
-                    dc.DrawEllipse(Ui.Alpha(tint, 0.95), null, c, beat, beat);
+                    if (Ui.WaitingInside && Ui.WaitingMark == "number" && Waiting > 0)
+                    {
+                        inside = true;
+                        string count = Waiting > 9 ? "9+" : Waiting.ToString(CultureInfo.InvariantCulture);
+                        Number(dc, count, c, count.Length > 1 ? 10 : 13);
+                    }
+                    else dc.DrawEllipse(Ui.Alpha(tint, 0.95), null, c, beat, beat);
                     break;
                 }
                 case "needs_you":
@@ -500,6 +509,7 @@ namespace ClaudeSpeaks
                     dc.DrawEllipse(Ui.Alpha(tint, 0.38 + 0.30 * pulse), Ui.Line(tint, 1, 1.5), c, 13, 13);
                     dc.DrawLine(Ui.Line(Colors.White, 1, 2.6), new Point(c.X, c.Y - 6.5), new Point(c.X, c.Y + 1.5));
                     dc.DrawEllipse(Brushes.White, null, new Point(c.X, c.Y + 6.3), 1.6, 1.6);
+                    inside = Ui.WaitingInside && Ui.WaitingMark == "number";  // the number comes back once it is answered
                     break;
                 }
                 case "done":
@@ -568,7 +578,7 @@ namespace ClaudeSpeaks
         void Mark(DrawingContext dc, Point c, double t)
         {
             MutedMark(dc, c);
-            if (Waiting <= 0) return;
+            if (Waiting <= 0 || inside) return;
             var corner = new Point(c.X + 10.5, c.Y - 10.5);
             string count = Waiting > 9 ? "9+" : Waiting.ToString(CultureInfo.InvariantCulture);
             if (Ui.WaitingMark == "number")
@@ -3942,6 +3952,7 @@ namespace ClaudeSpeaks
                         string cover = Str(msg, "waiting_cover");
                         Ui.WaitingCover = cover == "each" || cover == "first" ? cover : "never";
                     }
+                    if (msg.ContainsKey("waiting_place")) Ui.WaitingInside = Str(msg, "waiting_place") != "corner";
                     if (msg.ContainsKey("waiting_mark"))
                     {
                         string mark = Str(msg, "waiting_mark");

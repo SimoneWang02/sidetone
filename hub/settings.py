@@ -273,6 +273,9 @@ SECTIONS = [
                ("session", "This Session"), ("all", "All Sessions")),
         choice("overlay.focus_history", "History in Selected Session", "In the Selected Session view, what it said last: always in its card, or only when the mouse rests on the details.",
                ("always", "Always"), ("rest", "When the Mouse Rests")),
+        choice("overlay.waiting_place", "Your Waiting Words", "How many of your messages wait for a busy session: "
+               "the number inside its light, in place of the dot, or on a badge at its corner.",
+               ("inside", "Inside the Light"), ("corner", "Badge at the Corner")),
         choice("overlay.focus_row", "Selected Session Row", "In the Selected Session view, where the session's name sits: level with its own light, or at the foot of the details.",
                ("level", "Level With Its Light"), ("foot", "At the Foot")),
         # "\"Release to Send\"" (overlay.talk_text: glint, breathe, still) and "Messages That Wait"

@@ -1515,6 +1515,15 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   the whole light: `never` (default since the author said "just put it top right"; the
   number comes up in its corner with a small jump), `first` or `each`. To show the mark on the live overlay: `sidetone follow-up -s NAME TEXT`
   several times for a session that is busy.
+  Since 2026-12-10 the number goes inside a working light, in place of its dot, while the
+  arc turns round it (`overlay.waiting_place: inside`, "Your Waiting Words"; `corner` keeps
+  the badge). Decided by the author 2026-12-07 by voice, after the night review proposed a
+  blue number beside the light ("I don't like the proposed"), from the preview
+  https://claude.ai/artifact/2ssLn5J5a6wv6TMpnsHSHa: white, 13 px bold, "9+" at 10 px from
+  ten. A session that needs you keeps its "!" and the number comes back once it is
+  answered. Only with the number mark (`waiting_mark`). Not decided, so as before: a light
+  in another state (failed, done, idle) still has it at its corner; words wait mostly for
+  a working session. Readable at real size in `waiting.png` (enlarged four times).
 - What push-to-talk shows (changed 2026-11-17: the author did not like the text line with
   arrows, "listening → name", and it kept the old name when the focus moved): the hub sends
   `talk` with a step (`listening`, `transcribing`, `ready`, `sent`, `failed`, `focus`), the

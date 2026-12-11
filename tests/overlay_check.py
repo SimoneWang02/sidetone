@@ -516,7 +516,10 @@ def marks(name, waiting=WAITING, opened=True, settle=0.8):
     time.sleep(0.3)
 
 
-marks("waiting")  # the number in the upper right; above nine a dismayed face
+marks("waiting")  # the number inside a working light, held back while one needs you; elsewhere in the upper right
+look(waiting_place="corner")
+marks("waiting-corner", opened=False)  # the number in the upper right; above nine a dismayed face
+look()
 look(waiting_many="number")
 marks("waiting-nine-plus", opened=False)
 look(waiting_size=6.6, waiting_color="#FF6E8A")

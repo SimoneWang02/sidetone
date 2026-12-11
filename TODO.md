@@ -350,7 +350,7 @@ moves the hooks out of the checkout.
       **Built 2026-12-10** (`overlay.focus_row`), in pictures; by the screen's end the card
       goes over the row so the row stays level (not in the picture you saw). **Not seen by
       the author yet**; needs `sidetone hub restart` and `sidetone overlay restart`.
-- [ ] The waiting-words number in alarm red. — Beside the light, in the blue that means you;
+- [x] The waiting-words number in alarm red. — Beside the light, in the blue that means you;
       a color line "Your Waiting Words".
       **Decided otherwise by the author, 2026-12-07, by voice:** neither ("I don't like the
       proposed"): the number goes in the middle of the light, in place of the dot, while the
@@ -359,6 +359,10 @@ moves the hooks out of the checkout.
       the other choice of a setting (new looks are settings). Preview:
       https://claude.ai/artifact/2ssLn5J5a6wv6TMpnsHSHa; a picture from the real overlay
       before it is kept (is the digit readable at real size?).
+      **Built 2026-12-10** (`overlay.waiting_place`, "Your Waiting Words": Inside the Light,
+      Badge at the Corner); the digit reads well in the picture. A failed, done or idle light
+      still has the corner badge (not asked). **Not seen by the author yet**; needs
+      `sidetone hub restart` and `sidetone overlay restart`.
 - [ ] Settings that do nothing are drawn like the rest (five Character settings while
       Character is None). — Draw them faint, "With Character on".
       **Agreed by the author, 2026-12-07, by voice,** with each setting's description kept
