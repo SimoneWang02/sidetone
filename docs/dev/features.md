@@ -2072,6 +2072,10 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   `sidetone status` turns it into a note with the command that applies the change. A
   file another session is still working on counts too, so the note is a reason to look, not
   an order to restart.
+  When the hub starts with no overlay, `hub.log` and `sidetone status` say why in one line
+  (`no_overlay` in `/state`): turned off, or `powershell.exe` or `wslpath` not found (plain
+  Linux, or WSL with `appendWindowsPath = false`). 2026-12-10, from the night review, agreed
+  by the author 2026-12-07; before, a newcomer whose overlay never came had nothing to read.
 - `hub/claude_sessions.py`: reads `~/.claude/sessions/<pid>.json` (pid, sessionId, status
   busy/idle). `Hub.reconcile()` runs every second: idle there but working here means the turn
   was interrupted; a session that had a file and lost it is gone. Undocumented files, so

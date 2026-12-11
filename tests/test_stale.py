@@ -47,8 +47,9 @@ class WhatChanged(unittest.TestCase):
 
 
 class TheStatusCommand(HubCase):
-    def status(self):
+    def status(self, no_overlay=""):
         hub = self.make()
+        hub.no_overlay = no_overlay
         server = serve(hub, self.cfg.sock)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
@@ -67,6 +68,10 @@ class TheStatusCommand(HubCase):
         self.assertIn("note: the hub is running older code than is on disk (hub.py, tts.py)", said)
         self.assertIn("sidetone hub restart", said)
         self.assertNotIn("overlay", said)
+
+    def test_it_says_why_there_is_no_overlay(self):
+        with mock.patch.object(stale, "LOADED", stale.prints()):
+            self.assertIn("no overlay: turned off", self.status(no_overlay="turned off"))
 
     def test_it_says_when_the_overlay_is_behind(self):
         hub = self.make()

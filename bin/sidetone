@@ -83,6 +83,7 @@ case ${1:-} in
     jq -r 'if .muted then "voice: off" else "voice: on" end' <<<"$state"
     # A fix only counts once what runs was restarted.
     jq -r '(.outdated.hub // []) | if length > 0 then "note: the hub is running older code than is on disk (\(join(", "))); to apply: sidetone hub restart" else empty end' <<<"$state"
+    jq -r 'if (.no_overlay // "") != "" then "no overlay: \(.no_overlay)" else empty end' <<<"$state"
     jq -r 'if .outdated.overlay then "note: the overlay is running an older version than is on disk; to apply: sidetone overlay restart" else empty end' <<<"$state"
     jq -r 'if (.sessions | length) == 0 then "no sessions" else
         (.sessions[] | [.name, .state, (.activity | if . == "" then "-" else . end),

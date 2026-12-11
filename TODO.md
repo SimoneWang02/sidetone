@@ -366,8 +366,9 @@ moves the hooks out of the checkout.
       processor for takes over a minute, as a setting's default.
       **Agreed by the author, 2026-12-07:** a 59 s unsure take spent 12.7 s on the check on
       the processor; on the graphics card nothing changes.
-- [ ] `sidetone status` and `hub.log` say nothing when there is no overlay. — One line each.
-      **Agreed by the author, 2026-12-07.**
+- [x] `sidetone status` and `hub.log` say nothing when there is no overlay. — One line each.
+      **Agreed by the author, 2026-12-07.** **Built 2026-12-10** ("no overlay: turned off",
+      or "powershell.exe or wslpath not found"); checked on a real silent hub.
 - [ ] `install.sh` downloads before it asks. — Ask first.
 - [ ] `sidetone status` needs `column`. — Check for it in `install.sh`, or print without it.
 - [ ] Plain sentences for two errors: a run folder that is not yours, a `settings.json` that

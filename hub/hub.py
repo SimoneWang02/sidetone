@@ -59,6 +59,7 @@ class Hub(Permissions, Talk):
         self.sessions = Sessions(cfg.voice_pool, cfg.voices, os.path.join(cfg.state, "voices.json"), colors=cfg.colors)
         self.last_event = time.monotonic()
         self.overlay = None  # anything with send(dict); set by main() or the tests
+        self.no_overlay = ""  # why there is none, for `sidetone status`; set by main()
         # Each session's character, drawn once into a sheet the overlay reads (hub/characters.py).
         # main() points it at a folder Windows can read; until then it draws into the state folder.
         self.sheets = characters.Sheets(os.path.join(cfg.state, "characters"), done=self.publish)
@@ -896,7 +897,8 @@ class Hub(Permissions, Talk):
         with self.lock:
             sessions = [s.snapshot() for s in self.sessions.by_id.values()]
         outdated = {"hub": stale.changed(), "overlay": bool(getattr(self.overlay, "outdated", lambda: False)())}
-        return {"sessions": sessions, "muted": self._muted(), "outdated": outdated, **self.speech.snapshot()}
+        return {"sessions": sessions, "muted": self._muted(), "outdated": outdated, "no_overlay": self.no_overlay,
+                **self.speech.snapshot()}
 
     # --- saying it again ----------------------------------------------------------------------
 
@@ -1433,7 +1435,13 @@ def main() -> int:
         return 0  # another hub already owns the socket
 
     hub = Hub(cfg, make_engine(cfg.engine, cfg.kokoro_dir, cfg.speed, cfg.default_voice, cfg.voices_dir, cfg.voice_device))
-    if cfg.overlay.get("enabled") and overlay_mod.Overlay.available():
+    if not cfg.overlay.get("enabled"):
+        hub.no_overlay = "turned off (overlay.enabled, or SIDETONE_OVERLAY=off)"
+    elif not overlay_mod.Overlay.available():
+        hub.no_overlay = "powershell.exe or wslpath not found: not WSL, or Windows' PATH is not passed in (appendWindowsPath)"
+    if hub.no_overlay:
+        log(cfg, "hub.log", f"no overlay: {hub.no_overlay}")
+    else:
         script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "overlay", "overlay.ps1")
         hub.overlay = overlay_mod.Overlay(script, cfg.overlay, on_message=hub.on_overlay,
                                           log=lambda line: log(cfg, "hub.log", line))
