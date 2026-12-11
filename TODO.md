@@ -279,12 +279,14 @@ moves the hooks out of the checkout.
       **Decided otherwise by the author, 2026-12-07, by voice:** it waits for the Mac work,
       as the run folder above: it only matters on a computer shared with other users, and
       on Windows with WSL there are none.
-- [ ] Reduce Motion still spins the working arc. — A still arc and a steady needs-you light.
+- [x] Reduce Motion still spins the working arc. — A still arc and a steady needs-you light.
       **Decided by the author, 2026-12-07, by voice:** a full still circle, not a piece of arc
       ("it doesn't make any sense if there's a single arc ... a full circle would be better"),
       with the dot inside, and a steady needs-you light; only with Reduce Motion on. Preview:
       https://claude.ai/artifact/FcSvYj31VkJmr3viGBhDtN. Check in a picture that the full
       circle does not read as the context gauge just outside it.
+      **Built 2026-12-10**; in pictures the blue circle and the white arc have a dark gap
+      between them. **Not seen by the author yet**; needs `sidetone overlay restart`.
 - [ ] The bubble and the request shrink with twenty sessions. — Keep them full size; only
       the bar and rows shrink (a mend, no setting).
       **Agreed by the author, 2026-12-07, by voice** ("I would shrink only the bar"): the

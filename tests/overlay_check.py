@@ -50,6 +50,7 @@ threading.Thread(target=lambda: [replies.put(line.decode(errors="replace").strip
 def send(**message):
     if message.get("type") == "config":  # the user may be holding Ctrl+Alt just now; that must not open the panel here
         message.setdefault("focus_wheel", "")
+        message.setdefault("still_lights", False)  # `still` holds the motion for a picture; Reduce Motion's own look only when asked
     proc.stdin.write((json.dumps(message) + "\n").encode())
     proc.stdin.flush()
 
@@ -530,6 +531,11 @@ marks("waiting-dot", opened=False)
 # picture is taken with motion on, and the number is held there for longer than the check takes.
 look(still=False, waiting_cover="each", waiting_hold=60)
 marks("waiting-covers-the-light", opened=False, settle=1.6)
+look(still_lights=True)  # Reduce Motion: a whole still circle while working, a steady needs-you light
+send(type="state", sessions=sessions(), history=HISTORY)
+shot("reduce-motion", 0.8)
+send(type="state", sessions=sessions(context={"api-server": 45, "web-app": 85}), history=HISTORY)
+shot("reduce-motion-context", 0.8)  # the still circle beside the context arc just outside it
 look()
 # The whole overlay drawn smaller and bigger (overlay.size): closed, with the details out, and
 # with a session speaking, so the bubble's width and place show too.

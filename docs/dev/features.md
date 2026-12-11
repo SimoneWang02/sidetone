@@ -437,6 +437,13 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   not move, and "Release to send" does not glint. The live voice levels still move. It is
   also on while Windows' "Animation effects" are off (`SystemParameters.ClientAreaAnimation`,
   read when the settings come). Seen in the settings window's picture.
+  The lights hold still too (2026-12-10, `Ui.StillLights`; decided by the author 2026-12-07
+  by voice, from the preview https://claude.ai/artifact/FcSvYj31VkJmr3viGBhDtN: "a full
+  circle would be better" than a piece of arc that stops): a working light is a whole still
+  circle round its dot, a needs-you light glows at half its pulse, and neither is redrawn 32
+  times a second. Pictures keep their moving look held still (`still_lights` false, sent by
+  `tests/overlay_check.py`); `reduce-motion.png` and `reduce-motion-context.png` show it, the
+  circle clear of the white context arc outside it.
 - How the details fold away (2026-11-26, `overlay.close_motion`: `swift`, or `spring` as it
   was; "Details Closing" in the Overlay section; `Glass.Fold`, `Glass.Away`, `FoldTakes`,
   `LeaveTakes`, `LeaveBy` in `Overlay.cs`). The author, by voice: "when the detail box closes,

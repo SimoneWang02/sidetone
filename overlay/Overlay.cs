@@ -73,6 +73,9 @@ namespace ClaudeSpeaks
         // is, with a lighter glint.
         public static string TalkText = "shimmer";
         public static bool Motionless;  // for pictures
+        // Reduce Motion's look for the lights (a still circle, a steady needs-you light). Goes with
+        // Motionless, except in pictures that only hold the motion still (`still_lights` false).
+        public static bool StillLights;
         static Color askInk = Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF), askGlint = Colors.White;
         static readonly LinearGradientBrush shine = MakeShine();
         static readonly SolidColorBrush breath = new SolidColorBrush(askInk), plain = new SolidColorBrush(Color.FromArgb(0xDC, 0xFF, 0xFF, 0xFF));
@@ -424,7 +427,7 @@ namespace ClaudeSpeaks
 
         public bool Steady
         {
-            get { return (Signed && Sign == "wait") || (Waiting > 0 && Ui.WaitingMark != "number") || State == "working" || State == "needs_you"; }
+            get { return (Signed && Sign == "wait") || (Waiting > 0 && Ui.WaitingMark != "number") || (!Ui.StillLights && (State == "working" || State == "needs_you")); }
         }
 
         protected override void OnRender(DrawingContext dc)
@@ -475,7 +478,9 @@ namespace ClaudeSpeaks
                     // that the pulse of "needs you" is the only thing on the bar that moves fast. Lively
                     // (as it was until 2026-11-25): once in 1.4 s, as fast as that pulse, breathing
                     // between short and long, the dot beating.
-                    bool calm = Ui.WorkingCalm;
+                    bool calm = Ui.WorkingCalm || Ui.StillLights;
+                    // Reduce Motion: a whole still circle, as a still piece of arc would look stuck.
+                    if (Ui.StillLights) dc.DrawEllipse(null, Ui.Line(tint, 1, 2.2), c, 12, 12);
                     double a = calm ? t * 2 * Math.PI / 5 : t * 4.6, b = a + (calm ? 1.6 : 1.5 + 0.9 * Math.Sin(t * 2.1));
                     var arc = new StreamGeometry();
                     using (StreamGeometryContext g = arc.Open())
@@ -483,14 +488,14 @@ namespace ClaudeSpeaks
                         g.BeginFigure(new Point(c.X + 12 * Math.Cos(a), c.Y + 12 * Math.Sin(a)), false, false);
                         g.ArcTo(new Point(c.X + 12 * Math.Cos(b), c.Y + 12 * Math.Sin(b)), new Size(12, 12), 0, false, SweepDirection.Clockwise, true, false);
                     }
-                    dc.DrawGeometry(null, Ui.Line(tint, 1, 2.2), arc);
+                    if (!Ui.StillLights) dc.DrawGeometry(null, Ui.Line(tint, 1, 2.2), arc);
                     double beat = calm ? 3 : 3 + 0.5 * Math.Sin(t * 4.2);
                     dc.DrawEllipse(Ui.Alpha(tint, 0.95), null, c, beat, beat);
                     break;
                 }
                 case "needs_you":
                 {
-                    double pulse = 0.5 + 0.5 * Math.Sin(t * 4.5);
+                    double pulse = Ui.StillLights ? 0.5 : 0.5 + 0.5 * Math.Sin(t * 4.5);
                     dc.DrawEllipse(Ui.Alpha(tint, 0.14 * pulse), null, c, 13 + 4.5 * pulse, 13 + 4.5 * pulse);
                     dc.DrawEllipse(Ui.Alpha(tint, 0.38 + 0.30 * pulse), Ui.Line(tint, 1, 1.5), c, 13, 13);
                     dc.DrawLine(Ui.Line(Colors.White, 1, 2.6), new Point(c.X, c.Y - 6.5), new Point(c.X, c.Y + 1.5));
@@ -3880,6 +3885,7 @@ namespace ClaudeSpeaks
                     // `still`: no motion, asked for (overlay.still) or by Windows ("Animation effects" off).
                     stillAsked = msg.ContainsKey("still") && Convert.ToBoolean(msg["still"]);
                     still = Ui.Motionless = stillAsked || !SystemParameters.ClientAreaAnimation;
+                    Ui.StillLights = msg.ContainsKey("still_lights") ? Convert.ToBoolean(msg["still_lights"]) : still;
                     SetZoom(Num(msg, "size", 100));
                     if (msg.ContainsKey("working_motion")) Ui.WorkingCalm = Str(msg, "working_motion") != "lively";
                     if (msg.ContainsKey("session_tick")) sessionTick = Convert.ToBoolean(msg["session_tick"]);

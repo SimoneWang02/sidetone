@@ -233,7 +233,8 @@ SECTIONS = [
         # below were tried and not liked. Still read from config.json.
         number("overlay.size", "Size", "How big the bar, the details and the bubble are drawn. Windows' own display scale "
                "comes on top of this.", 75, 150, 5, "%"),
-        switch("overlay.still", "Reduce Motion", "The overlay opens and changes at once, with no springs, slides or glints. "
+        switch("overlay.still", "Reduce Motion", "The overlay opens and changes at once, with no springs, slides or glints, "
+               "and the lights hold still. "
                "It is on by itself while Windows' animation effects are off."),
         choice("overlay.close_motion", "Details Closing", "How the details and the bubble fold away: swiftly, in a fifth of "
                "a second, or on a soft spring, which takes about twice as long.",
