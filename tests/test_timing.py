@@ -63,6 +63,43 @@ class FirstSound(unittest.TestCase):
         queue.drop_session("c")
         self.assertEqual(queue.engine.upcoming(), ("web app.", "bf_emma"))  # its label is said first
 
+    def test_a_line_counts_as_heard_once_its_last_word_has_played(self):
+        import time
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        with open(os.path.join(tmp, "paplay"), "w") as f:
+            f.write("#!/bin/sh\ncat > /dev/null\n")
+        os.chmod(os.path.join(tmp, "paplay"), 0o755)
+        engine = KokoroEngine("", 1.0, "any")
+        engine.voices = {"any"}
+        engine._pcm = lambda text, voice: b"\0" * (2 * engine.RATE)  # a second of sound each
+        engine.arm()
+        self.assertEqual(engine.heard_at, float("inf"))
+        started = time.monotonic()
+        with mock.patch.dict(os.environ, {"PATH": tmp + os.pathsep + os.environ["PATH"]}):
+            engine.speak(["One.", "Two."], "any")
+        # 0.1 s before, 1 s, 0.15 s between, 1 s, and the player's 0.3 s; not the 0.3 s after
+        self.assertAlmostEqual(engine.heard_at - started, 2.55, delta=0.1)
+        engine.arm()
+        self.assertEqual(engine.heard_at, float("inf"))
+
+    def test_a_line_cut_after_it_was_heard_is_not_said_again(self):
+        import time
+        import tts
+        queue = tts.SpeechQueue(tts.NullEngine(duration=0.4))
+        self.addCleanup(queue.close)
+        said = []
+        queue.on_done = lambda u, label, waited, first, outcome: said.append((u.text, outcome))
+        for heard in (False, True):
+            queue.put(tts.Utterance(text=f"Heard {heard}.", voice="af_heart", session="a"))
+            deadline = time.monotonic() + 5
+            while queue.current is None and time.monotonic() < deadline:
+                time.sleep(0.01)
+            queue.engine.heard_at = time.monotonic() - 1 if heard else float("inf")
+            queue.pause()  # a tap of the talk key
+            queue.resume()
+            self.assertTrue(queue.wait_idle(5))
+        self.assertEqual(said, [("Heard False.", "cut"), ("Heard False.", "spoken"), ("Heard True.", "spoken")])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -145,6 +145,9 @@ class KokoroEngine:
         # () -> (first part, voice) of the line likely said next, or None; set by the speech queue.
         self.upcoming: Callable[[], tuple | None] = lambda: None
         self._ready: tuple = ()  # (part, voice, pcm): made while the line before it played
+        # When the line's last word will have played (time.monotonic()); infinity until it is
+        # with the player. A cut after it was heard, so it is not said again.
+        self.heard_at = math.inf
 
     def _session(self, path: str):
         """An onnxruntime session for the model at `path`, on the graphics card when wanted and
@@ -380,6 +383,7 @@ class KokoroEngine:
 
     def arm(self) -> None:
         self._stop.clear()
+        self.heard_at = math.inf
 
     def _pcm(self, text: str, voice: str) -> bytes:
         with self._making:
@@ -451,6 +455,7 @@ class KokoroEngine:
         if voice.startswith(("sample:", "rec:")):
             parts = parts[:1]  # the recording is the whole sentence: once, not once a part
         started, first = time.monotonic(), None
+        played = 0.0  # when what was written so far ends, if the player plays it without a break
         proc = self._proc = subprocess.Popen(
             # A small buffer: by default the player waits for more audio before it starts, which
             # delayed a labelled line by about 0.3 s (measured on the speakers' output).
@@ -472,11 +477,16 @@ class KokoroEngine:
                 # Taken before the write: the player takes a sentence about as fast as it plays it,
                 # so the write of a long one only returns seconds after its sound has started.
                 ready = time.monotonic() - started
-                proc.stdin.write(self.GAP + pcm if i else self.LEAD + pcm)
+                chunk = self.GAP + pcm if i else self.LEAD + pcm
+                played = max(played, started + ready) + len(chunk) / 2 / self.RATE
+                proc.stdin.write(chunk)
                 proc.stdin.flush()
                 if first is None:
                     first = ready
             if first is not None:
+                # The player's buffer holds about LATENCY_MS (sound came 260 ms after it was handed
+                # over, measured from voice.log), so this errs towards saying the line again.
+                self.heard_at = played + self.LATENCY_MS / 1000
                 proc.stdin.write(self.TAIL)
             proc.stdin.close()
             self._make_next()
@@ -691,16 +701,21 @@ class SpeechQueue:
             if self.current and self.current.session == session and self.current.kind not in spare:
                 self._stop()
 
+    def _unheard(self) -> bool:
+        """A line is being said and its last word has not yet played. Call with the lock held."""
+        return self.current is not None and time.monotonic() < getattr(self.engine, "heard_at", math.inf)
+
     def _stop(self) -> None:
         """Stop the sound. Call with the lock held."""
-        self._stopped = self.current is not None
+        self._stopped = self._unheard()
         self.engine.stop()
 
     def pause(self) -> None:
         """Go quiet (the user is talking): cut the current line and hold the rest."""
         with self._cond:
             if not self._paused:
-                self._paused, self._paused_at, self._cut = True, time.monotonic(), self.current
+                self._paused, self._paused_at = True, time.monotonic()
+                self._cut = self.current if self._unheard() else None
             self._stop()
 
     def resume(self, answering: str = "") -> None:

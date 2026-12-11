@@ -68,6 +68,11 @@ Claude sessions ──hooks (bash + curl)──▶ hub (Python, in the Kokoro ve
   question's answer, a `notice`, still comes back; hints said this way stay on the banner); and
   time spent holding the key does not count towards the 60 s. `voice.log` now says `cut`
   for a line that was stopped, and such a line stays "not heard" for catching up.
+  A line cut once its last word has played counts as heard and is not said again
+  (2026-12-10, `KokoroEngine.heard_at`: when the parts written end if played without a break,
+  plus the player's `LATENCY_MS`, since 260 ms from hand-over to sound was measured; the
+  0.3 s of silence after the line made a tap to move on repeat it). Agreed by the author
+  2026-12-07, to be tried by ear; other engines keep the old rule.
 - A turn with no line (measured 2026-12-07 from 14 days of the author's transcripts, each turn
   cut at Claude Code's own `Stop` record): 892 of 899 turns after a reminded prompt were
   spoken (99.2%); turns that woke by themselves with the voice on, 37 of 37; a session that

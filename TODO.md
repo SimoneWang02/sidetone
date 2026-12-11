@@ -301,10 +301,14 @@ moves the hooks out of the checkout.
       on the banner). The test is ready in the night's `night-notes/where-features-meet.py`.
       **Built 2026-12-10** (`SpeechQueue.resume`, the night's test now in
       `tests/test_voice_edges.py`). Tests only, needs `sidetone hub restart`.
-- [ ] A line is said again when you tap on right after it ends. — Count a line as heard once
+- [x] A line is said again when you tap on right after it ends. — Count a line as heard once
       its last part has had time to play; try by ear.
       **Agreed by the author, 2026-12-07,** to be tried by ear before it is kept (a cut last
       word must still come back).
+      **Built 2026-12-10** (`KokoroEngine.heard_at`, no setting): heard once the last part's
+      sound and the player's 0.3 s buffer have passed, not counting the 0.3 s of silence after.
+      Tests only. **To try by ear**: tap the talk key just after a line's last word (not said
+      again), and during it (said again). Needs `sidetone hub restart`.
 - [ ] What a session shows while only its background agent works. — Keep "working" for now;
       later a look of its own, and the clear key following the same rule as the words.
       **Decided by the author, 2026-12-07, by voice:** it stays "working", for good, not as a
