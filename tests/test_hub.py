@@ -126,6 +126,16 @@ class Queue(HubCase):
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B.")))  # e.g. while its agent asks
         self.assertEqual(self.spoken(), ["A.", "I need your input", "B."])
 
+    def test_a_waiting_ask_of_its_agent_stays_when_the_sessions_own_turn_ends(self):
+        for last, said in ((tag("B."), "B."), ("I'll wait for the agent.", "b is done")):  # the stream missed its line; it had none
+            hub = self.make(duration=0.2, label="never", ask_at_once="always")
+            hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))
+            time.sleep(0.05)
+            hub.request_permission(ask(sid="b", cwd="/w/b", agent_id="a1"))
+            hub.on_event(ev("Stop", sid="b", cwd="/w/b", last_assistant_message=last))
+            self.assertEqual(self.spoken(), ["A.", "Permission needed: Run tests", said])
+            self.assertEqual(self.session("b")["state"], "needs_you")
+
     def test_a_waiting_ask_goes_once_it_was_answered(self):
         hub = self.make(duration=0.2, label="never")
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))

@@ -1367,8 +1367,11 @@ class Hub(Permissions, Talk):
             if entry:
                 entry["shown"] = True  # read, not heard: nothing was missed
         else:
+            # At the end of its own turn the state already says "done" here, while a request of
+            # one of its agents is still open.
+            asks = s.state == "needs_you" or s.id in self._prompt_open or any(r.session == s.id for r in self.requests)
             self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry, label=label),
-                            keep_asks=s.state == "needs_you")
+                            keep_asks=asks)
 
     def _who(self, s) -> str:
         """Who asks, said before a line in English in the session's own voice: its title,
