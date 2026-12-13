@@ -129,7 +129,8 @@ class CompilingTheWindow(unittest.TestCase):
         with mock.patch.dict(os.environ, {"SIDETONE_OVERLAY": "script"}):
             command = overlay.command(os.path.join(ROOT, "overlay", "overlay.ps1"))
         self.assertEqual(command[0], "powershell.exe")
-        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, cwd="/mnt/c/Windows", timeout=300)
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=300,
+                              cwd="/mnt/c/Windows" if os.path.isdir("/mnt/c/Windows") else None)  # as the hub starts it
         self.assertEqual(json.loads(done.stdout.splitlines()[0]), {"type": "ready"})
 
 
