@@ -192,7 +192,10 @@ One commit per change, each pushed.
   `glass_shot` counts the card's own color in the copy of the screen (296 dots at least in
   every good picture of design's, 20 at most in the wrong ones; the line is at 100) and
   drops the picture with "the test card is not in the copy of the screen (is the display
-  asleep?)". Tried: both of this morning's glass pictures are refused.
+  asleep?)". Tried: both of this morning's glass pictures are refused. The same commit
+  adds two pictures of the settings window from Marks on (`settings-overlay-marks`, and
+  `-unsettled` with Seen Done faint under its note; `pictures/overlay/seen/window/`):
+  nothing cut, the note on a line of its own.
 
 ## 3. Measured
 
