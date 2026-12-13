@@ -1,21 +1,64 @@
 # Night report: scout (2026-12-13)
 
 Branch `swarm/scout`. No code changed: this session reads, measures and proposes. Notes as
-they were written are in `swarm-notes/`.
+they were written are in `swarm-notes/` (Claude Code changes, a lab's events, two research
+helpers' notes, the transcript count script).
 
-Status: started 00:34. Working on it.
+Status: list done at about 01:00 (started 00:34). The merge (brief item 5) waits for the
+orchestrator.
 
-**The point, first.** (filled in at the end)
+**The point, first.** Claude Code still does not speak, nine versions on, and nothing found
+speaks while the reply streams; one new rival on Windows comes close in features. Nothing in
+Claude Code 2.1.339 to 2.1.346 breaks Sidetone. Three things are worth knowing: hooks now say
+the model's real context window; in Claude Code's graphical VS Code panel the line can only
+come after each message ends, and nobody has tried Sidetone there; and Claude Code already
+pushes "needs you" to Anthropic's phone app, so Sidetone's own phone ideas can wait or go. My
+three to build first: the version check with the `Interrupt` event, background sessions that
+get the voice instruction at their start, and a roll call key. Two borrowed ideas measured and
+dropped: checking spoken "tests pass" claims (0 false claims in 769 lines) and the "tiny"
+items of `TODO.md` step 4 (the hub already does what matters).
 
 ## 1. Found
 
-1. **On Claude Code 2.1.338 or older, a turn that ends with no text can say the previous
-   turn's line again.** Claude Code before 2.1.339 put "an earlier turn's reply in
+Ranked by how much it would hurt a user.
+
+1. **Claude Code's graphical VS Code panel has never been tried with Sidetone.** The
+   project has only ever run terminal sessions (all 151 of the author's sessions in the last
+   14 days have `"entrypoint": "cli"`; `docs/dev/` never mentions the panel). Claude Code's
+   docs say the VS Code extension and Claude Desktop host Claude Code through the Agent SDK,
+   and that there `MessageDisplay` "runs once per assistant message ... after the message
+   completes" (hooks.md, MessageDisplay). So in the panel the spoken line cannot start while
+   the reply streams: it comes at the message's end. The panel also has no terminal, so
+   following the terminal, Jump, clear and the extension's Escape have nothing to act on;
+   whether `listen.sh`'s `asyncRewake` wakes a panel session is not known. VS Code is where
+   70 to 76% of developers work (`docs/dev/developers.md`), and the panel is what Claude
+   Code's extension opens. Not run (it needs the real VS Code); read in the docs. See section
+   5, item 1.
+2. **On Claude Code 2.1.338 or older, a turn that ends with no text can say the previous
+   turn's line again.** Before 2.1.339, Claude Code put "an earlier turn's reply in
    `last_assistant_message` when a turn ended with no text" (its changelog). The hub's Stop
    branch (`hub/hub.py:412-418`) takes the speak tag from that field and says it when it
-   differs from `s.spoken`, which is reset at each prompt (`hub/hub.py:353`). Read, not run;
-   the author is on 2.1.346, where it cannot happen. A reason for the version check
-   (`TODO.md` step 5) to ask for 2.1.339 or later. Not fixed (no code here).
+   differs from `s.spoken`, which every prompt resets (`hub/hub.py:353`). Read, not run; the
+   author is on 2.1.346, where it cannot happen. A reason for the version check (`TODO.md`
+   step 5) to ask for 2.1.339 or later. Not fixed (no code here; the fix is the check).
+3. **The push hook failed one test on a commit with no code** (my first push, 00:37): the
+   first push of a new branch has nothing to compare with, so it runs every test, and one
+   failed while other sessions were testing; the second try passed. Which test is lost: I
+   kept only the summary line. The same as the night of 12-07 (research, section 11). A new
+   branch with only documentation still pays the full suite (`.githooks/pre-push:10`, the
+   remote side is all zeros); comparing against `origin/main` in that case would skip it.
+   For the hooks owner if they want it; not sent, it only costs time.
+
+Checked and fine (no break from 2.1.339 to 2.1.346):
+
+- 2.1.345 shows a failing background hook and gives Claude the message of an `async` hook
+  that exits 2. Every Sidetone hook ends on `exit 0`; `report.sh`, the only plain `async`
+  one, exits 0 on every path; `listen.sh`'s `exit 2` is `asyncRewake`, as meant.
+- 2.1.341 lowered dialog key hints (`enter to confirm`); nothing in `hub/`, `hooks/` or
+  `vscode/` reads dialog text.
+- 2.1.339 removed question previews and "Chat about this"; the hub's answers use neither.
+- A finished background command starts a turn whose prompt is `<task-notification>...`
+  (seen in the lab); `base.typed` already keeps it from moving the focus.
 
 ## 2. Built
 
@@ -23,10 +66,208 @@ Nothing: this branch changes no code.
 
 ## 3. Measured
 
+- **A lab on Claude Code 2.1.346** (00:40 to 00:45; a haiku session in tmux whose only hook
+  logs every event to a file, started with `--setting-sources project` and a clean
+  environment, so no Sidetone hook ran and no hub was reached; events in
+  `swarm-notes/lab-2.1.346-events.jsonl`):
+  - `Stop` carries `"model": "claude-haiku-5-5"`, `"context_window": {"context_window_size":
+    1000000}`, `"effort": {"level": "medium"}` and `background_tasks` (a running shell:
+    `id`, `type`, `status`, `description`, `command`).
+  - Esc at a Write permission prompt: `Interrupt` with `"source": "user", "reason":
+    "permission_denied", "via": "terminal"`, at once, and no `Stop`. The
+    `permission_prompt` notification had come 6.0 s after `PermissionRequest`.
+  - A background command finishing: `UserPromptSubmit` with the prompt
+    `<task-notification>...`, its `Stop` 1.4 s later.
+  - `/compact` on a tiny conversation: `PreCompact` (`trigger: manual`), then
+    `SessionStart` with `source: compact` 7.4 s later, then `PostCompact` with the whole
+    `compact_summary`.
+  - The folder-trust question now opens on "No, exit": a lab must press Down, then Enter.
+  - To take it again: a folder with `.claude/settings.json` naming a logger command for each
+    event and `"theme": "dark"`; `claude --model haiku --setting-sources project
+    --permission-mode default` from a launcher script that sets a short PATH (the inherited
+    one has spaces from Windows and breaks `env -i` inside `tmux new-session`).
+- **Spoken claims against test results** (`swarm-notes/claims.py`, 1.0 s, read-only, the
+  author's transcripts of the last 14 days, 151 files): 769 spoken lines; 153 in a turn that
+  ran tests (this repo's tests run in its commit and push hooks, so commits and pushes
+  count); 14 after a test run that failed; of those, 0 said the tests pass. The one match
+  was "nothing was committed or pushed". Every line after a failure said so plainly.
+- **How the author uses Claude Code**, same 14 days: all 151 sessions `cli` (no VS Code
+  panel, no SDK); Esc or a denial ended a turn about 73 times (about 5 a day; a count of
+  "Request interrupted by user" in the transcripts), 30 of them during a tool.
+- **Claude Code's pace**: 2.1.337 (Dec 4) to 2.1.346 (Dec 11), six versions in eight days
+  (337, 339, 340, 341, 345, 346; dates from npm, the research helper).
+
 ## 4. Proposed
+
+Ranked by how much it helps. "Latency" is attention latency: session to you, or you to
+session. ★ marks the three I would build first. Sizes: S is under a day, M one to three days.
+
+| # | What | Who, how often | Latency saved | Size | Setting (default keeps today) | Depends on |
+|---|---|---|---|---|---|---|
+| 1 ★ | **Version check, then the `Interrupt` event.** `install.sh` and `sidetone status` say the Claude Code version and what is needed (2.1.339 or later); then an `Interrupt` hook: the light leaves "working" the moment Esc or a denial ends the turn, and the cancel key's "Stopped" comes when the turn really ends | everyone installing; Esc about 5 times a day for the author, plus every denial and cancel | a broken first start (Claude Code shows a dialog for an event it does not know); about 3 s of a stale light after Esc (today read from the session file); "Stopped" on time | S + S | none needed: nothing looks different, it is sooner | step 5, with the author; the snippet gains `Interrupt` only after the check exists |
+| 2 ★ | **Sessions without a typed prompt get the voice instruction.** Background sessions (`claude --bg`, Agent View) and sessions started with their task never get the reminder (`UserPromptSubmit` output does not reach a background session, `docs/dev/facts.md`). Give it from `SessionStart` when the session has no terminal | Agent View users (Anthropic's own multi-session way, growing); the swarm nights | today such a session says only "<title> is done" (since 12-07); with it, what it did | S | "Voice Instruction at Start", on for sessions with no terminal only (today: nothing) | a test against a silent hub; facts.md says such sessions also took the focus with each prompt (2026-11-30, not re-checked tonight) |
+| 3 ★ | **Roll call.** One key says one short line for all sessions, waiting ones first: "Two need you: api, docs. Tests is working. Three are done." | anyone with three or more sessions, eyes elsewhere; a few times a day | replaces a look at the overlay; the only eyes-free way to know where everything stands | S | "Roll Call" key, none by default (pick one in Keys) | nothing; the hub has every state. Already listed in `TODO.md` step 4 (from Happy); Heard sells the same as "Two things need you" |
+| 4 | **Away from the desk: point to Claude Code's own push.** Claude Code pushes "needs you" to the Claude phone app for Remote Control sessions (`/config`, "Push when actions required"; a maintainer's comment on issue 29438, not tried here) and Remote Control answers prompts from the phone | anyone who leaves the desk | minutes to hours: today nothing reaches an empty room | a README paragraph | none | the documentation step (7). Makes most of "Later: away from the PC" unneeded: no phone work of our own until this is tried |
+| 5 | **The context arc's window from the hook.** Since 2.1.345, `Stop` and tool hooks carry `context_window.context_window_size`. Use the smaller of it and `context_window` (400K) | anyone on a model with a window under 400K; nobody on the author's models (all 1M) | none; a right arc | XS | none, a mend | nothing |
+| 6 | **tmux panes without VS Code.** Session files now hold `"tmux": "<session>:@<window>.%<pane>"` when Claude Code runs in tmux. Jump selects the pane, the cancel and clear keys `send-keys` to it, and a tmux `pane-focus-in` hook tells the hub which session you look at | tmux users (worktrees plus tmux is the common setup, `developers.md`); today the focus, Jump, clear and Escape are VS Code only | the same as the extension gives VS Code users | M | on when the file names a pane, "Follow tmux" | after the first version, unless the author wants tmux users in it |
+| 7 | **Check the VS Code panel** (section 1, item 1). Not an addition: an hour to learn what works there | everyone who uses Claude Code's VS Code panel | unknown until tried | S to try; unknown to mend | none | the author's VS Code, or a lab through the Agent SDK |
+| 8 | A terminal that needs you turns amber (cmux's rings), with the same write as the tint | people who look at their terminals more than the overlay | a glance | S | "Needs You Tint", off | `TODO.md` step 4 has it; a look, so a picture first |
+
+**Not worth it** (looked at tonight, with the reason):
+
+- **Saying when a "tests pass" line is wrong** (HalbonLabs/agent-voice does this): 0 false
+  claims in the author's 769 lines (section 3).
+- **The two "tiny" items of step 4.** "No done line while your words are on their way": the
+  line is the turn's summary and is still news when your words wake the session. "The same
+  line not said twice in a row": a newer line already replaces a session's waiting one
+  (`SpeechQueue.put`), and two turns that end alike are two ends.
+- **A compacting state** (`PreCompact`, `PostCompact`): 7.4 s on a small conversation, and
+  2.1.341 made compaction faster; a compacting session looks "working", which it is.
+- **A "while you were away" digest** (ElMastho/Agent-Voice, Heard): the author removed the
+  catch-up key on 2026-11-20 ("I will use the replay anyway"). Roll call (3) says where things
+  stand, not what was said.
+- **Ducking other sound and a tone per outcome**: Sidetone has ducking ("Other Sound While
+  Speaking", `other_volume`) and tones for done, failed, sent, queued, cleared, ended and
+  stopped (`hub/sounds.py`); only a tone for "needs you" is missing, and the line itself says it.
+- **A wake phrase** (Agent-Voice): an always-open microphone, against push-to-talk's design.
+- **The weekly release-notes task** stays where the author put it, after the release; tonight
+  was one by hand, and the two findings that matter (items 1 and 2 of section 1) are in it.
 
 ## 5. For the author to decide
 
+1. **Does the first version support Claude Code's VS Code panel?** (Found 1.) Try it once: in
+   VS Code, open Claude Code's panel (not a terminal), ask for something small, and listen:
+   is the line said, and when? Then speak to that session with the talk key. My
+   recommendation: try it before the release, since VS Code users are the largest group and
+   the panel is the default there. If the line comes only at the end, say so in the README
+   ("starts while the reply streams in the terminal; after the reply in the panel").
+2. **Phone work (`TODO.md`, "Later: away from the PC")**: my recommendation is to try Claude
+   Code's Remote Control with "Push when actions required" first, as the TODO itself says
+   ("check what it does before building any of this"); it now pushes prompts and finished
+   tasks to the Claude app and answers prompts there. If it is enough, the section becomes a
+   README paragraph.
+3. **Roll call's words**: count first ("Two need you: api, docs"), or name by name ("api needs
+   you, docs needs you, tests is working")? I recommend count first, as Heard does: it is
+   shorter with many sessions and the first word says if anything waits.
+
 ## 6. Proposed text for TODO.md / features.md / facts.md
 
+**`TODO.md`, step 2 (To decide), new:**
+
+> - [ ] Claude Code's graphical VS Code panel (scout, 2026-12-13): never tried with Sidetone.
+>       The docs say `MessageDisplay` runs once per message there, after it ends, so the line
+>       cannot start while the reply streams; no terminal, so the focus, Jump, clear and
+>       Escape do nothing; whether spoken words wake it is unknown. — Try it once before the
+>       release; say in the README what differs.
+
+**`TODO.md`, step 4, the `Interrupt` item, add:** "Documented since 2026-12 (hooks.md,
+"Requires Claude Code v2.1.335"): `source` is `user`, `session` (another Claude session) or
+`system`; seen again on 2.1.346: Esc at a permission prompt gives `reason:
+permission_denied` at once, with no `Stop`. Esc ended a turn 73 times in the author's last 14
+days."
+
+**`TODO.md`, step 4, new small items:**
+
+> - [ ] The context arc's window from the hook (scout, 2026-12-13): since Claude Code 2.1.345
+>       `Stop` and tool hooks carry `context_window.context_window_size`; use the smaller of it
+>       and `context_window`, for models with a window under 400K. `hub/usage.py:29` says "The
+>       record does not say it": the hook now does.
+> - [ ] Roll call: count first ("Two need you: api, docs. Tests is working.") (scout's
+>       recommendation, 2026-12-13); Heard's paid app does the same.
+
+**`TODO.md`, step 5, the version check, add:** "Ask for 2.1.339 or later: before it, a turn
+with no text got an earlier turn's reply in `last_assistant_message`, and the hub would say
+that old line again (scout, 2026-12-13, read in the code)."
+
+**`TODO.md`, "Later: away from the PC", under "A phone notification":** "Claude Code's Remote
+Control pushes to the Claude phone app (`/config`: 'Push when actions required', 'Push when
+Claude decides'), per a maintainer's answer on anthropics/claude-code#29438 (read
+2026-12-13, not tried). Try it before building anything here."
+
+**`TODO.md`, "After the release", new:**
+
+> - [ ] tmux without VS Code (scout, 2026-12-13): Claude Code's session file names the tmux
+>       pane (`"tmux": "name:@1.%1"`). Jump with `select-pane`, the keys with `send-keys`,
+>       the focus from tmux's `pane-focus-in` hook.
+
+**`docs/dev/facts.md`, new section:**
+
+> ## Claude Code 2.1.339 to 2.1.346 (2026-12-13; "seen" in a throwaway haiku session whose
+> only hook logged every event, "read" in the changelog or docs)
+>
+> - `Stop`, `PreToolUse`, `PostToolUse` and `PermissionRequest` carry `model` and
+>   `context_window.context_window_size` (2.1.345, read; seen on `Stop`: `claude-haiku-5-5`,
+>   1000000), and `effort.level` (seen).
+> - `Interrupt` is documented (requires 2.1.335): `source` `user`, `session` (Claude in
+>   another session), `system` (a hook, plugin, permission check or service); `reason`
+>   `stop`, `permission_denied`, `rewind`, `other`; `via` `terminal`, `client`. Output and
+>   exit code ignored except `terminalSequence`; 30 s default timeout; not run while
+>   exiting or for Ctrl+Enter's queued messages. Seen: Esc at a permission prompt gives
+>   `user` / `permission_denied` / `terminal` at once, and no `Stop`.
+> - Before 2.1.339 a turn with no text gave `Stop` an earlier turn's reply in
+>   `last_assistant_message` (read).
+> - 2.1.345: a failing background hook is shown, and Claude gets the message of an `async`
+>   hook that exits 2 (read). Every Sidetone hook exits 0 except `listen.sh`'s deliberate 2.
+> - `/compact`: `PreCompact` (`trigger`), `SessionStart` with `source: compact`, then
+>   `PostCompact` with the whole `compact_summary` (seen; 7.4 s on a tiny conversation).
+> - In sessions hosted through the Agent SDK (Claude Code's VS Code panel, Claude Desktop),
+>   `MessageDisplay` runs once per message after it completes, and `permission_prompt` comes
+>   about six seconds after the request whatever you type (hooks.md, read).
+> - Session files also have `formerNames` (`{name, until, sessionId}`), `sessionSince`,
+>   `entrypoint`, `peerFeatures`, `peerProtocol`, `pidDomain`, `procStart`,
+>   `asksForConvertedSkills`, and `tmux` (a pane such as `"swarm-hub:@1.%1"`, or null).
+> - The folder-trust question opens on "No, exit" (seen); dialog key hints are lower case
+>   (`enter to confirm`, 2.1.341).
+> - Hook events now (hooks.md): those already listed, plus `DirectoryAdded`, `PostToolBatch`,
+>   `TeammateIdle`, `PreCompact` and `PostCompact`, none named in `docs/dev/` before.
+
+**`docs/dev/similar-projects.md`, new (found 2026-12-13; details in
+`swarm-notes/others-since-dec7.md`):**
+
+> - **Agent-Voice** (ElMastho), github.com/ElMastho/Agent-Voice, 0 stars, Oct 2026, GPL-3.0.
+>   The closest on Windows: a Windows 11 .exe, local Piper or Kokoro and Whisper, a notch
+>   with a dot per conversation, approvals by click or voice, each conversation its own color
+>   and voice pitch, one at a time; many agents; a wake phrase, a "while you were away"
+>   digest, ducking. Speaks after the reply; no hotkeys; words only to a session that waits.
+> - **agent-voice** (HalbonLabs), 0 stars: a `<spoken>` tag at the end of each reply, said at
+>   Stop; says so when the model claims success over failing tests; a tone per outcome.
+> - **Heard** now about 2,300 stars; unchanged since Dec 1: after the reply, Windows headless
+>   and experimental, push-to-talk paid.
+> - Claude Code up to 2.1.346: no spoken replies; `/voice` is dictation. Its VS Code start
+>   screen shows which session needs you (2.1.340). Issue #42700 (replies read aloud): 97
+>   reactions (82 in November), no answer. Cursor and Copilot have voice modes (dates not
+>   checked).
+
+**`docs/dev/developers.md`, new (from `swarm-notes/what-developers-ask.md`):**
+
+> - What Claude Code users ask for, by reactions (2026-12-13): a question that moved on
+>   after 60 s while the person was away, 413 (fixed in two days); hooks for "waiting on
+>   you", 252 in four issues (Anthropic: they exist; the 60 s idle notice is still not
+>   configurable); a notice when a session needs you, 136; replies read aloud, 127; prompts
+>   answered away from the desk, 113 (shipped: push to the phone app); state in the terminal
+>   title, 85; two-way voice with any session, 72, all opened Oct–Nov 2026.
+> - On Hacker News, multiplexers that show "which agents are waiting" are praised (Rex 1117
+>   points, Herdr 368), and two complaints recur: a beep "about a minute later", and being
+>   interrupted every few minutes.
+
+**`CLAUDE.md`, Testing, the lab paragraph, add:** "The folder-trust question opens on 'No,
+exit' (Down, then Enter). A PATH with spaces from Windows breaks `env -i ...` inside the tmux
+command: start the session from a small launcher script."
+
 ## 7. Not checked
+
+- **The VS Code panel** (Found 1): read in the docs only; needs the real VS Code.
+- **Remote Control's push**: read in a maintainer's comment the research helper found; not
+  tried, and not read by me.
+- **Cursor's and Copilot's voice modes**: dates and details from search snippets only;
+  Reddit was not reachable; four Hacker News threads were not opened.
+- **The lab** saw `Interrupt` for Esc at a prompt only (the night of 12-07 saw it for Esc
+  while streaming); `source: session` and `system` were not produced.
+- **`claims.py`** finds test runs by command name and failures by text; a test run under
+  another name, or a failure printed without "FAILED", is missed. The conclusion (no false
+  claims) rests on 14 failed runs, a small number.
+- **Background sessions' focus**: the 2026-11-30 measurement says their prompts took the
+  focus; the hub has skipped markup and other sessions' messages since 2026-11-26, so this
+  may be only a first task typed with `claude --bg`. Not re-run tonight.
+- The lab's transcript stays in `~/.claude/projects/-tmp-sw-scout-lab-VAix/` (Claude Code
+  writes it there); the lab folders in `/tmp` are removed.
