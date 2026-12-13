@@ -105,6 +105,11 @@ the branch with everything in.
 The orchestrator measured c48b2e4 again on its side: 23.55 ms to 0.92 ms a step, 23.5 s to
 1.9 s for the turn, the same figures.
 
+The scout found c8dd0c1's test failing 1 run in 300 on a loaded machine (the test did not
+wait for the first line to be said before the next event); mended as they proposed, the fix
+itself unchanged. The hooks session reversed each of my fixes on a copy: every test fails
+without its fix.
+
 Checked again after building, against my own changes: a turn that is woken (spoken words, an
 agent's end) sends `UserPromptSubmit` (`docs/dev/facts.md`), so `Session.turn_ended` is cleared
 for it and its line is said; the turn's start for the tokens is taken at the same moment as
@@ -209,7 +214,7 @@ machine's host name went to example.com (the documentation domain) in one reques
 - **Each new test fails without its change,** but one: the test for hooks from before `bash`
   was written in front passes with the old `install.sh` as well; what it is named for is
   proven by three other tests there and five for `uninstall.sh`.
-- **Two small faults:** `sidetone status` without `column` drops an empty field in the middle
+- **Two small faults in theirs:** `sidetone status` without `column` drops an empty field in the middle
   of a row (a muted session with no voice name shows "muted" under the voice); the new
   sentence "may not be written" is also printed when the settings handed over were broken.
 - Not checked: bash 5.0 to 5.2 (only 5.3.9 is here), where `read -N` may read a pipe more

@@ -351,6 +351,7 @@ class SaidAtOnce(PromptCase):
         hub.on_event(ev("SubagentStart", **AGENT))
         hub.let_go(hub.request_permission(ask(**AGENT)))
         self.prompt_open()
+        self.assertEqual(self.spoken(), [PERMISSION])  # said before the notice's line can take its place in the queue
         self.record("busy")
         hub.on_event(ev("SubagentStop", **AGENT))
         hub.on_event(NOTICE)
