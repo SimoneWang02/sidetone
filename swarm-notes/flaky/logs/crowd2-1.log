@@ -1,0 +1,895 @@
+test_a_stop_and_a_start_that_crossed_are_put_right_when_the_turn_ends (test_characters.Companions.test_a_stop_and_a_start_that_crossed_are_put_right_when_the_turn_ends) ... ok
+test_events_in_any_order_name_it_once_and_leave_no_task_behind (test_characters.Companions.test_events_in_any_order_name_it_once_and_leave_no_task_behind) ... ok
+test_off_for_a_new_install_and_with_no_character (test_characters.Companions.test_off_for_a_new_install_and_with_no_character) ... ok
+test_one_for_each_that_runs_and_a_cheer_when_it_finishes (test_characters.Companions.test_one_for_each_that_runs_and_a_cheer_when_it_finishes) ... ok
+test_one_that_comes_back_keeps_its_task_and_stands_last (test_characters.Companions.test_one_that_comes_back_keeps_its_task_and_stands_last) ... ok
+test_one_that_comes_back_while_it_cheers_keeps_its_place (test_characters.Companions.test_one_that_comes_back_while_it_cheers_keeps_its_place) ... ok
+test_one_that_outlived_a_clear_is_taken_in_at_the_next_stop (test_characters.Companions.test_one_that_outlived_a_clear_is_taken_in_at_the_next_stop) ... ok
+test_one_that_was_stopped_and_comes_back_keeps_its_task (test_characters.Companions.test_one_that_was_stopped_and_comes_back_keeps_its_task) ... ok
+test_one_that_was_stopped_goes_when_the_turn_ends (test_characters.Companions.test_one_that_was_stopped_goes_when_the_turn_ends) ... ok
+test_one_whose_request_failed_goes_without_a_cheer (test_characters.Companions.test_one_whose_request_failed_goes_without_a_cheer) ... ok
+test_three_stand_there_and_the_rest_are_counted (test_characters.Companions.test_three_stand_there_and_the_rest_are_counted) ... ok
+test_a_louder_voice_opens_the_mouth_wider (test_characters.Drawing.test_a_louder_voice_opens_the_mouth_wider) ... ok
+test_at_random_a_session_keeps_one_figure_for_its_life (test_characters.Drawing.test_at_random_a_session_keeps_one_figure_for_its_life) ... ok
+test_each_session_keeps_its_figure_by_its_color (test_characters.Drawing.test_each_session_keeps_its_figure_by_its_color) ... ok
+test_every_figure_draws_every_moment (test_characters.Drawing.test_every_figure_draws_every_moment) ... ok
+test_every_row_repeats_without_a_jump (test_characters.Drawing.test_every_row_repeats_without_a_jump) ... ok
+test_feet_stay_on_the_ground (test_characters.Drawing.test_feet_stay_on_the_ground) ... ok
+test_needs_you_settles (test_characters.Drawing.test_needs_you_settles) ... ok
+test_no_blink_on_the_idle_rows_first_frame (test_characters.Drawing.test_no_blink_on_the_idle_rows_first_frame) ... ok
+test_nothing_is_cut_off_at_the_top_or_the_sides (test_characters.Drawing.test_nothing_is_cut_off_at_the_top_or_the_sides) ... ok
+test_shadows_of_skin_do_not_turn_red (test_characters.Drawing.test_shadows_of_skin_do_not_turn_red) ... ok
+test_the_same_moment_is_drawn_the_same_every_time (test_characters.Drawing.test_the_same_moment_is_drawn_the_same_every_time) ... ok
+test_the_shellback_is_not_green_on_green (test_characters.Drawing.test_the_shellback_is_not_green_on_green) ... ok
+test_the_sketch_has_smooth_edges (test_characters.Drawing.test_the_sketch_has_smooth_edges) ... ok
+test_the_sketch_is_one_operator_in_the_session_color (test_characters.Drawing.test_the_sketch_is_one_operator_in_the_session_color) ... ok
+test_a_louder_voice_opens_the_mouth_wider (test_characters.DrawingLook2.test_a_louder_voice_opens_the_mouth_wider) ... ok
+test_every_figure_draws_every_moment (test_characters.DrawingLook2.test_every_figure_draws_every_moment) ... ok
+test_every_row_repeats_without_a_jump (test_characters.DrawingLook2.test_every_row_repeats_without_a_jump) ... ok
+test_feet_stay_on_the_ground (test_characters.DrawingLook2.test_feet_stay_on_the_ground) ... ok
+test_nothing_is_cut_off_at_the_top_or_the_sides (test_characters.DrawingLook2.test_nothing_is_cut_off_at_the_top_or_the_sides) ... ok
+test_shadows_of_skin_do_not_turn_red (test_characters.DrawingLook2.test_shadows_of_skin_do_not_turn_red) ... ok
+test_a_louder_voice_opens_the_mouth_wider (test_characters.DrawingLook3.test_a_louder_voice_opens_the_mouth_wider) ... ok
+test_every_figure_draws_every_moment (test_characters.DrawingLook3.test_every_figure_draws_every_moment) ... ok
+test_every_row_repeats_without_a_jump (test_characters.DrawingLook3.test_every_row_repeats_without_a_jump) ... ok
+test_feet_stay_on_the_ground (test_characters.DrawingLook3.test_feet_stay_on_the_ground) ... ok
+test_nothing_is_cut_off_at_the_top_or_the_sides (test_characters.DrawingLook3.test_nothing_is_cut_off_at_the_top_or_the_sides) ... ok
+test_shadows_of_skin_do_not_turn_red (test_characters.DrawingLook3.test_shadows_of_skin_do_not_turn_red) ... ok
+test_a_character_reaches_the_overlay_once_drawn (test_characters.HubRows.test_a_character_reaches_the_overlay_once_drawn) ... ok
+test_at_random_the_figure_follows_the_session_id (test_characters.HubRows.test_at_random_the_figure_follows_the_session_id) ... ok
+test_the_figure_is_drawn_at_the_strength_set (test_characters.HubRows.test_the_figure_is_drawn_at_the_strength_set) ... ok
+test_with_no_character_the_rows_name_no_sheet (test_characters.HubRows.test_with_no_character_the_rows_name_no_sheet) ... ok
+test_the_outline_shows_on_the_glass_and_the_tones_stay_apart (test_characters.Look2Ramps.test_the_outline_shows_on_the_glass_and_the_tones_stay_apart) ... ok
+test_a_figure_wears_its_color_calmer (test_characters.Look3Mix.test_a_figure_wears_its_color_calmer) ... ok
+test_it_moves_as_classic_while_working (test_characters.Look3Mix.test_it_moves_as_classic_while_working) ... ok
+test_the_lantern_glows_about_as_much_as_classic (test_characters.Look3Mix.test_the_lantern_glows_about_as_much_as_classic) ... ok
+test_the_tones_are_classic_with_an_outline_that_shows (test_characters.Look3Mix.test_the_tones_are_classic_with_an_outline_that_shows) ... ok
+test_feet_edges_and_rows (test_characters.PreviewsBothLooks.test_feet_edges_and_rows) ... ok
+test_every_frame_of_every_row_is_drawn (test_characters.Sheet.test_every_frame_of_every_row_is_drawn) ... ok
+test_it_is_a_png_with_a_row_for_each_moment (test_characters.Sheet.test_it_is_a_png_with_a_row_for_each_moment) ... ok
+test_needs_you_holds_up_its_mark_and_done_settles (test_characters.Sheet.test_needs_you_holds_up_its_mark_and_done_settles) ... ok
+test_the_sheet_is_the_same_each_time_it_is_drawn (test_characters.Sheet.test_the_sheet_is_the_same_each_time_it_is_drawn) ... ok
+test_needs_you_holds_up_its_mark_and_done_settles (test_characters.SheetLook2.test_needs_you_holds_up_its_mark_and_done_settles) ... ok
+test_needs_you_holds_up_its_mark_and_done_settles (test_characters.SheetLook3.test_needs_you_holds_up_its_mark_and_done_settles) ... ok
+test_a_sheet_already_on_disk_is_not_drawn_again (test_characters.Sheets.test_a_sheet_already_on_disk_is_not_drawn_again) ... ok
+test_a_sheet_is_drawn_once_in_the_background_then_named (test_characters.Sheets.test_a_sheet_is_drawn_once_in_the_background_then_named) ... ok
+test_each_look_has_its_own_sheet (test_characters.Sheets.test_each_look_has_its_own_sheet) ... ok
+test_each_strength_has_its_own_sheet (test_characters.Sheets.test_each_strength_has_its_own_sheet) ... ok
+test_the_kind_given_names_the_sheet (test_characters.Sheets.test_the_kind_given_names_the_sheet) ... ok
+test_its_cells_are_twice_as_large_and_every_frame_is_drawn (test_characters.SketchSheet.test_its_cells_are_twice_as_large_and_every_frame_is_drawn) ... ok
+test_a_rename_reaches_everywhere_the_voice_is_used (test_clone.Copied.test_a_rename_reaches_everywhere_the_voice_is_used) ... ok
+test_a_voice_copied_is_kept_as_its_example_and_spoken_as_english (test_clone.Copied.test_a_voice_copied_is_kept_as_its_example_and_spoken_as_english) ... ok
+test_names_are_checked (test_clone.Copied.test_names_are_checked) ... ok
+test_removed (test_clone.Copied.test_removed) ... ok
+test_without_files_the_kept_recordings_are_used (test_clone.Copied.test_without_files_the_kept_recordings_are_used) ... ok
+test_without_kyutais_terms_accepted_no_voice_is_kept (test_clone.Copied.test_without_kyutais_terms_accepted_no_voice_is_kept) ... ok
+test_a_long_stereo_upload_is_read_in_little_more_memory_than_its_samples (test_clone.Example.test_a_long_stereo_upload_is_read_in_little_more_memory_than_its_samples) ... ok
+test_an_uploaded_stereo_recording_is_heard_as_one_channel (test_clone.Example.test_an_uploaded_stereo_recording_is_heard_as_one_channel) ... ok
+test_the_key_clicks_knocks_and_pauses_are_cut (test_clone.Example.test_the_key_clicks_knocks_and_pauses_are_cut) ... ok
+test_the_newest_english_recordings_of_six_to_fifteen_seconds_ticked_until_fifteen (test_clone.Example.test_the_newest_english_recordings_of_six_to_fifteen_seconds_ticked_until_fifteen) ... ok
+test_too_little_speech_is_said_so (test_clone.Example.test_too_little_speech_is_said_so) ... ok
+test_up_to_fifteen_seconds_from_the_files_in_turn_at_the_voices_rate (test_clone.Example.test_up_to_fifteen_seconds_from_the_files_in_turn_at_the_voices_rate) ... ok
+test_a_refusal_offers_the_terms_and_the_login (test_clone.Window.test_a_refusal_offers_the_terms_and_the_login) ... ok
+test_a_rename_reaches_everywhere_the_voice_is_used (test_clone.Window.test_a_rename_reaches_everywhere_the_voice_is_used) ... ok
+test_a_voice_copied_is_kept_as_its_example_and_spoken_as_english (test_clone.Window.test_a_voice_copied_is_kept_as_its_example_and_spoken_as_english) ... ok
+test_a_voice_named_made_from_the_ticked_recordings_and_kept (test_clone.Window.test_a_voice_named_made_from_the_ticked_recordings_and_kept) ... FAIL
+test_files_added_are_offered_ticked (test_clone.Window.test_files_added_are_offered_ticked) ... ok
+test_keep_takes_the_sample_heard_names_it_my_voice_and_ticks_it_first (test_clone.Window.test_keep_takes_the_sample_heard_names_it_my_voice_and_ticks_it_first) ... ok
+test_keep_wants_a_name_and_a_recording (test_clone.Window.test_keep_wants_a_name_and_a_recording) ... ok
+test_names_are_checked (test_clone.Window.test_names_are_checked) ... ok
+test_only_the_next_step_is_blue (test_clone.Window.test_only_the_next_step_is_blue) ... ok
+test_removed (test_clone.Window.test_removed) ... ok
+test_upload_adds_to_the_list_and_brings_back_one_taken_out (test_clone.Window.test_upload_adds_to_the_list_and_brings_back_one_taken_out) ... ok
+test_with_nothing_kept_step_one_says_how_to_get_recordings (test_clone.Window.test_with_nothing_kept_step_one_says_how_to_get_recordings) ... ok
+test_without_files_the_kept_recordings_are_used (test_clone.Window.test_without_files_the_kept_recordings_are_used) ... ok
+test_without_kyutais_terms_accepted_no_voice_is_kept (test_clone.Window.test_without_kyutais_terms_accepted_no_voice_is_kept) ... ok
+test_without_pocket_the_heading_offers_to_install_it (test_clone.Window.test_without_pocket_the_heading_offers_to_install_it) ... ok
+test_a_hook_makes_it_ours_before_anything_is_looked_for_in_it (test_hooks.ARunFolderNotYetThere.test_a_hook_makes_it_ours_before_anything_is_looked_for_in_it) ... ok
+test_what_is_in_it_is_not_believed (test_hooks.ARunFolderThroughALink.test_what_is_in_it_is_not_believed) ... ok
+test_every_step_under_its_id_is_refused_until_the_hub_ends_the_stop (test_hooks.ASessionAskedToStop.test_every_step_under_its_id_is_refused_until_the_hub_ends_the_stop) ... ok
+test_each_is_one_function_called_on_its_last_line (test_hooks.HooksThatWaitForHours.test_each_is_one_function_called_on_its_last_line) ... ok
+test_a_socket_there_cannot_answer_a_permission_prompt (test_hooks.SomeoneElsesRunFolder.test_a_socket_there_cannot_answer_a_permission_prompt) ... ok
+test_words_left_there_for_a_step_are_not_handed_to_claude (test_hooks.SomeoneElsesRunFolder.test_words_left_there_for_a_step_are_not_handed_to_claude) ... ok
+test_a_monitor_that_is_not_a_number_is_refused (test_hooks.TheCommand.test_a_monitor_that_is_not_a_number_is_refused) ... ok
+test_a_config_file_that_cannot_be_read_means_a_new_install (test_hooks.TheReminder.test_a_config_file_that_cannot_be_read_means_a_new_install) ... ok
+test_an_empty_value_is_the_default_as_it_is_for_the_hub (test_hooks.TheReminder.test_an_empty_value_is_the_default_as_it_is_for_the_hub) ... ok
+test_nor_does_a_value_with_a_space_in_it (test_hooks.TheReminder.test_nor_does_a_value_with_a_space_in_it) ... ok
+test_a_line_still_being_said_is_stopped_for_the_next_one (test_hooks.WithoutAHub.test_a_line_still_being_said_is_stopped_for_the_next_one) ... ok
+test_a_program_that_was_given_the_old_speakers_number_is_left_alone (test_hooks.WithoutAHub.test_a_program_that_was_given_the_old_speakers_number_is_left_alone) ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 550775 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 550755 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_session_id_with_a_path_in_it_names_no_file_outside_the_state_folder (test_hooks.WithoutAHub.test_a_session_id_with_a_path_in_it_names_no_file_outside_the_state_folder) ... ok
+test_so_is_one_said_through_a_pipe (test_hooks.WithoutAHub.test_so_is_one_said_through_a_pipe) ... ok
+test_a_step_of_one_of_its_agents_does_not_take_them (test_hooks.WordsLeftForASessionsNextStep.test_a_step_of_one_of_its_agents_does_not_take_them) ... ok
+test_the_command_changes_it_and_it_is_remembered (test_hover.Hover.test_the_command_changes_it_and_it_is_remembered) ... ok
+test_the_mouse_opens_the_details_unless_told_otherwise (test_hover.Hover.test_the_mouse_opens_the_details_unless_told_otherwise) ... ok
+test_details_kept_out_are_still_out_after_a_hub_restart (test_hover.KeptOut.test_details_kept_out_are_still_out_after_a_hub_restart) ... ok
+test_a_process_is_found_in_its_terminal_and_what_is_written_arrives_whole (test_hub.ARealTerminal.test_a_process_is_found_in_its_terminal_and_what_is_written_arrives_whole) ... ok
+test_colors_mix (test_hub.ARealTerminal.test_colors_mix) ... ok
+test_the_editor_extension_packs_into_a_file_vs_code_installs (test_hub.ARealTerminal.test_the_editor_extension_packs_into_a_file_vs_code_installs) ... ok
+test_a_color_that_is_no_longer_handed_out_is_replaced (test_hub.AcrossARestart.test_a_color_that_is_no_longer_handed_out_is_replaced) ... ok
+test_a_new_session_does_not_take_what_belongs_to_one_that_is_not_back_yet (test_hub.AcrossARestart.test_a_new_session_does_not_take_what_belongs_to_one_that_is_not_back_yet) ... ok
+test_a_resumed_session_comes_back (test_hub.AcrossARestart.test_a_resumed_session_comes_back) ... ok
+test_a_second_restart_before_everyone_is_back_forgets_nobody (test_hub.AcrossARestart.test_a_second_restart_before_everyone_is_back_forgets_nobody) ... ok
+test_a_session_muted_by_itself_is_still_muted_after_a_restart (test_hub.AcrossARestart.test_a_session_muted_by_itself_is_still_muted_after_a_restart) ... ok
+test_an_ended_session_is_not_brought_back (test_hub.AcrossARestart.test_an_ended_session_is_not_brought_back) ... ok
+test_an_order_dragged_in_the_overlay_is_kept_across_a_restart (test_hub.AcrossARestart.test_an_order_dragged_in_the_overlay_is_kept_across_a_restart) ... ok
+test_colors_too_near_each_other_are_set_apart_at_a_restart (test_hub.AcrossARestart.test_colors_too_near_each_other_are_set_apart_at_a_restart) ... ok
+test_sessions_claude_code_still_lists_are_back_at_once (test_hub.AcrossARestart.test_sessions_claude_code_still_lists_are_back_at_once) ... ok
+test_sessions_of_one_project_do_not_swap_names_colors_and_voices (test_hub.AcrossARestart.test_sessions_of_one_project_do_not_swap_names_colors_and_voices) ... ok
+test_what_is_kept_is_private_and_goes_stale (test_hub.AcrossARestart.test_what_is_kept_is_private_and_goes_stale) ... ok
+test_what_was_said_can_still_be_repeated_after_a_restart (test_hub.AcrossARestart.test_what_was_said_can_still_be_repeated_after_a_restart) ... ok
+test_a_muted_session_has_not_said_it_for_the_others (test_hub.AtTheUsageLimit.test_a_muted_session_has_not_said_it_for_the_others) ... ok
+test_a_typed_prompt_is_answered_and_a_turn_that_ends_well_makes_it_news_again (test_hub.AtTheUsageLimit.test_a_typed_prompt_is_answered_and_a_turn_that_ends_well_makes_it_news_again) ... ok
+test_an_agents_failed_request_is_not_its_sessions (test_hub.AtTheUsageLimit.test_an_agents_failed_request_is_not_its_sessions) ... ok
+test_every_session_says_it_with_limit_once_off (test_hub.AtTheUsageLimit.test_every_session_says_it_with_limit_once_off) ... ok
+test_other_errors_are_said_each_time (test_hub.AtTheUsageLimit.test_other_errors_are_said_each_time) ... ok
+test_that_night_it_is_said_once_and_to_the_one_spoken_to (test_hub.AtTheUsageLimit.test_that_night_it_is_said_once_and_to_the_one_spoken_to) ... ok
+test_a_busy_session_is_left_alone (test_hub.ClaudeCodesOwnRecords.test_a_busy_session_is_left_alone) ... ok
+test_a_closed_terminal_removes_the_session (test_hub.ClaudeCodesOwnRecords.test_a_closed_terminal_removes_the_session) ... ok
+test_a_command_allowed_in_the_terminal_is_seen_starting (test_hub.ClaudeCodesOwnRecords.test_a_command_allowed_in_the_terminal_is_seen_starting)
+No hook reports a yes typed in the terminal, and the session showed "needs you" ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551029 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='UTF-8'>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.TextIOWrapper name=6 encoding='UTF-8'>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_dead_process_counts_as_gone_and_sessions_without_a_file_are_kept (test_hub.ClaudeCodesOwnRecords.test_a_dead_process_counts_as_gone_and_sessions_without_a_file_are_kept) ... ok
+test_a_placeholder_name_is_not_a_title (test_hub.ClaudeCodesOwnRecords.test_a_placeholder_name_is_not_a_title) ... ok
+test_a_reply_that_only_reached_the_stop_event_names_the_session_too (test_hub.ClaudeCodesOwnRecords.test_a_reply_that_only_reached_the_stop_event_names_the_session_too) ... ok
+test_a_session_stopped_while_it_asks_has_stopped_once_it_is_at_its_prompt (test_hub.ClaudeCodesOwnRecords.test_a_session_stopped_while_it_asks_has_stopped_once_it_is_at_its_prompt) ... ok
+test_another_command_of_the_session_does_not_answer_the_question (test_hub.ClaudeCodesOwnRecords.test_another_command_of_the_session_does_not_answer_the_question) ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551050 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='UTF-8'>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:669: ResourceWarning: unclosed file <_io.TextIOWrapper name=6 encoding='UTF-8'>
+  function, args, kwargs = self._cleanups.pop()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_claude_codes_name_for_a_session_becomes_its_title (test_hub.ClaudeCodesOwnRecords.test_claude_codes_name_for_a_session_becomes_its_title) ... ok
+test_esc_leaves_no_event_but_the_session_shows_idle (test_hub.ClaudeCodesOwnRecords.test_esc_leaves_no_event_but_the_session_shows_idle) ... ok
+test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record (test_hub.ClaudeCodesOwnRecords.test_esc_while_an_agent_of_the_session_works_on_is_read_from_its_record)
+Claude Code's file says "busy" for as long as an agent of the session runs, also ... ok
+test_esc_with_a_command_left_running_shows_idle_too (test_hub.ClaudeCodesOwnRecords.test_esc_with_a_command_left_running_shows_idle_too) ... ok
+test_the_first_reply_names_a_session_claude_code_has_not_named (test_hub.ClaudeCodesOwnRecords.test_the_first_reply_names_a_session_claude_code_has_not_named) ... ok
+test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once (test_hub.ClaudeCodesOwnRecords.test_words_for_a_session_whose_agent_works_on_after_its_turn_go_to_it_at_once)
+What an agent in the background does is reported under its session's id, and the ... ok
+test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn (test_hub.ClaudeCodesOwnRecords.test_words_go_at_once_to_a_session_whose_agent_asks_after_its_turn)
+As above, when the agent's first sign after the turn's end is its request for a ... ok
+test_a_batch_that_comes_after_stop_does_not_repeat_the_line (test_hub.Display.test_a_batch_that_comes_after_stop_does_not_repeat_the_line) ... ok
+test_inline_mention_is_ignored (test_hub.Display.test_inline_mention_is_ignored) ... ok
+test_own_line_tag_is_spoken_and_rewritten (test_hub.Display.test_own_line_tag_is_spoken_and_rewritten) ... ok
+test_stop_does_not_repeat_the_streamed_line (test_hub.Display.test_stop_does_not_repeat_the_streamed_line) ... ok
+test_stop_skips_a_line_the_hook_spoke_without_the_hub (test_hub.Display.test_stop_skips_a_line_the_hook_spoke_without_the_hub) ... ok
+test_stop_speaks_when_streaming_missed_it (test_hub.Display.test_stop_speaks_when_streaming_missed_it) ... ok
+test_a_new_turn_makes_it_unseen_again (test_hub.DoneSeen.test_a_new_turn_makes_it_unseen_again) ... ok
+test_a_session_that_finishes_away_from_you_keeps_its_full_check_until_selected (test_hub.DoneSeen.test_a_session_that_finishes_away_from_you_keeps_its_full_check_until_selected) ... ok
+test_its_terminal_coming_to_the_front_is_seeing_it (test_hub.DoneSeen.test_its_terminal_coming_to_the_front_is_seeing_it) ... ok
+test_kept_over_a_hub_restart (test_hub.DoneSeen.test_kept_over_a_hub_restart) ... ok
+test_talking_to_a_session_is_seeing_it (test_hub.DoneSeen.test_talking_to_a_session_is_seeing_it) ... ok
+test_the_session_you_are_at_settles_when_it_finishes_even_after_another_spoke (test_hub.DoneSeen.test_the_session_you_are_at_settles_when_it_finishes_even_after_another_spoke) ... ok
+test_the_setting_off_keeps_every_check_full (test_hub.DoneSeen.test_the_setting_off_keeps_every_check_full) ... ok
+test_a_listener_gives_up_where_there_is_no_hub (test_hub.HubProcess.test_a_listener_gives_up_where_there_is_no_hub) ... ok
+test_a_listener_keeps_working_when_its_script_is_edited_under_it (test_hub.HubProcess.test_a_listener_keeps_working_when_its_script_is_edited_under_it)
+Bash reads a script from its file as it goes. A listener waits for hours, and when the ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551154 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_listener_started_just_before_the_hub_waits_for_it (test_hub.HubProcess.test_a_listener_started_just_before_the_hub_waits_for_it)
+The first session starts the hub and its listener in the same moment. ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551217 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_an_idle_session_is_reachable_again_after_the_hub_restarts (test_hub.HubProcess.test_an_idle_session_is_reachable_again_after_the_hub_restarts) ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551374 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_editor_extension_brings_a_sessions_terminal_to_the_front (test_hub.HubProcess.test_the_editor_extension_brings_a_sessions_terminal_to_the_front)
+The real extension code, with a stand-in for the editor, against a real hub: asked ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551427 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_editor_extension_brings_up_another_window_only_from_the_one_in_front (test_hub.HubProcess.test_the_editor_extension_brings_up_another_window_only_from_the_one_in_front)
+The real extension code, with a stand-in for the editor and one for the hub, which ... ok
+test_the_editor_extension_tells_the_hub_which_terminal_you_went_to (test_hub.HubProcess.test_the_editor_extension_tells_the_hub_which_terminal_you_went_to)
+The real extension code, with a stand-in for the editor, against a real hub. ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551640 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_editor_extension_types_clear_into_the_terminal_of_a_session_told_to_clear (test_hub.HubProcess.test_the_editor_extension_types_clear_into_the_terminal_of_a_session_told_to_clear)
+The real extension code, with a stand-in for the editor, against a real hub: "clear ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551746 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_editor_extension_types_escape_into_the_terminal_of_a_session_that_is_stopped (test_hub.HubProcess.test_the_editor_extension_types_escape_into_the_terminal_of_a_session_that_is_stopped)
+The real extension code, with a stand-in for the editor, against a real hub: the ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 551943 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_choosing_a_voice_switches_open_sessions_and_is_remembered (test_hub.LabelsAndVoices.test_choosing_a_voice_switches_open_sessions_and_is_remembered) ... ok
+test_no_label_for_a_single_session (test_hub.LabelsAndVoices.test_no_label_for_a_single_session) ... ok
+test_pinned_voice_from_config (test_hub.LabelsAndVoices.test_pinned_voice_from_config) ... ok
+test_same_project_same_voice_and_live_sessions_differ (test_hub.LabelsAndVoices.test_same_project_same_voice_and_live_sessions_differ) ... ok
+test_the_name_is_said_first_only_when_asked_for (test_hub.LabelsAndVoices.test_the_name_is_said_first_only_when_asked_for) ... ok
+test_voice_survives_a_restart_whatever_starts_first (test_hub.LabelsAndVoices.test_voice_survives_a_restart_whatever_starts_first) ... ok
+test_loudness_is_relative_to_the_loudest_moment_lately (test_hub.Loudness.test_loudness_is_relative_to_the_loudest_moment_lately) ... ok
+test_a_line_stays_in_the_details_while_one_is_muted (test_hub.OneSessionMuted.test_a_line_stays_in_the_details_while_one_is_muted) ... ok
+test_a_mode_switch_comes_from_claude_codes_telemetry_over_a_port_with_a_secret (test_hub.OneSessionMuted.test_a_mode_switch_comes_from_claude_codes_telemetry_over_a_port_with_a_secret) ... ok
+test_it_stays_muted_across_a_clear (test_hub.OneSessionMuted.test_it_stays_muted_across_a_clear) ... ok
+test_it_still_asks_for_you_unless_told_not_to (test_hub.OneSessionMuted.test_it_still_asks_for_you_unless_told_not_to) ... ok
+test_its_lines_are_shown_and_the_others_are_said (test_hub.OneSessionMuted.test_its_lines_are_shown_and_the_others_are_said) ... ok
+test_its_permission_mode_is_a_tag_that_stays_across_a_clear (test_hub.OneSessionMuted.test_its_permission_mode_is_a_tag_that_stays_across_a_clear) ... ok
+test_muting_cuts_what_it_had_to_say_but_not_its_question (test_hub.OneSessionMuted.test_muting_cuts_what_it_had_to_say_but_not_its_question) ... ok
+test_the_key_names_the_session_and_is_claimed_while_it_can_act (test_hub.OneSessionMuted.test_the_key_names_the_session_and_is_claimed_while_it_can_act) ... ok
+test_the_voice_off_for_everyone_still_covers_it (test_hub.OneSessionMuted.test_the_voice_off_for_everyone_still_covers_it) ... ok
+test_a_system_voice_speaks_and_can_be_cut_short (test_hub.OtherVoices.test_a_system_voice_speaks_and_can_be_cut_short) ... ok
+test_a_dragged_position_is_saved_for_next_time (test_hub.OverlayFeed.test_a_dragged_position_is_saved_for_next_time) ... ok
+test_a_name_taken_again_does_not_bring_the_old_sessions_lines (test_hub.OverlayFeed.test_a_name_taken_again_does_not_bring_the_old_sessions_lines)
+The author opened a second session in the afternoon and it showed what another ... ok
+test_a_row_says_what_the_turn_used_once_it_has_ended (test_hub.OverlayFeed.test_a_row_says_what_the_turn_used_once_it_has_ended) ... ok
+test_a_session_names_itself_in_its_speak_tag (test_hub.OverlayFeed.test_a_session_names_itself_in_its_speak_tag) ... ok
+test_demo_runs_to_the_end (test_hub.OverlayFeed.test_demo_runs_to_the_end) ... ok
+test_every_session_has_its_own_name_color (test_hub.OverlayFeed.test_every_session_has_its_own_name_color) ... ok
+test_figures_go_under_the_rows_with_their_names_and_only_the_time_stays_in_the_row (test_hub.OverlayFeed.test_figures_go_under_the_rows_with_their_names_and_only_the_time_stays_in_the_row) ... ok
+test_flash_and_speaking_mark_follow_the_voice (test_hub.OverlayFeed.test_flash_and_speaking_mark_follow_the_voice) ... ok
+test_history_goes_along_newest_first (test_hub.OverlayFeed.test_history_goes_along_newest_first) ... ok
+test_history_keeps_some_lines_of_every_session (test_hub.OverlayFeed.test_history_keeps_some_lines_of_every_session) ... ok
+test_its_own_title_is_not_replaced_by_claude_codes_name (test_hub.OverlayFeed.test_its_own_title_is_not_replaced_by_claude_codes_name) ... ok
+test_muted_voice_still_flashes (test_hub.OverlayFeed.test_muted_voice_still_flashes) ... ok
+test_name_colors_side_by_side_are_far_apart (test_hub.OverlayFeed.test_name_colors_side_by_side_are_far_apart) ... ok
+test_other_programs_are_left_alone_at_a_hundred (test_hub.OverlayFeed.test_other_programs_are_left_alone_at_a_hundred) ... ok
+test_other_programs_are_lowered_while_a_line_is_spoken_and_given_back_after_it (test_hub.OverlayFeed.test_other_programs_are_lowered_while_a_line_is_spoken_and_given_back_after_it) ... ok
+test_rows_carry_a_short_title_from_the_prompt (test_hub.OverlayFeed.test_rows_carry_a_short_title_from_the_prompt) ... ok
+test_rows_say_how_full_a_sessions_context_is (test_hub.OverlayFeed.test_rows_say_how_full_a_sessions_context_is) ... ok
+test_rows_show_activity_tasks_and_how_the_turn_ended (test_hub.OverlayFeed.test_rows_show_activity_tasks_and_how_the_turn_ended) ... ok
+test_show_tokens_off_takes_the_token_tiles_away (test_hub.OverlayFeed.test_show_tokens_off_takes_the_token_tiles_away) ... ok
+test_the_card_shows_what_the_whole_session_has_used_and_how_long_it_worked (test_hub.OverlayFeed.test_the_card_shows_what_the_whole_session_has_used_and_how_long_it_worked) ... ok
+test_the_history_says_how_a_line_ended_and_whether_it_was_missed (test_hub.OverlayFeed.test_the_history_says_how_a_line_ended_and_whether_it_was_missed) ... ok
+test_the_layout_key_goes_round_the_layouts (test_hub.OverlayFeed.test_the_layout_key_goes_round_the_layouts) ... ok
+test_the_name_colors_can_be_your_own (test_hub.OverlayFeed.test_the_name_colors_can_be_your_own) ... ok
+test_the_title_is_also_read_when_streaming_missed_the_line (test_hub.OverlayFeed.test_the_title_is_also_read_when_streaming_missed_the_line) ... ok
+test_the_voice_wave_goes_to_the_session_that_speaks (test_hub.OverlayFeed.test_the_voice_wave_goes_to_the_session_that_speaks) ... ok
+test_titles_can_be_left_to_the_hub (test_hub.OverlayFeed.test_titles_can_be_left_to_the_hub) ... ok
+test_turn_without_a_spoken_line_flashes_done (test_hub.OverlayFeed.test_turn_without_a_spoken_line_flashes_done) ... ok
+test_twenty_sessions_have_twenty_colors_and_the_first_ones_the_soft_ones (test_hub.OverlayFeed.test_twenty_sessions_have_twenty_colors_and_the_first_ones_the_soft_ones) ... ok
+test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one (test_hub.OverlayFeed.test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one)
+Whatever changes something sends the overlay the sessions as they are, each from a ... ok
+test_unchanged_state_is_not_sent_again (test_hub.OverlayFeed.test_unchanged_state_is_not_sent_again) ... ok
+test_where_the_context_shows_is_a_setting (test_hub.OverlayFeed.test_where_the_context_shows_is_a_setting) ... ok
+test_a_session_that_ends_gets_its_terminal_back (test_hub.OwnTerminals.test_a_session_that_ends_gets_its_terminal_back) ... ok
+test_a_session_with_no_terminal_is_left_alone (test_hub.OwnTerminals.test_a_session_with_no_terminal_is_left_alone) ... ok
+test_an_editor_with_a_light_theme_gets_a_light_tint (test_hub.OwnTerminals.test_an_editor_with_a_light_theme_gets_a_light_tint) ... ok
+test_coming_back_to_the_window_does_not_take_the_focus_from_who_spoke (test_hub.OwnTerminals.test_coming_back_to_the_window_does_not_take_the_focus_from_who_spoke) ... ok
+test_every_terminal_can_wear_its_color_and_it_can_be_turned_off (test_hub.OwnTerminals.test_every_terminal_can_wear_its_color_and_it_can_be_turned_off) ... ok
+test_going_to_a_terminal_in_the_editor_gives_its_session_the_focus (test_hub.OwnTerminals.test_going_to_a_terminal_in_the_editor_gives_its_session_the_focus) ... ok
+test_moving_the_focus_moves_the_tint_and_lights_the_new_terminal_up (test_hub.OwnTerminals.test_moving_the_focus_moves_the_tint_and_lights_the_new_terminal_up) ... ok
+test_the_hub_stopping_gives_the_terminals_back (test_hub.OwnTerminals.test_the_hub_stopping_gives_the_terminals_back) ... ok
+test_the_session_in_focus_tints_its_terminal_and_the_others_stay_plain (test_hub.OwnTerminals.test_the_session_in_focus_tints_its_terminal_and_the_others_stay_plain) ... ok
+test_the_title_names_the_session_and_cannot_carry_control_characters (test_hub.OwnTerminals.test_the_title_names_the_session_and_cannot_carry_control_characters) ... ok
+test_a_request_just_shown_cannot_be_answered_yet (test_hub.Permissions.test_a_request_just_shown_cannot_be_answered_yet) ... ok
+test_another_step_does_not_hide_a_prompt_that_is_still_open (test_hub.Permissions.test_another_step_does_not_hide_a_prompt_that_is_still_open)
+Tools called together report each on its own, and so do a session's agents: a step of ... ok
+test_nothing_waiting_means_nothing_answered (test_hub.Permissions.test_nothing_waiting_means_nothing_answered) ... ok
+test_oldest_request_first_and_deny (test_hub.Permissions.test_oldest_request_first_and_deny) ... ok
+test_questions_are_not_offered_to_the_hotkeys (test_hub.Permissions.test_questions_are_not_offered_to_the_hotkeys) ... ok
+test_request_shows_and_allow_answers_it (test_hub.Permissions.test_request_shows_and_allow_answers_it) ... ok
+test_the_cancel_key_leaves_a_session_that_asks_alone_where_that_is_turned_off (test_hub.Permissions.test_the_cancel_key_leaves_a_session_that_asks_alone_where_that_is_turned_off) ... ok
+test_the_cancel_key_refuses_every_request_of_the_session_in_focus_and_no_other (test_hub.Permissions.test_the_cancel_key_refuses_every_request_of_the_session_in_focus_and_no_other) ... ok
+test_the_tool_running_means_it_was_answered_in_the_terminal (test_hub.Permissions.test_the_tool_running_means_it_was_answered_in_the_terminal) ... ok
+test_voice_waits_for_claude_codes_notification_and_names_the_request (test_hub.Permissions.test_voice_waits_for_claude_codes_notification_and_names_the_request) ... ok
+test_a_clear_shows_its_progress_and_is_never_typed_twice (test_hub.PushToTalk.test_a_clear_shows_its_progress_and_is_never_typed_twice)
+2026-11-24: VS Code's window was hidden, so it typed nothing for 18 s; the key pressed ... ok
+test_a_clear_typed_after_its_turn_leaves_a_recording_on_screen (test_hub.PushToTalk.test_a_clear_typed_after_its_turn_leaves_a_recording_on_screen)
+The turn a clear waited for can end while you hold the talk key for another session; ... ok
+test_a_cleared_chat_is_confirmed_when_claude_code_ends_it (test_hub.PushToTalk.test_a_cleared_chat_is_confirmed_when_claude_code_ends_it)
+No sound when the order goes to the editor; the end of the conversation with the ... ok
+test_a_cleared_chat_takes_its_lines_out_of_the_history (test_hub.PushToTalk.test_a_cleared_chat_takes_its_lines_out_of_the_history)
+/clear ends the conversation and the next one in that terminal has the same name, ... ok
+test_a_cleared_session_keeps_its_name_when_its_listener_comes_first (test_hub.PushToTalk.test_a_cleared_session_keeps_its_name_when_its_listener_comes_first)
+The author cleared "sidetone 2" and it came back as "sidetone 3", the old light beside ... ok
+test_a_cleared_session_keeps_its_place_name_color_and_voice (test_hub.PushToTalk.test_a_cleared_session_keeps_its_place_name_color_and_voice)
+The author cleared the third of four sessions and it "went straight to the bottom of ... ok
+test_a_follow_up_is_sent_without_a_second_tap (test_hub.PushToTalk.test_a_follow_up_is_sent_without_a_second_tap) ... ok
+test_a_hub_that_starts_forgets_what_the_last_one_wanted_stopped (test_hub.PushToTalk.test_a_hub_that_starts_forgets_what_the_last_one_wanted_stopped) ... ok
+test_a_key_brings_the_terminal_of_the_session_in_focus_to_the_front (test_hub.PushToTalk.test_a_key_brings_the_terminal_of_the_session_in_focus_to_the_front) ... ok
+test_a_line_cut_by_the_talk_key_is_said_again_unless_you_were_answering_it (test_hub.PushToTalk.test_a_line_cut_by_the_talk_key_is_said_again_unless_you_were_answering_it) ... ok
+test_a_line_that_starts_while_you_talk_does_not_take_your_words (test_hub.PushToTalk.test_a_line_that_starts_while_you_talk_does_not_take_your_words) ... ok
+test_a_listener_that_starts_in_the_middle_of_a_reply_waits_for_its_end (test_hub.PushToTalk.test_a_listener_that_starts_in_the_middle_of_a_reply_waits_for_its_end) ... ok
+test_a_newer_listener_replaces_the_older_one (test_hub.PushToTalk.test_a_newer_listener_replaces_the_older_one) ... ok
+test_a_prompt_typed_to_a_session_gives_it_the_focus (test_hub.PushToTalk.test_a_prompt_typed_to_a_session_gives_it_the_focus) ... ok
+test_a_prompts_line_is_said_when_your_words_were_no_answer_or_take_too_long (test_hub.PushToTalk.test_a_prompts_line_is_said_when_your_words_were_no_answer_or_take_too_long) ... ok
+test_a_prompts_line_that_waited_while_you_answered_it_is_not_said (test_hub.PushToTalk.test_a_prompts_line_that_waited_while_you_answered_it_is_not_said)
+Claude Code's notice of a prompt can come while you hold the talk key to answer that ... ok
+test_a_push_to_mute_key_is_held_while_you_talk (test_hub.PushToTalk.test_a_push_to_mute_key_is_held_while_you_talk) ... ok
+test_a_quick_tap_can_be_set_to_pick_the_next_session (test_hub.PushToTalk.test_a_quick_tap_can_be_set_to_pick_the_next_session) ... ok
+test_a_quick_tap_does_not_leave_the_listening_sign_up (test_hub.PushToTalk.test_a_quick_tap_does_not_leave_the_listening_sign_up) ... ok
+test_a_quick_tap_does_nothing_by_itself (test_hub.PushToTalk.test_a_quick_tap_does_nothing_by_itself) ... ok
+test_a_session_that_only_answers_its_agents_notice_is_not_said_to_have_stopped_twice (test_hub.PushToTalk.test_a_session_that_only_answers_its_agents_notice_is_not_said_to_have_stopped_twice) ... ok
+test_a_session_that_starts_speaking_as_the_key_goes_down_does_not_get_the_words (test_hub.PushToTalk.test_a_session_that_starts_speaking_as_the_key_goes_down_does_not_get_the_words) ... ok
+test_a_sound_answers_at_once_instead_of_the_word (test_hub.PushToTalk.test_a_sound_answers_at_once_instead_of_the_word) ... ok
+test_a_spoken_question_about_the_usage_is_answered_aloud_and_reaches_no_session (test_hub.PushToTalk.test_a_spoken_question_about_the_usage_is_answered_aloud_and_reaches_no_session) ... ok
+test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off (test_hub.PushToTalk.test_a_stop_holds_through_an_agents_notice_and_a_prompt_of_yours_calls_it_off)
+With only its agent at work, the session's next step of its own comes in the turn ... ok
+test_a_stop_kept_for_a_notice_that_never_comes_is_let_go (test_hub.PushToTalk.test_a_stop_kept_for_a_notice_that_never_comes_is_let_go) ... ok
+test_a_stop_stays_until_every_agent_of_the_session_has_ended (test_hub.PushToTalk.test_a_stop_stays_until_every_agent_of_the_session_has_ended)
+With several agents, one whose next step came after the session's own had taken ... ok
+test_a_stop_that_is_called_off_takes_stopping_down (test_hub.PushToTalk.test_a_stop_that_is_called_off_takes_stopping_down) ... ok
+test_a_stopped_turn_that_ends_by_itself_is_not_spoken_and_the_next_one_runs (test_hub.PushToTalk.test_a_stopped_turn_that_ends_by_itself_is_not_spoken_and_the_next_one_runs) ... ok
+test_a_turn_that_ends_by_itself_after_the_key_says_stopped_too (test_hub.PushToTalk.test_a_turn_that_ends_by_itself_after_the_key_says_stopped_too) ... ok
+test_a_turn_that_ends_by_itself_leaves_the_stop_for_its_agents (test_hub.PushToTalk.test_a_turn_that_ends_by_itself_leaves_the_stop_for_its_agents) ... ok
+test_a_window_is_asked_for_between_two_requests_but_not_a_gone_one_or_an_old_extension (test_hub.PushToTalk.test_a_window_is_asked_for_between_two_requests_but_not_a_gone_one_or_an_old_extension) ... ok
+test_after_a_moment_the_talk_key_goes_to_the_session_that_spoke (test_hub.PushToTalk.test_after_a_moment_the_talk_key_goes_to_the_session_that_spoke) ... ok
+test_asked_in_italian_it_is_answered_in_italian_with_the_context (test_hub.PushToTalk.test_asked_in_italian_it_is_answered_in_italian_with_the_context) ... ok
+test_cancel_after_the_session_got_the_words_stops_its_turn (test_hub.PushToTalk.test_cancel_after_the_session_got_the_words_stops_its_turn) ... ok
+test_cancel_after_the_session_got_the_words_tells_it_to_ignore_them (test_hub.PushToTalk.test_cancel_after_the_session_got_the_words_tells_it_to_ignore_them) ... ok
+test_cancel_right_after_sending_takes_waiting_words_back (test_hub.PushToTalk.test_cancel_right_after_sending_takes_waiting_words_back) ... ok
+test_cancel_takes_a_follow_up_back (test_hub.PushToTalk.test_cancel_takes_a_follow_up_back) ... ok
+test_cancel_while_the_words_are_being_worked_out_drops_them (test_hub.PushToTalk.test_cancel_while_the_words_are_being_worked_out_drops_them) ... ok
+test_clear_the_chat_is_only_typed_for_a_session_at_its_prompt (test_hub.PushToTalk.test_clear_the_chat_is_only_typed_for_a_session_at_its_prompt)
+It is typed with an Enter, which would answer a dialog that is open in the terminal: ... ok
+test_clear_the_chat_is_typed_by_the_editor_and_not_handed_to_the_session (test_hub.PushToTalk.test_clear_the_chat_is_typed_by_the_editor_and_not_handed_to_the_session) ... ok
+test_escape_is_asked_for_once_and_only_of_a_session_in_a_turn (test_hub.PushToTalk.test_escape_is_asked_for_once_and_only_of_a_session_in_a_turn) ... ok
+test_feedback_can_be_the_word_or_nothing_and_is_quiet_when_the_voice_is_off (test_hub.PushToTalk.test_feedback_can_be_the_word_or_nothing_and_is_quiet_when_the_voice_is_off) ... ok
+test_follow_up_waits_for_a_session_with_no_listener_yet (test_hub.PushToTalk.test_follow_up_waits_for_a_session_with_no_listener_yet) ... ok
+test_hold_to_talk_reaches_the_session_that_spoke_last (test_hub.PushToTalk.test_hold_to_talk_reaches_the_session_that_spoke_last) ... ok
+test_list_marks_who_a_follow_up_goes_to (test_hub.PushToTalk.test_list_marks_who_a_follow_up_goes_to) ... ok
+test_moving_the_focus_after_letting_go_does_not_take_the_words_along (test_hub.PushToTalk.test_moving_the_focus_after_letting_go_does_not_take_the_words_along) ... ok
+test_moving_the_focus_in_the_tail_of_the_recording_does_not_take_the_words_along (test_hub.PushToTalk.test_moving_the_focus_in_the_tail_of_the_recording_does_not_take_the_words_along) ... ok
+test_new_words_or_a_typed_prompt_call_the_stop_off (test_hub.PushToTalk.test_new_words_or_a_typed_prompt_call_the_stop_off) ... ok
+test_no_stop_is_kept_once_the_turn_of_the_agents_notice_has_been_refused (test_hub.PushToTalk.test_no_stop_is_kept_once_the_turn_of_the_agents_notice_has_been_refused)
+As it went in the lab with only an agent at work: its step is refused, its notice ... ok
+test_overlay_claims_keys_only_while_they_can_act (test_hub.PushToTalk.test_overlay_claims_keys_only_while_they_can_act) ... ok
+test_recordings_are_kept_with_their_words_only_when_asked (test_hub.PushToTalk.test_recordings_are_kept_with_their_words_only_when_asked) ... ok
+test_saying_clear_twice_types_it_once_and_the_cleared_session_stays_gone (test_hub.PushToTalk.test_saying_clear_twice_types_it_once_and_the_cleared_session_stays_gone)
+2026-11-19: the author said "clear" twice before the first was seen done. The second ... ok
+test_silence_sends_nothing (test_hub.PushToTalk.test_silence_sends_nothing) ... ok
+test_speaking_again_ends_the_time_to_take_words_back (test_hub.PushToTalk.test_speaking_again_ends_the_time_to_take_words_back) ... ok
+test_speech_goes_quiet_while_recording (test_hub.PushToTalk.test_speech_goes_quiet_while_recording) ... ok
+test_steps_that_ask_nothing_of_you_give_way_to_a_session_that_speaks (test_hub.PushToTalk.test_steps_that_ask_nothing_of_you_give_way_to_a_session_that_speaks)
+They are sent `quiet`: the overlay shows them on the light and leaves the bubble to a ... ok
+test_stopped_waits_for_a_turn_the_agents_notice_has_already_started (test_hub.PushToTalk.test_stopped_waits_for_a_turn_the_agents_notice_has_already_started)
+As it went in the lab: the session's own step is refused, and 35 ms later the ... ok
+test_stopping_and_stopped_are_said_where_answers_are_words (test_hub.PushToTalk.test_stopping_and_stopped_are_said_where_answers_are_words) ... ok
+test_stopping_stays_up_through_a_long_step_and_stopped_follows (test_hub.PushToTalk.test_stopping_stays_up_through_a_long_step_and_stopped_follows)
+A session in a step of 17 s: "Stopping" was gone after 3 s and "Stopped" came when ... ok
+test_the_arrow_keys_move_the_focus_and_are_only_claimed_with_several_sessions (test_hub.PushToTalk.test_the_arrow_keys_move_the_focus_and_are_only_claimed_with_several_sessions) ... ok
+test_the_cancel_key_can_be_kept_from_stopping_sessions (test_hub.PushToTalk.test_the_cancel_key_can_be_kept_from_stopping_sessions) ... ok
+test_the_cancel_key_cuts_a_line_before_it_stops_anyone (test_hub.PushToTalk.test_the_cancel_key_cuts_a_line_before_it_stops_anyone) ... ok
+test_the_cancel_key_ends_the_turn_of_the_session_in_focus (test_hub.PushToTalk.test_the_cancel_key_ends_the_turn_of_the_session_in_focus) ... ok
+test_the_cancel_key_stops_at_once_where_an_editor_can_type_escape (test_hub.PushToTalk.test_the_cancel_key_stops_at_once_where_an_editor_can_type_escape) ... ok
+test_the_clear_key_clears_on_its_second_press (test_hub.PushToTalk.test_the_clear_key_clears_on_its_second_press) ... ok
+test_the_microphone_is_shown_while_listening (test_hub.PushToTalk.test_the_microphone_is_shown_while_listening) ... ok
+test_the_mode_key_types_shift_tab_only_outside_a_dialog_and_shows_the_next_mode (test_hub.PushToTalk.test_the_mode_key_types_shift_tab_only_outside_a_dialog_and_shows_the_next_mode) ... ok
+test_the_plans_usage_goes_to_the_overlay_and_is_read_again_only_when_it_is_old (test_hub.PushToTalk.test_the_plans_usage_goes_to_the_overlay_and_is_read_again_only_when_it_is_old) ... ok
+test_the_push_to_mute_key_can_be_turned_off (test_hub.PushToTalk.test_the_push_to_mute_key_can_be_turned_off) ... ok
+test_the_session_gets_unsure_words_marked_the_screen_and_commands_do_not (test_hub.PushToTalk.test_the_session_gets_unsure_words_marked_the_screen_and_commands_do_not) ... ok
+test_the_sounds_are_short_and_differ (test_hub.PushToTalk.test_the_sounds_are_short_and_differ) ... ok
+test_the_stop_is_kept_for_the_notice_of_an_agent_that_stopped_later (test_hub.PushToTalk.test_the_stop_is_kept_for_the_notice_of_an_agent_that_stopped_later)
+Two agents at work, the session's turn over. The first is refused and its notice ... ok
+test_the_terminal_can_follow_the_focus_moved_by_hand (test_hub.PushToTalk.test_the_terminal_can_follow_the_focus_moved_by_hand) ... ok
+test_the_week_of_one_model_can_be_a_bar_of_its_own (test_hub.PushToTalk.test_the_week_of_one_model_can_be_a_bar_of_its_own) ... ok
+test_the_wheel_moves_the_focus_and_whoever_speaks_takes_it (test_hub.PushToTalk.test_the_wheel_moves_the_focus_and_whoever_speaks_takes_it) ... ok
+test_the_window_of_the_session_comes_up_where_the_focus_rests (test_hub.PushToTalk.test_the_window_of_the_session_comes_up_where_the_focus_rests) ... ok
+test_the_word_is_said_in_the_language_you_spoke (test_hub.PushToTalk.test_the_word_is_said_in_the_language_you_spoke) ... ok
+test_time_spent_talking_does_not_make_a_waiting_line_too_old (test_hub.PushToTalk.test_time_spent_talking_does_not_make_a_waiting_line_too_old) ... ok
+test_turning_past_a_session_does_not_bring_its_window (test_hub.PushToTalk.test_turning_past_a_session_does_not_bring_its_window) ... ok
+test_typed_follow_up_and_prompting_session_send_without_a_tap (test_hub.PushToTalk.test_typed_follow_up_and_prompting_session_send_without_a_tap) ... ok
+test_typed_prompts_can_be_kept_from_moving_the_focus (test_hub.PushToTalk.test_typed_prompts_can_be_kept_from_moving_the_focus) ... ok
+test_unconfirmed_follow_up_is_dropped_not_sent (test_hub.PushToTalk.test_unconfirmed_follow_up_is_dropped_not_sent) ... ok
+test_usage_that_cannot_be_read_says_so_and_can_be_switched_off (test_hub.PushToTalk.test_usage_that_cannot_be_read_says_so_and_can_be_switched_off) ... ok
+test_what_is_on_screen_follows_the_focus (test_hub.PushToTalk.test_what_is_on_screen_follows_the_focus) ... ok
+test_what_was_said_to_a_busy_session_survives_a_hub_restart (test_hub.PushToTalk.test_what_was_said_to_a_busy_session_survives_a_hub_restart) ... ok
+test_which_words_clear_a_conversation (test_hub.PushToTalk.test_which_words_clear_a_conversation) ... ok
+test_with_confirming_on_an_unattended_session_needs_a_tap (test_hub.PushToTalk.test_with_confirming_on_an_unattended_session_needs_a_tap) ... ok
+test_with_only_an_agent_at_work_stopped_comes_when_the_agent_ends (test_hub.PushToTalk.test_with_only_an_agent_at_work_stopped_comes_when_the_agent_ends)
+It came when the session, woken by the agent's notice, was refused a step of its ... ok
+test_words_for_a_busy_session_wait_and_go_out_when_it_is_interrupted (test_hub.PushToTalk.test_words_for_a_busy_session_wait_and_go_out_when_it_is_interrupted) ... ok
+test_words_for_a_session_that_ended_meanwhile_go_to_nobody (test_hub.PushToTalk.test_words_for_a_session_that_ended_meanwhile_go_to_nobody) ... ok
+test_words_for_an_interrupted_session_are_sent_at_once (test_hub.PushToTalk.test_words_for_an_interrupted_session_are_sent_at_once) ... ok
+test_words_handed_over_at_once_are_never_marked_as_waiting (test_hub.PushToTalk.test_words_handed_over_at_once_are_never_marked_as_waiting) ... ok
+test_words_that_wait_are_marked_on_the_light_until_the_session_has_them (test_hub.PushToTalk.test_words_that_wait_are_marked_on_the_light_until_the_session_has_them) ... ok
+test_words_waiting_for_a_busy_session_can_always_be_taken_back (test_hub.PushToTalk.test_words_waiting_for_a_busy_session_can_always_be_taken_back) ... ok
+test_a_plan_approved_in_the_terminal_leaves_the_overlay (test_hub.Questions.test_a_plan_approved_in_the_terminal_leaves_the_overlay) ... ok
+test_a_plan_shows_and_says_its_own_summary (test_hub.Questions.test_a_plan_shows_and_says_its_own_summary) ... ok
+test_a_plan_without_a_summary_shows_its_first_words_but_says_only_its_title (test_hub.Questions.test_a_plan_without_a_summary_shows_its_first_words_but_says_only_its_title) ... ok
+test_a_question_answered_in_the_terminal_leaves_the_overlay (test_hub.Questions.test_a_question_answered_in_the_terminal_leaves_the_overlay) ... ok
+test_a_question_can_be_answered_in_your_own_words (test_hub.Questions.test_a_question_can_be_answered_in_your_own_words) ... ok
+test_a_question_with_several_choices_can_be_answered_in_your_own_words (test_hub.Questions.test_a_question_with_several_choices_can_be_answered_in_your_own_words) ... ok
+test_a_waiting_plan_is_read_out_by_its_title (test_hub.Questions.test_a_waiting_plan_is_read_out_by_its_title) ... ok
+test_a_waiting_question_is_read_out_with_its_options (test_hub.Questions.test_a_waiting_question_is_read_out_with_its_options) ... ok
+test_an_answer_given_with_the_keys_is_met_with_a_sound_not_read_back (test_hub.Questions.test_an_answer_given_with_the_keys_is_met_with_a_sound_not_read_back) ... ok
+test_an_open_question_is_shown_again_by_a_window_that_has_just_started (test_hub.Questions.test_an_open_question_is_shown_again_by_a_window_that_has_just_started) ... ok
+test_number_keys_answer_each_question_in_turn (test_hub.Questions.test_number_keys_answer_each_question_in_turn) ... ok
+test_questions_the_keys_cannot_answer_are_only_announced (test_hub.Questions.test_questions_the_keys_cannot_answer_are_only_announced) ... ok
+test_several_choices_are_ticked_with_the_number_keys_and_handed_in_with_the_allow_key (test_hub.Questions.test_several_choices_are_ticked_with_the_number_keys_and_handed_in_with_the_allow_key) ... ok
+test_a_line_the_engine_cannot_say_does_not_end_all_speech (test_hub.Queue.test_a_line_the_engine_cannot_say_does_not_end_all_speech) ... ok
+test_a_spoken_follow_up_does_not_silence_the_reply_before_it (test_hub.Queue.test_a_spoken_follow_up_does_not_silence_the_reply_before_it) ... ok
+test_a_voice_that_fails_to_load_gives_way_to_a_system_voice (test_hub.Queue.test_a_voice_that_fails_to_load_gives_way_to_a_system_voice) ... ok
+test_a_waiting_ask_goes_once_it_was_answered (test_hub.Queue.test_a_waiting_ask_goes_once_it_was_answered) ... ok
+test_a_waiting_ask_stays_while_the_session_still_needs_you (test_hub.Queue.test_a_waiting_ask_stays_while_the_session_still_needs_you) ... ok
+test_kokoro_leaves_out_a_part_with_nothing_to_say (test_hub.Queue.test_kokoro_leaves_out_a_part_with_nothing_to_say) ... ok
+test_line_that_waited_too_long_is_dropped (test_hub.Queue.test_line_that_waited_too_long_is_dropped) ... ok
+test_muted_keeps_state_but_says_nothing (test_hub.Queue.test_muted_keeps_state_but_says_nothing) ... ok
+test_needs_you_jumps_ahead_of_done (test_hub.Queue.test_needs_you_jumps_ahead_of_done) ... ok
+test_new_prompt_silences_that_session (test_hub.Queue.test_new_prompt_silences_that_session) ... ok
+test_newer_line_replaces_the_queued_one (test_hub.Queue.test_newer_line_replaces_the_queued_one) ... ok
+test_our_own_short_answers_do_not_replace_what_a_session_said (test_hub.Queue.test_our_own_short_answers_do_not_replace_what_a_session_said) ... ok
+test_a_better_voice_for_the_language_comes_first (test_hub.ReplyLanguage.test_a_better_voice_for_the_language_comes_first) ... ok
+test_a_line_with_no_mark_is_guessed_from_its_words (test_hub.ReplyLanguage.test_a_line_with_no_mark_is_guessed_from_its_words) ... ok
+test_an_italian_line_gets_an_italian_voice_of_the_same_kind (test_hub.ReplyLanguage.test_an_italian_line_gets_an_italian_voice_of_the_same_kind) ... ok
+test_chinese_takes_the_chinese_model_and_not_kokoros_own (test_hub.ReplyLanguage.test_chinese_takes_the_chinese_model_and_not_kokoros_own) ... ok
+test_english_only_or_unknown_language_keeps_the_own_voice (test_hub.ReplyLanguage.test_english_only_or_unknown_language_keeps_the_own_voice) ... ok
+test_the_guess (test_hub.ReplyLanguage.test_the_guess) ... ok
+test_the_stop_event_reads_the_language_too (test_hub.ReplyLanguage.test_the_stop_event_reads_the_language_too) ... ok
+test_the_tag_reads_title_and_language_in_any_order (test_hub.ReplyLanguage.test_the_tag_reads_title_and_language_in_any_order) ... ok
+test_the_voice_says_how_to_pronounce (test_hub.ReplyLanguage.test_the_voice_says_how_to_pronounce) ... ok
+test_without_its_files_the_chinese_model_has_no_voices (test_hub.ReplyLanguage.test_without_its_files_the_chinese_model_has_no_voices) ... ok
+test_a_replayed_line_of_a_session_that_left_names_it (test_hub.SayingItAgain.test_a_replayed_line_of_a_session_that_left_names_it) ... ok
+test_repeat_is_about_the_session_in_focus (test_hub.SayingItAgain.test_repeat_is_about_the_session_in_focus) ... ok
+test_repeat_pressed_again_starts_over_at_once (test_hub.SayingItAgain.test_repeat_pressed_again_starts_over_at_once) ... ok
+test_repeat_says_the_last_line_again_in_the_same_voice (test_hub.SayingItAgain.test_repeat_says_the_last_line_again_in_the_same_voice) ... ok
+test_repeat_shows_at_the_session_like_the_first_time (test_hub.SayingItAgain.test_repeat_shows_at_the_session_like_the_first_time) ... ok
+test_repeat_stays_quiet_while_muted (test_hub.SayingItAgain.test_repeat_stays_quiet_while_muted) ... ok
+test_repeat_with_nothing_said_by_the_session_in_focus (test_hub.SayingItAgain.test_repeat_with_nothing_said_by_the_session_in_focus) ... ok
+test_a_busy_session_answers_on_the_side_and_never_gets_the_words (test_hub.SideQuestions.test_a_busy_session_answers_on_the_side_and_never_gets_the_words) ... ok
+test_a_copy_that_fails_or_takes_too_long_gives_the_words_to_the_session (test_hub.SideQuestions.test_a_copy_that_fails_or_takes_too_long_gives_the_words_to_the_session) ... ok
+test_a_session_that_ends_takes_its_side_question_with_it (test_hub.SideQuestions.test_a_session_that_ends_takes_its_side_question_with_it) ... ok
+test_a_session_with_no_record_is_asked_on_claude_codes_own_choice_of_model (test_hub.SideQuestions.test_a_session_with_no_record_is_asked_on_claude_codes_own_choice_of_model) ... ok
+test_a_side_question_is_answered_in_the_language_it_was_heard_in (test_hub.SideQuestions.test_a_side_question_is_answered_in_the_language_it_was_heard_in) ... ok
+test_always_asks_on_the_side_and_off_never_does (test_hub.SideQuestions.test_always_asks_on_the_side_and_off_never_does) ... ok
+test_an_answer_is_cleaned_for_the_voice (test_hub.SideQuestions.test_an_answer_is_cleaned_for_the_voice) ... ok
+test_an_idle_session_gets_the_words_as_usual (test_hub.SideQuestions.test_an_idle_session_gets_the_words_as_usual) ... ok
+test_italian_and_chinese_openings_ask_on_the_side_too (test_hub.SideQuestions.test_italian_and_chinese_openings_ask_on_the_side_too) ... ok
+test_on_the_sessions_own_model_the_copy_keeps_the_tools_and_may_use_none_that_acts (test_hub.SideQuestions.test_on_the_sessions_own_model_the_copy_keeps_the_tools_and_may_use_none_that_acts) ... ok
+test_other_words_for_a_busy_session_still_wait (test_hub.SideQuestions.test_other_words_for_a_busy_session_still_wait) ... ok
+test_the_answer_does_not_replace_the_sessions_own_waiting_line (test_hub.SideQuestions.test_the_answer_does_not_replace_the_sessions_own_waiting_line) ... ok
+test_the_cancel_key_drops_the_question_and_leaves_the_session_working (test_hub.SideQuestions.test_the_cancel_key_drops_the_question_and_leaves_the_session_working) ... ok
+test_the_copy_is_a_real_process_that_leaves_the_session_alone (test_hub.SideQuestions.test_the_copy_is_a_real_process_that_leaves_the_session_alone) ... ok
+test_the_copy_is_told_the_time (test_hub.SideQuestions.test_the_copy_is_told_the_time) ... ok
+test_the_opening_words_make_a_side_question (test_hub.SideQuestions.test_the_opening_words_make_a_side_question) ... ok
+test_with_no_answer_the_words_go_to_the_session (test_hub.SideQuestions.test_with_no_answer_the_words_go_to_the_session) ... ok
+test_a_recording_is_taken_as_the_likeliest_of_your_languages (test_hub.SpokenLanguages.test_a_recording_is_taken_as_the_likeliest_of_your_languages) ... ok
+test_which_languages_a_model_listens_for (test_hub.SpokenLanguages.test_which_languages_a_model_listens_for) ... ok
+test_a_turn_from_prompt_to_stop (test_hub.State.test_a_turn_from_prompt_to_stop) ... ok
+test_api_error_is_spoken (test_hub.State.test_api_error_is_spoken) ... ok
+test_session_end_forgets_the_session (test_hub.State.test_session_end_forgets_the_session) ... ok
+test_a_hub_starts_with_no_words_left_to_show (test_hub.ThroughTheHooks.test_a_hub_starts_with_no_words_left_to_show) ... ok
+test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder (test_hub.ThroughTheHooks.test_a_session_id_with_a_path_in_it_names_no_file_outside_its_folder) ... ok
+test_a_spoken_yes_approves_a_plan_and_other_words_are_what_to_change (test_hub.ThroughTheHooks.test_a_spoken_yes_approves_a_plan_and_other_words_are_what_to_change) ... ok
+test_a_spoken_yes_or_no_answers_a_permission_prompt (test_hub.ThroughTheHooks.test_a_spoken_yes_or_no_answers_a_permission_prompt) ... ok
+test_display_then_stop (test_hub.ThroughTheHooks.test_display_then_stop) ... ok
+test_display_while_muted_still_rewrites_the_tag (test_hub.ThroughTheHooks.test_display_while_muted_still_rewrites_the_tag) ... ok
+test_display_without_tag_prints_nothing (test_hub.ThroughTheHooks.test_display_without_tag_prints_nothing) ... ok
+test_killed_permission_hook_means_the_turn_was_interrupted (test_hub.ThroughTheHooks.test_killed_permission_hook_means_the_turn_was_interrupted) ... ok
+test_listener_hook_exits_quietly_when_the_session_ends (test_hub.ThroughTheHooks.test_listener_hook_exits_quietly_when_the_session_ends) ... ok
+test_listener_hook_wakes_claude_with_the_follow_up (test_hub.ThroughTheHooks.test_listener_hook_wakes_claude_with_the_follow_up) ... ok
+test_one_session_is_muted_from_a_shell (test_hub.ThroughTheHooks.test_one_session_is_muted_from_a_shell) ... ok
+test_permission_hook_hands_claude_the_chosen_option (test_hub.ThroughTheHooks.test_permission_hook_hands_claude_the_chosen_option) ... ok
+test_permission_hook_prints_nothing_when_answered_in_the_terminal (test_hub.ThroughTheHooks.test_permission_hook_prints_nothing_when_answered_in_the_terminal) ... ok
+test_permission_hook_prints_the_hotkey_decision (test_hub.ThroughTheHooks.test_permission_hook_prints_the_hotkey_decision) ... ok
+test_report_and_notify (test_hub.ThroughTheHooks.test_report_and_notify) ... ok
+test_socket_is_private (test_hub.ThroughTheHooks.test_socket_is_private) ... ok
+test_stop_hook_ends_the_turn_of_the_session_that_was_asked_to_stop (test_hub.ThroughTheHooks.test_stop_hook_ends_the_turn_of_the_session_that_was_asked_to_stop) ... ok
+test_the_cancel_key_on_a_session_that_asks_refuses_and_ends_its_turn (test_hub.ThroughTheHooks.test_the_cancel_key_on_a_session_that_asks_refuses_and_ends_its_turn)
+The key did nothing while a prompt was open. It means "stop everything" there too: ... ok
+test_words_for_a_busy_session_are_read_after_its_next_step (test_hub.ThroughTheHooks.test_words_for_a_busy_session_are_read_after_its_next_step) ... ok
+test_words_left_for_a_step_can_still_be_taken_back (test_hub.ThroughTheHooks.test_words_left_for_a_step_can_still_be_taken_back) ... ok
+test_words_read_after_a_step_are_written_above_the_lines_that_follow (test_hub.ThroughTheHooks.test_words_read_after_a_step_are_written_above_the_lines_that_follow) ... ok
+test_words_spoken_at_a_permission_prompt_can_be_made_to_wait (test_hub.ThroughTheHooks.test_words_spoken_at_a_permission_prompt_can_be_made_to_wait) ... ok
+test_words_spoken_at_a_permission_prompt_turn_it_down_and_follow_as_the_next_message (test_hub.ThroughTheHooks.test_words_spoken_at_a_permission_prompt_turn_it_down_and_follow_as_the_next_message) ... ok
+test_words_taken_back_or_said_to_a_turn_that_was_left_are_not_written (test_hub.ThroughTheHooks.test_words_taken_back_or_said_to_a_turn_that_was_left_are_not_written) ... ok
+test_words_wait_for_the_end_of_the_reply_when_chosen_or_with_no_step (test_hub.ThroughTheHooks.test_words_wait_for_the_end_of_the_reply_when_chosen_or_with_no_step) ... ok
+test_your_words_are_not_written_in_the_terminal_unless_asked_for (test_hub.ThroughTheHooks.test_your_words_are_not_written_in_the_terminal_unless_asked_for) ... ok
+test_your_words_are_written_above_the_reply_when_asked_for (test_hub.ThroughTheHooks.test_your_words_are_written_above_the_reply_when_asked_for) ... ok
+test_your_words_stand_above_the_spoken_line_of_a_reply_that_opens_with_it (test_hub.ThroughTheHooks.test_your_words_stand_above_the_spoken_line_of_a_reply_that_opens_with_it) ... ok
+test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run (test_install.Installing.test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run) ... ok
+test_a_no_at_the_terminal_installs_nothing (test_install.Installing.test_a_no_at_the_terminal_installs_nothing) ... ok
+test_a_person_at_a_terminal_is_asked_and_enter_means_yes (test_install.Installing.test_a_person_at_a_terminal_is_asked_and_enter_means_yes) ... ok
+test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked (test_install.Installing.test_a_private_settings_file_linked_from_elsewhere_stays_private_and_linked) ... ok
+test_a_settings_file_that_may_not_be_written_is_left_as_it_is_with_nothing_beside_it (test_install.Installing.test_a_settings_file_that_may_not_be_written_is_left_as_it_is_with_nothing_beside_it) ... ok
+test_a_whole_install_with_nobody_to_ask_leaves_vs_code_alone_too (test_install.Installing.test_a_whole_install_with_nobody_to_ask_leaves_vs_code_alone_too) ... ok
+test_an_answer_given_ahead_is_not_asked_for (test_install.Installing.test_an_answer_given_ahead_is_not_asked_for) ... ok
+test_an_extension_already_there_is_brought_up_to_date_without_asking (test_install.Installing.test_an_extension_already_there_is_brought_up_to_date_without_asking) ... ok
+test_an_extension_that_will_not_install_does_not_stop_the_install (test_install.Installing.test_an_extension_that_will_not_install_does_not_stop_the_install) ... ok
+test_an_install_that_cannot_turn_mode_events_on_is_whole_all_the_same (test_install.Installing.test_an_install_that_cannot_turn_mode_events_on_is_whole_all_the_same) ... ok
+test_an_unknown_option_to_uninstall_changes_nothing (test_install.Installing.test_an_unknown_option_to_uninstall_changes_nothing) ... ok
+test_every_hook_of_the_snippet_is_registered_and_taken_out_again (test_install.Installing.test_every_hook_of_the_snippet_is_registered_and_taken_out_again) ... ok
+test_files_made_to_hold_the_secret_are_the_owners_alone (test_install.Installing.test_files_made_to_hold_the_secret_are_the_owners_alone) ... ok
+test_hooks_written_with_home_are_replaced_not_doubled (test_install.Installing.test_hooks_written_with_home_are_replaced_not_doubled) ... ok
+test_mode_events_does_not_say_on_when_the_secret_could_not_be_kept (test_install.Installing.test_mode_events_does_not_say_on_when_the_secret_could_not_be_kept) ... ok
+test_mode_events_on_writes_telemetry_for_the_hub_alone_and_off_takes_it_back (test_install.Installing.test_mode_events_on_writes_telemetry_for_the_hub_alone_and_off_takes_it_back) ... ok
+test_nor_on_or_off_when_settings_json_could_not_be_written (test_install.Installing.test_nor_on_or_off_when_settings_json_could_not_be_written) ... ok
+test_the_option_installs_the_extension (test_install.Installing.test_the_option_installs_the_extension) ... ok
+test_the_option_without_vs_code_only_says_so (test_install.Installing.test_the_option_without_vs_code_only_says_so) ... ok
+test_two_backups_in_the_same_second_are_both_kept (test_install.Installing.test_two_backups_in_the_same_second_are_both_kept) ... ok
+test_uninstalling_can_leave_the_extension (test_install.Installing.test_uninstalling_can_leave_the_extension) ... ok
+test_uninstalling_does_not_remove_an_extension_that_is_not_there (test_install.Installing.test_uninstalling_does_not_remove_an_extension_that_is_not_there) ... ok
+test_uninstalling_takes_the_extension_out_again (test_install.Installing.test_uninstalling_takes_the_extension_out_again) ... ok
+test_with_nobody_to_ask_vs_code_is_left_alone (test_install.Installing.test_with_nobody_to_ask_vs_code_is_left_alone) ... ok
+test_with_only_our_hooks_nothing_of_them_is_left (test_install.Installing.test_with_only_our_hooks_nothing_of_them_is_left) ... ok
+test_without_vs_code_nothing_is_asked (test_install.Installing.test_without_vs_code_nothing_is_asked) ... ok
+test_choosing_it_in_the_window_loads_it_again_there (test_languages.ChosenInTheWindow.test_choosing_it_in_the_window_loads_it_again_there) ... ok
+test_a_chinese_line_with_english_words_is_chinese (test_languages.GuessingALineWithNoMark.test_a_chinese_line_with_english_words_is_chinese) ... ok
+test_an_english_line_stays_english (test_languages.GuessingALineWithNoMark.test_an_english_line_stays_english) ... ok
+test_an_english_only_user_hears_the_line_and_not_a_notice (test_languages.GuessingALineWithNoMark.test_an_english_only_user_hears_the_line_and_not_a_notice) ... ok
+test_sure_long_switched_off_or_clearly_better_the_guess_stands (test_languages.LeaningToTheLastLanguage.test_sure_long_switched_off_or_clearly_better_the_guess_stands) ... ok
+test_unsure_and_close_it_keeps_to_the_last_language (test_languages.LeaningToTheLastLanguage.test_unsure_and_close_it_keeps_to_the_last_language) ... ok
+test_each_run_of_one_language_on_its_own (test_languages.MixedLanguages.test_each_run_of_one_language_on_its_own) ... ok
+test_unsure_or_short_stretches_go_with_their_neighbour (test_languages.MixedLanguages.test_unsure_or_short_stretches_go_with_their_neighbour) ... ok
+test_weighed_among_the_named_languages_alone (test_languages.MixedLanguages.test_weighed_among_the_named_languages_alone) ... ok
+test_a_sure_one_or_with_it_off_is_left_alone (test_languages.MixedRecording.test_a_sure_one_or_with_it_off_is_left_alone) ... ok
+test_an_unsure_long_one_is_written_part_by_part (test_languages.MixedRecording.test_an_unsure_long_one_is_written_part_by_part) ... ok
+test_one_over_a_minute_on_the_processor_is_left_alone (test_languages.MixedRecording.test_one_over_a_minute_on_the_processor_is_left_alone) ... ok
+test_a_recording_is_written_down_in_one_go (test_languages.OnePass.test_a_recording_is_written_down_in_one_go) ... ok
+test_the_likeliest_of_the_named_languages_comes_first (test_languages.OnePass.test_the_likeliest_of_the_named_languages_comes_first) ... ok
+test_with_any_language_the_order_is_left_alone (test_languages.OnePass.test_with_any_language_the_order_is_left_alone) ... ok
+test_a_wrong_code_changes_nothing (test_languages.TheCommand.test_a_wrong_code_changes_nothing) ... ok
+test_it_writes_the_choice_and_keeps_the_other_settings (test_languages.TheCommand.test_it_writes_the_choice_and_keeps_the_other_settings) ... ok
+test_settings_that_are_not_json_are_left_alone (test_languages.TheCommand.test_settings_that_are_not_json_are_left_alone) ... ok
+test_the_install_script_does_not_ask_when_nobody_is_there (test_languages.TheCommand.test_the_install_script_does_not_ask_when_nobody_is_there) ... ok
+test_the_install_script_stops_at_a_wrong_code (test_languages.TheCommand.test_the_install_script_stops_at_a_wrong_code) ... ok
+test_the_install_script_takes_the_languages (test_languages.TheCommand.test_the_install_script_takes_the_languages) ... ok
+test_a_model_without_an_english_only_version_is_kept (test_languages.TheRule.test_a_model_without_an_english_only_version_is_kept) ... ok
+test_auto_means_any_language (test_languages.TheRule.test_auto_means_any_language) ... ok
+test_english_alone_gets_the_english_only_model (test_languages.TheRule.test_english_alone_gets_the_english_only_model) ... ok
+test_other_languages_get_the_multilingual_model_and_are_named_to_it (test_languages.TheRule.test_other_languages_get_the_multilingual_model_and_are_named_to_it) ... ok
+test_the_list_of_languages_is_the_speech_models_own (test_languages.TheRule.test_the_list_of_languages_is_the_speech_models_own) ... ok
+test_what_is_not_a_language_is_refused (test_languages.TheRule.test_what_is_not_a_language_is_refused) ... ok
+test_it_takes_up_a_new_choice_without_a_restart (test_languages.TheRunningHub.test_it_takes_up_a_new_choice_without_a_restart) ... ok
+test_without_push_to_talk_it_only_remembers (test_languages.TheRunningHub.test_without_push_to_talk_it_only_remembers) ... ok
+test_a_lean_to_the_last_language_brings_its_own_marks (test_languages.UnsureWords.test_a_lean_to_the_last_language_brings_its_own_marks) ... ok
+test_a_model_without_word_probabilities_gives_the_words_unmarked (test_languages.UnsureWords.test_a_model_without_word_probabilities_gives_the_words_unmarked) ... ok
+test_off_marks_nothing_and_asks_for_no_word_timings (test_languages.UnsureWords.test_off_marks_nothing_and_asks_for_no_word_timings) ... ok
+test_only_the_unsure_words_are_marked (test_languages.UnsureWords.test_only_the_unsure_words_are_marked) ... ok
+test_a_card_that_fails_falls_back_to_the_processor (test_languages.WhereItRuns.test_a_card_that_fails_falls_back_to_the_processor) ... ok
+test_the_card_takes_the_larger_model (test_languages.WhereItRuns.test_the_card_takes_the_larger_model) ... ok
+test_the_libraries_are_found_in_the_nvidia_packages (test_languages.WhereItRuns.test_the_libraries_are_found_in_the_nvidia_packages) ... ok
+test_without_a_card_or_its_libraries_the_processor (test_languages.WhereItRuns.test_without_a_card_or_its_libraries_the_processor) ... ok
+test_a_session_left_open_and_quiet_for_hours_keeps_its_place (test_long_day.OpenForHours.test_a_session_left_open_and_quiet_for_hours_keeps_its_place)
+One that had not reported for six hours was dropped at any other session's next ... ok
+test_one_that_claude_code_has_no_file_for_is_still_dropped_after_six_hours (test_long_day.OpenForHours.test_one_that_claude_code_has_no_file_for_is_still_dropped_after_six_hours) ... ok
+test_every_color_setting_is_a_color_the_window_reads (test_overlay_start.Colors.test_every_color_setting_is_a_color_the_window_reads) ... ok
+test_the_window_compiles_with_windows_own_compiler (test_overlay_start.CompilingTheWindow.test_the_window_compiles_with_windows_own_compiler) ... ok
+test_the_calm_working_light_and_the_session_tick_are_read_by_the_window (test_overlay_start.Lights.test_the_calm_working_light_and_the_session_tick_are_read_by_the_window) ... ok
+test_the_settings_lists_are_not_kept_after_the_window_is_drawn_again (test_overlay_start.Lights.test_the_settings_lists_are_not_kept_after_the_window_is_drawn_again) ... ok
+test_the_swift_close_is_what_the_window_has_by_itself (test_overlay_start.Lights.test_the_swift_close_is_what_the_window_has_by_itself) ... ok
+test_a_message_the_hub_cannot_act_on_does_not_end_the_reading (test_overlay_start.ReadingTheWindow.test_a_message_the_hub_cannot_act_on_does_not_end_the_reading) ... ok
+test_asked_to_restart_it_does_not_wait (test_overlay_start.StartingTheWindow.test_asked_to_restart_it_does_not_wait) ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed file <_io.BufferedReader name=6>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:597: ResourceWarning: unclosed file <_io.BufferedReader name=7>
+  function(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_it_starts_at_once_on_a_machine_that_has_just_booted (test_overlay_start.StartingTheWindow.test_it_starts_at_once_on_a_machine_that_has_just_booted) ... /home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:597: ResourceWarning: unclosed file <_io.BufferedReader name=6>
+  function(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_one_that_went_away_is_not_started_again_right_away (test_overlay_start.StartingTheWindow.test_one_that_went_away_is_not_started_again_right_away) ... /home/WangoNYU/personal/sidetone-swarm/flaky/tests/test_overlay_start.py:36: ResourceWarning: unclosed file <_io.BufferedReader name=6>
+  window.stop()  # as if it had crashed
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/case.py:597: ResourceWarning: unclosed file <_io.BufferedReader name=6>
+  function(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_name_that_is_not_a_voice_is_refused_before_anything_is_written (test_packs.Chinese.test_a_name_that_is_not_a_voice_is_refused_before_anything_is_written) ... ok
+test_a_voice_ticked_later_is_half_a_megabyte (test_packs.Chinese.test_a_voice_ticked_later_is_half_a_megabyte) ... ok
+test_removing_it_frees_the_model (test_packs.Chinese.test_removing_it_frees_the_model) ... ok
+test_the_pack_with_four_voices (test_packs.Chinese.test_the_pack_with_four_voices) ... ok
+test_turning_chinese_on_fetches_it_first_and_a_failure_turns_nothing_on (test_packs.Chinese.test_turning_chinese_on_fetches_it_first_and_a_failure_turns_nothing_on) ... ok
+test_a_file_arrives_whole_and_checked (test_packs.Fetching.test_a_file_arrives_whole_and_checked) ... ok
+test_a_voice_file_is_read_without_pytorch (test_packs.Fetching.test_a_voice_file_is_read_without_pytorch) ... ok
+test_a_wrong_file_is_not_kept (test_packs.Fetching.test_a_wrong_file_is_not_kept) ... ok
+test_a_failed_install_says_why_and_can_be_tried_again (test_packs.FromTheWindow.test_a_failed_install_says_why_and_can_be_tried_again) ... ok
+test_a_voice_not_downloaded_is_fetched_when_ticked_then_ticked (test_packs.FromTheWindow.test_a_voice_not_downloaded_is_fetched_when_ticked_then_ticked) ... ok
+test_install_shows_its_size_then_how_far_then_turns_chinese_on (test_packs.FromTheWindow.test_install_shows_its_size_then_how_far_then_turns_chinese_on) ... ok
+test_remove_turns_it_off_and_frees_its_files (test_packs.FromTheWindow.test_remove_turns_it_off_and_frees_its_files) ... ok
+test_the_languages_listened_for_are_the_ones_spoken (test_packs.LanguagesOn.test_the_languages_listened_for_are_the_ones_spoken) ... ok
+test_the_reminder_names_them (test_packs.LanguagesOn.test_the_reminder_names_them) ... ok
+test_a_language_that_is_off_is_not_spoken (test_packs.NotInstalled.test_a_language_that_is_off_is_not_spoken) ... ok
+test_a_language_with_no_voice_at_all (test_packs.NotInstalled.test_a_language_with_no_voice_at_all) ... ok
+test_chinese_without_its_pack_says_so_in_english (test_packs.NotInstalled.test_chinese_without_its_pack_says_so_in_english) ... ok
+test_the_stop_event_follows_the_same_rule (test_packs.NotInstalled.test_the_stop_event_follows_the_same_rule) ... ok
+test_the_same_voices_keep_the_model_and_do_not_wait (test_packs.ReloadingChinese.test_the_same_voices_keep_the_model_and_do_not_wait) ... ok
+test_chinese_not_installed_lists_its_voices_to_hear_without_switches (test_packs.Samples.test_chinese_not_installed_lists_its_voices_to_hear_without_switches) ... ok
+test_every_voice_listed_before_its_download_has_a_recording (test_packs.Samples.test_every_voice_listed_before_its_download_has_a_recording) ... ok
+test_play_uses_the_recording_until_the_voice_is_here (test_packs.Samples.test_play_uses_the_recording_until_the_voice_is_here) ... ok
+test_remove_shows_under_the_heading_while_chinese_is_off (test_packs.Samples.test_remove_shows_under_the_heading_while_chinese_is_off) ... ok
+test_the_summary_language_offers_only_languages_installed (test_packs.Samples.test_the_summary_language_offers_only_languages_installed) ... ok
+test_a_file_that_never_says_so_leaves_it_as_it_was (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_a_file_that_never_says_so_leaves_it_as_it_was)
+Claude Code before 2.1.332 said only `busy` and `idle`. ... ok
+test_a_step_of_another_agent_does_not_hide_it (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_a_step_of_another_agent_does_not_hide_it) ... ok
+test_it_ends_when_the_file_no_longer_says_so (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_it_ends_when_the_file_no_longer_says_so) ... ok
+test_no_moment_of_working_as_the_hub_lets_go (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_no_moment_of_working_as_the_hub_lets_go)
+The file says `waiting` only once the hook has returned: read in between, it still ... ok
+test_the_five_minutes_under_done (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_the_five_minutes_under_done) ... ok
+test_the_session_that_ends_takes_it_along (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_the_session_that_ends_takes_it_along) ... ok
+test_words_for_the_session_do_not_wait_for_the_agents_prompt (test_prompts_at_once.AnAgentsPromptThatStaysOpen.test_words_for_the_session_do_not_wait_for_the_agents_prompt) ... ok
+test_a_notice_that_follows_another_is_said_as_before (test_prompts_at_once.SaidAtOnce.test_a_notice_that_follows_another_is_said_as_before)
+Only the notice of what was said as it asked is kept quiet, not the next dialog's. ... ok
+test_a_question_the_keys_answer (test_prompts_at_once.SaidAtOnce.test_a_question_the_keys_answer) ... ok
+test_a_question_the_keys_cannot_answer_and_a_plan (test_prompts_at_once.SaidAtOnce.test_a_question_the_keys_cannot_answer_and_a_plan) ... ok
+test_a_terminal_no_editor_has_waits_as_before (test_prompts_at_once.SaidAtOnce.test_a_terminal_no_editor_has_waits_as_before) ... ok
+test_always_and_never_are_choices (test_prompts_at_once.SaidAtOnce.test_always_and_never_are_choices) ... ok
+test_an_agents_request_is_said_once_though_its_notice_comes_after_the_hub_let_go (test_prompts_at_once.SaidAtOnce.test_an_agents_request_is_said_once_though_its_notice_comes_after_the_hub_let_go) ... ok
+test_an_agents_second_request_is_said_at_its_notice_when_the_first_was_refused (test_prompts_at_once.SaidAtOnce.test_an_agents_second_request_is_said_at_its_notice_when_the_first_was_refused)
+Refused in the terminal, nothing reports it; the agent asks for something else, with ... ok
+test_an_editor_not_heard_of_for_a_while_is_not_believed (test_prompts_at_once.SaidAtOnce.test_an_editor_not_heard_of_for_a_while_is_not_believed)
+Its window closed with the keyboard elsewhere; the terminal's number is handed out ... ok
+test_an_extension_from_before_this_waits_as_before (test_prompts_at_once.SaidAtOnce.test_an_extension_from_before_this_waits_as_before)
+It says which terminal came to the front and never that its window lost the ... ok
+test_at_another_terminal_of_the_editor_it_is_said_at_once (test_prompts_at_once.SaidAtOnce.test_at_another_terminal_of_the_editor_it_is_said_at_once) ... ok
+test_at_its_terminal_it_waits_for_claude_codes_notice (test_prompts_at_once.SaidAtOnce.test_at_its_terminal_it_waits_for_claude_codes_notice) ... ok
+test_in_another_program_it_is_said_at_once_and_not_again (test_prompts_at_once.SaidAtOnce.test_in_another_program_it_is_said_at_once_and_not_again) ... ok
+test_the_keyboard_goes_to_a_window_with_an_older_extension (test_prompts_at_once.SaidAtOnce.test_the_keyboard_goes_to_a_window_with_an_older_extension)
+That window says which terminal it has in front; the one you left says it lost the ... ok
+test_the_next_one_is_said_too (test_prompts_at_once.SaidAtOnce.test_the_next_one_is_said_too) ... ok
+test_the_window_gets_the_keyboard_back (test_prompts_at_once.SaidAtOnce.test_the_window_gets_the_keyboard_back) ... ok
+test_the_window_loses_the_keyboard (test_prompts_at_once.SaidAtOnce.test_the_window_loses_the_keyboard) ... ok
+test_two_windows_whichever_report_comes_first (test_prompts_at_once.SaidAtOnce.test_two_windows_whichever_report_comes_first)
+The window you leave and the one you go to report each on its own. ... ok
+test_with_the_voice_off_it_is_shown_at_once (test_prompts_at_once.SaidAtOnce.test_with_the_voice_off_it_is_shown_at_once) ... ok
+test_you_go_to_another_terminal_in_the_window (test_prompts_at_once.SaidAtOnce.test_you_go_to_another_terminal_in_the_window) ... ok
+test_away_and_front_reach_the_hub (test_prompts_at_once.TheEditorSaysWhereYouAre.test_away_and_front_reach_the_hub) ... ok
+test_a_permission_a_question_and_a_plan_start_with_the_title (test_prompts_at_once.TheNameWhenAsking.test_a_permission_a_question_and_a_plan_start_with_the_title) ... ok
+test_a_title_its_english_voice_cannot_read_gives_way_to_the_name (test_prompts_at_once.TheNameWhenAsking.test_a_title_its_english_voice_cannot_read_gives_way_to_the_name) ... ok
+test_off_it_is_as_before (test_prompts_at_once.TheNameWhenAsking.test_off_it_is_as_before) ... ok
+test_the_folders_name_is_not_said_as_well (test_prompts_at_once.TheNameWhenAsking.test_the_folders_name_is_not_said_as_well) ... ok
+test_the_question_after_one_you_answered_has_no_name (test_prompts_at_once.TheNameWhenAsking.test_the_question_after_one_you_answered_has_no_name) ... ok
+test_with_nothing_more_to_say_the_name_is_the_line (test_prompts_at_once.TheNameWhenAsking.test_with_nothing_more_to_say_the_name_is_the_line) ... ok
+test_without_a_title_it_is_the_name (test_prompts_at_once.TheNameWhenAsking.test_without_a_title_it_is_the_name) ... ok
+test_a_hub_started_with_a_prompt_open_shows_it (test_prompts_at_once.TheSessionsOwnPrompt.test_a_hub_started_with_a_prompt_open_shows_it) ... ok
+test_a_picker_or_the_question_before_exiting_is_not_a_prompt (test_prompts_at_once.TheSessionsOwnPrompt.test_a_picker_or_the_question_before_exiting_is_not_a_prompt) ... ok
+test_a_second_prompt_behind_the_answered_one_shows_once_the_file_is_believed_again (test_prompts_at_once.TheSessionsOwnPrompt.test_a_second_prompt_behind_the_answered_one_shows_once_the_file_is_believed_again) ... ok
+test_answered_with_the_key_it_does_not_come_back (test_prompts_at_once.TheSessionsOwnPrompt.test_answered_with_the_key_it_does_not_come_back) ... ok
+test_let_go_once_answered_in_the_terminal_it_works_on (test_prompts_at_once.TheSessionsOwnPrompt.test_let_go_once_answered_in_the_terminal_it_works_on) ... ok
+test_let_go_while_the_file_says_it_is_open_it_stays (test_prompts_at_once.TheSessionsOwnPrompt.test_let_go_while_the_file_says_it_is_open_it_stays)
+No notice within `permission_grace` was taken for "answered in the terminal". ... ok
+test_a_close_asked_between_two_requests_goes_to_the_next (test_session_keys.OneSessionTwoTerminals.test_a_close_asked_between_two_requests_goes_to_the_next) ... ok
+test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open (test_session_keys.OneSessionTwoTerminals.test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open) ... ok
+test_a_late_second_press_only_asks_again (test_session_keys.OneSessionTwoTerminals.test_a_late_second_press_only_asks_again) ... ok
+test_a_new_session_opens_beside_the_one_in_focus_and_gets_the_focus (test_session_keys.OneSessionTwoTerminals.test_a_new_session_opens_beside_the_one_in_focus_and_gets_the_focus) ... ok
+test_a_prompt_taken_since_means_it_goes_on (test_session_keys.OneSessionTwoTerminals.test_a_prompt_taken_since_means_it_goes_on)
+A question the hub never saw (answered within the second): the next prompt says it stayed. ... ok
+test_a_task_given_with_it_is_the_new_sessions_first_prompt (test_session_keys.OneSessionTwoTerminals.test_a_task_given_with_it_is_the_new_sessions_first_prompt) ... ok
+test_answered_in_the_terminal_nothing_is_typed_and_its_terminal_stays (test_session_keys.OneSessionTwoTerminals.test_answered_in_the_terminal_nothing_is_typed_and_its_terminal_stays)
+"Stay" chosen in the terminal while the overlay asks: its file no longer says it ... ok
+test_as_a_tab_it_names_no_terminal_to_sit_beside (test_session_keys.OneSessionTwoTerminals.test_as_a_tab_it_names_no_terminal_to_sit_beside)
+`terminal.new_session` "tab": a terminal of its own, still asked of the editor that ... ok
+test_claude_code_asks_first_the_overlay_asks_and_the_key_once_more_ends_it (test_session_keys.OneSessionTwoTerminals.test_claude_code_asks_first_the_overlay_asks_and_the_key_once_more_ends_it) ... ok
+test_cleared_in_one_of_its_terminals_it_goes_on_in_the_other (test_session_keys.OneSessionTwoTerminals.test_cleared_in_one_of_its_terminals_it_goes_on_in_the_other) ... ok
+test_cleared_with_the_clear_key_the_light_goes_with_its_terminal (test_session_keys.OneSessionTwoTerminals.test_cleared_with_the_clear_key_the_light_goes_with_its_terminal)
+The hub typed /clear into the terminal the light is about: the conversation that starts ... ok
+test_closing_one_of_its_terminals_keeps_it (test_session_keys.OneSessionTwoTerminals.test_closing_one_of_its_terminals_keeps_it) ... ok
+test_end_anyway_answers_without_asking (test_session_keys.OneSessionTwoTerminals.test_end_anyway_answers_without_asking) ... ok
+test_ending_shows_its_progress_until_it_has_ended (test_session_keys.OneSessionTwoTerminals.test_ending_shows_its_progress_until_it_has_ended) ... ok
+test_left_in_the_terminal_the_overlay_only_says_so (test_session_keys.OneSessionTwoTerminals.test_left_in_the_terminal_the_overlay_only_says_so)
+`end_background: terminal`, and an editor whose extension cannot type the answer. ... ok
+test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question (test_session_keys.OneSessionTwoTerminals.test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question) ... ok
+test_only_the_question_on_screen_is_confirmed (test_session_keys.OneSessionTwoTerminals.test_only_the_question_on_screen_is_confirmed)
+Clear asked, then end asked: the clear key again only asks, as nothing on screen said ... ok
+test_only_the_second_question_on_screen_is_answered (test_session_keys.OneSessionTwoTerminals.test_only_the_second_question_on_screen_is_answered) ... ok
+test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing (test_session_keys.OneSessionTwoTerminals.test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing)
+With "Clear a?" or "End a?" on screen the cancel key is a no to it. It knew nothing of ... ok
+test_the_editor_extension_opens_it_split_or_as_a_tab (test_session_keys.OneSessionTwoTerminals.test_the_editor_extension_opens_it_split_or_as_a_tab)
+The real extension code, with a stand-in for the editor, against the hub over its ... ok
+test_the_editor_extension_types_exit_and_then_the_enter_that_answers (test_session_keys.OneSessionTwoTerminals.test_the_editor_extension_types_exit_and_then_the_enter_that_answers)
+The real extension code: it says it can confirm, types Escape, Ctrl+C and /exit for ... ok
+test_the_editors_window_is_brought_up_by_its_folders_name (test_session_keys.OneSessionTwoTerminals.test_the_editors_window_is_brought_up_by_its_folders_name) ... ok
+test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended (test_session_keys.OneSessionTwoTerminals.test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended) ... ok
+test_the_keys_are_claimed_only_with_an_editor_that_can_do_it (test_session_keys.OneSessionTwoTerminals.test_the_keys_are_claimed_only_with_an_editor_that_can_do_it) ... ok
+test_the_terminal_that_is_left_is_found (test_session_keys.OneSessionTwoTerminals.test_the_terminal_that_is_left_is_found) ... ok
+test_with_no_session_a_new_one_opens_in_the_editors_own_folder (test_session_keys.OneSessionTwoTerminals.test_with_no_session_a_new_one_opens_in_the_editors_own_folder) ... ok
+test_a_close_asked_between_two_requests_goes_to_the_next (test_session_keys.SessionKeys.test_a_close_asked_between_two_requests_goes_to_the_next) ... ok
+test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open (test_session_keys.SessionKeys.test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open) ... ok
+test_a_late_second_press_only_asks_again (test_session_keys.SessionKeys.test_a_late_second_press_only_asks_again) ... ok
+test_a_new_session_opens_beside_the_one_in_focus_and_gets_the_focus (test_session_keys.SessionKeys.test_a_new_session_opens_beside_the_one_in_focus_and_gets_the_focus) ... ok
+test_a_prompt_taken_since_means_it_goes_on (test_session_keys.SessionKeys.test_a_prompt_taken_since_means_it_goes_on)
+A question the hub never saw (answered within the second): the next prompt says it stayed. ... ok
+test_a_task_given_with_it_is_the_new_sessions_first_prompt (test_session_keys.SessionKeys.test_a_task_given_with_it_is_the_new_sessions_first_prompt) ... ok
+test_answered_in_the_terminal_nothing_is_typed_and_its_terminal_stays (test_session_keys.SessionKeys.test_answered_in_the_terminal_nothing_is_typed_and_its_terminal_stays)
+"Stay" chosen in the terminal while the overlay asks: its file no longer says it ... ok
+test_as_a_tab_it_names_no_terminal_to_sit_beside (test_session_keys.SessionKeys.test_as_a_tab_it_names_no_terminal_to_sit_beside)
+`terminal.new_session` "tab": a terminal of its own, still asked of the editor that ... ok
+test_claude_code_asks_first_the_overlay_asks_and_the_key_once_more_ends_it (test_session_keys.SessionKeys.test_claude_code_asks_first_the_overlay_asks_and_the_key_once_more_ends_it) ... ok
+test_end_anyway_answers_without_asking (test_session_keys.SessionKeys.test_end_anyway_answers_without_asking) ... ok
+test_ending_shows_its_progress_until_it_has_ended (test_session_keys.SessionKeys.test_ending_shows_its_progress_until_it_has_ended) ... ok
+test_left_in_the_terminal_the_overlay_only_says_so (test_session_keys.SessionKeys.test_left_in_the_terminal_the_overlay_only_says_so)
+`end_background: terminal`, and an editor whose extension cannot type the answer. ... ok
+test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question (test_session_keys.SessionKeys.test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question) ... ok
+test_only_the_question_on_screen_is_confirmed (test_session_keys.SessionKeys.test_only_the_question_on_screen_is_confirmed)
+Clear asked, then end asked: the clear key again only asks, as nothing on screen said ... ok
+test_only_the_second_question_on_screen_is_answered (test_session_keys.SessionKeys.test_only_the_second_question_on_screen_is_answered) ... ok
+test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing (test_session_keys.SessionKeys.test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing)
+With "Clear a?" or "End a?" on screen the cancel key is a no to it. It knew nothing of ... ok
+test_the_editor_extension_opens_it_split_or_as_a_tab (test_session_keys.SessionKeys.test_the_editor_extension_opens_it_split_or_as_a_tab)
+The real extension code, with a stand-in for the editor, against the hub over its ... ok
+test_the_editor_extension_types_exit_and_then_the_enter_that_answers (test_session_keys.SessionKeys.test_the_editor_extension_types_exit_and_then_the_enter_that_answers)
+The real extension code: it says it can confirm, types Escape, Ctrl+C and /exit for ... ok
+test_the_editors_window_is_brought_up_by_its_folders_name (test_session_keys.SessionKeys.test_the_editors_window_is_brought_up_by_its_folders_name) ... ok
+test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended (test_session_keys.SessionKeys.test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended) ... ok
+test_the_keys_are_claimed_only_with_an_editor_that_can_do_it (test_session_keys.SessionKeys.test_the_keys_are_claimed_only_with_an_editor_that_can_do_it) ... ok
+test_with_no_session_a_new_one_opens_in_the_editors_own_folder (test_session_keys.SessionKeys.test_with_no_session_a_new_one_opens_in_the_editors_own_folder) ... ok
+test_a_close_asked_between_two_requests_goes_to_the_next (test_session_keys.SubagentPrompts.test_a_close_asked_between_two_requests_goes_to_the_next) ... ok
+test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open (test_session_keys.SubagentPrompts.test_a_folder_given_opens_it_in_the_editor_that_has_that_folder_open) ... ok
+test_a_late_second_press_only_asks_again (test_session_keys.SubagentPrompts.test_a_late_second_press_only_asks_again) ... ok
+test_a_new_session_opens_beside_the_one_in_focus_and_gets_the_focus (test_session_keys.SubagentPrompts.test_a_new_session_opens_beside_the_one_in_focus_and_gets_the_focus) ... ok
+test_a_prompt_taken_since_means_it_goes_on (test_session_keys.SubagentPrompts.test_a_prompt_taken_since_means_it_goes_on)
+A question the hub never saw (answered within the second): the next prompt says it stayed. ... ok
+test_a_task_given_with_it_is_the_new_sessions_first_prompt (test_session_keys.SubagentPrompts.test_a_task_given_with_it_is_the_new_sessions_first_prompt) ... ok
+test_answered_in_the_terminal_nothing_is_typed_and_its_terminal_stays (test_session_keys.SubagentPrompts.test_answered_in_the_terminal_nothing_is_typed_and_its_terminal_stays)
+"Stay" chosen in the terminal while the overlay asks: its file no longer says it ... ok
+test_as_a_tab_it_names_no_terminal_to_sit_beside (test_session_keys.SubagentPrompts.test_as_a_tab_it_names_no_terminal_to_sit_beside)
+`terminal.new_session` "tab": a terminal of its own, still asked of the editor that ... ok
+test_claude_code_asks_first_the_overlay_asks_and_the_key_once_more_ends_it (test_session_keys.SubagentPrompts.test_claude_code_asks_first_the_overlay_asks_and_the_key_once_more_ends_it) ... ok
+test_end_anyway_answers_without_asking (test_session_keys.SubagentPrompts.test_end_anyway_answers_without_asking) ... ok
+test_ending_shows_its_progress_until_it_has_ended (test_session_keys.SubagentPrompts.test_ending_shows_its_progress_until_it_has_ended) ... ok
+test_left_in_the_terminal_the_overlay_only_says_so (test_session_keys.SubagentPrompts.test_left_in_the_terminal_the_overlay_only_says_so)
+`end_background: terminal`, and an editor whose extension cannot type the answer. ... ok
+test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question (test_session_keys.SubagentPrompts.test_only_a_dialog_opened_after_exit_was_typed_is_taken_for_the_question) ... ok
+test_only_the_question_on_screen_is_confirmed (test_session_keys.SubagentPrompts.test_only_the_question_on_screen_is_confirmed)
+Clear asked, then end asked: the clear key again only asks, as nothing on screen said ... ok
+test_only_the_second_question_on_screen_is_answered (test_session_keys.SubagentPrompts.test_only_the_second_question_on_screen_is_answered) ... ok
+test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing (test_session_keys.SubagentPrompts.test_the_cancel_key_takes_back_the_question_of_the_clear_or_end_key_and_stops_nothing)
+With "Clear a?" or "End a?" on screen the cancel key is a no to it. It knew nothing of ... ok
+test_the_editor_extension_opens_it_split_or_as_a_tab (test_session_keys.SubagentPrompts.test_the_editor_extension_opens_it_split_or_as_a_tab)
+The real extension code, with a stand-in for the editor, against the hub over its ... ok
+test_the_editor_extension_types_exit_and_then_the_enter_that_answers (test_session_keys.SubagentPrompts.test_the_editor_extension_types_exit_and_then_the_enter_that_answers)
+The real extension code: it says it can confirm, types Escape, Ctrl+C and /exit for ... ok
+test_the_editors_window_is_brought_up_by_its_folders_name (test_session_keys.SubagentPrompts.test_the_editors_window_is_brought_up_by_its_folders_name) ... ok
+test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended (test_session_keys.SubagentPrompts.test_the_end_key_asks_then_ends_and_closes_the_terminal_once_ended) ... ok
+test_the_end_of_the_session_takes_a_subagents_prompt (test_session_keys.SubagentPrompts.test_the_end_of_the_session_takes_a_subagents_prompt) ... ok
+test_the_end_of_the_turn_leaves_a_subagents_prompt_open (test_session_keys.SubagentPrompts.test_the_end_of_the_turn_leaves_a_subagents_prompt_open) ... ok
+test_the_keys_are_claimed_only_with_an_editor_that_can_do_it (test_session_keys.SubagentPrompts.test_the_keys_are_claimed_only_with_an_editor_that_can_do_it) ... ok
+test_the_sessions_own_prompt_still_goes_with_its_turn (test_session_keys.SubagentPrompts.test_the_sessions_own_prompt_still_goes_with_its_turn) ... ok
+test_with_no_session_a_new_one_opens_in_the_editors_own_folder (test_session_keys.SubagentPrompts.test_with_no_session_a_new_one_opens_in_the_editors_own_folder) ... ok
+test_a_choice_takes_effect_and_is_kept (test_settings.Chosen.test_a_choice_takes_effect_and_is_kept) ... ok
+test_a_color_is_taken_written_and_sent_to_the_overlay (test_settings.Chosen.test_a_color_is_taken_written_and_sent_to_the_overlay) ... ok
+test_a_description_names_the_key_it_speaks_of (test_settings.Chosen.test_a_description_names_the_key_it_speaks_of) ... ok
+test_a_file_that_cannot_be_read_is_not_written_over (test_settings.Chosen.test_a_file_that_cannot_be_read_is_not_written_over) ... ok
+test_a_file_that_is_not_json_gives_the_defaults (test_settings.Chosen.test_a_file_that_is_not_json_gives_the_defaults) ... ok
+test_a_section_is_reset_to_what_a_new_install_has (test_settings.Chosen.test_a_section_is_reset_to_what_a_new_install_has) ... ok
+test_a_terminal_setting_reaches_the_terminals (test_settings.Chosen.test_a_terminal_setting_reaches_the_terminals) ... ok
+test_a_value_of_the_wrong_kind_is_left_for_its_default (test_settings.Chosen.test_a_value_of_the_wrong_kind_is_left_for_its_default) ... ok
+test_colors_reset_to_what_they_always_were (test_settings.Chosen.test_colors_reset_to_what_they_always_were) ... ok
+test_confirming_before_sending_is_on_or_off (test_settings.Chosen.test_confirming_before_sending_is_on_or_off) ... ok
+test_every_setting_at_the_top_of_the_file_is_read_back_at_start (test_settings.Chosen.test_every_setting_at_the_top_of_the_file_is_read_back_at_start) ... ok
+test_every_setting_has_a_default_it_can_take (test_settings.Chosen.test_every_setting_has_a_default_it_can_take) ... ok
+test_one_volume_for_the_voice_and_the_sounds (test_settings.Chosen.test_one_volume_for_the_voice_and_the_sounds) ... ok
+test_setting_names_are_in_title_case (test_settings.Chosen.test_setting_names_are_in_title_case) ... ok
+test_the_cancel_key_interrupting_claude_is_on_or_off (test_settings.Chosen.test_the_cancel_key_interrupting_claude_is_on_or_off) ... ok
+test_the_overlay_is_told_of_its_own_settings_at_once (test_settings.Chosen.test_the_overlay_is_told_of_its_own_settings_at_once) ... ok
+test_the_play_button_lets_a_voice_be_heard_and_changes_nothing (test_settings.Chosen.test_the_play_button_lets_a_voice_be_heard_and_changes_nothing) ... ok
+test_the_summary_is_in_your_language_or_one_chosen (test_settings.Chosen.test_the_summary_is_in_your_language_or_one_chosen) ... ok
+test_the_voice_is_switched_with_its_file (test_settings.Chosen.test_the_voice_is_switched_with_its_file) ... ok
+test_the_voices_have_no_reset (test_settings.Chosen.test_the_voices_have_no_reset) ... ok
+test_what_cannot_be_is_refused_and_changes_nothing (test_settings.Chosen.test_what_cannot_be_is_refused_and_changes_nothing) ... ok
+test_what_is_kept_is_what_a_new_hub_starts_with (test_settings.Chosen.test_what_is_kept_is_what_a_new_hub_starts_with) ... ok
+test_no_sound_when_feedback_is_off (test_settings.Muted.test_no_sound_when_feedback_is_off) ... ok
+test_the_key_is_in_the_window (test_settings.Muted.test_the_key_is_in_the_window) ... ok
+test_the_key_switches_the_voice_and_says_so (test_settings.Muted.test_the_key_switches_the_voice_and_says_so) ... ok
+test_the_overlay_is_told_the_voice_is_off (test_settings.Muted.test_the_overlay_is_told_the_voice_is_off) ... ok
+test_a_language_you_do_not_speak_is_switched_off (test_settings.Offered.test_a_language_you_do_not_speak_is_switched_off) ... ok
+test_character_settings_are_faint_while_character_is_none (test_settings.Offered.test_character_settings_are_faint_while_character_is_none) ... ok
+test_each_language_has_its_voices_ticked_in_order (test_settings.Offered.test_each_language_has_its_voices_ticked_in_order) ... ok
+test_each_voice_shows_the_seconds_it_takes_here (test_settings.Offered.test_each_voice_shows_the_seconds_it_takes_here) ... ok
+test_every_hotkey_can_be_set_in_the_window (test_settings.Offered.test_every_hotkey_can_be_set_in_the_window) ... ok
+test_every_setting_is_one_the_hub_has (test_settings.Offered.test_every_setting_is_one_the_hub_has) ... ok
+test_the_recordings_folder_opens_in_explorer (test_settings.Offered.test_the_recordings_folder_opens_in_explorer) ... ok
+test_the_voices_section_lists_each_project_with_the_voices_there_are (test_settings.Offered.test_the_voices_section_lists_each_project_with_the_voices_there_are) ... ok
+test_what_a_new_install_has_is_among_the_choices (test_settings.Offered.test_what_a_new_install_has_is_among_the_choices) ... ok
+test_a_choice_made_in_the_window_comes_back_as_it_stands (test_settings.Shown.test_a_choice_made_in_the_window_comes_back_as_it_stands) ... ok
+test_a_setting_changed_while_the_window_is_shut_sends_it_nothing (test_settings.Shown.test_a_setting_changed_while_the_window_is_shut_sends_it_nothing) ... ok
+test_a_window_closed_by_hand_opens_at_the_next_press (test_settings.Shown.test_a_window_closed_by_hand_opens_at_the_next_press) ... ok
+test_a_window_that_was_started_anew_has_no_settings_open (test_settings.Shown.test_a_window_that_was_started_anew_has_no_settings_open) ... ok
+test_the_key_leaves_it_to_the_window_whether_to_shut_or_come_forward (test_settings.Shown.test_the_key_leaves_it_to_the_window_whether_to_shut_or_come_forward) ... ok
+test_the_title_else_the_name_as_said (test_silent_end.NameToSay.test_the_title_else_the_name_as_said) ... ok
+test_a_sound_then_the_title_in_its_voice (test_silent_end.TurnWithoutALine.test_a_sound_then_the_title_in_its_voice) ... ok
+test_a_turn_being_stopped_says_nothing (test_silent_end.TurnWithoutALine.test_a_turn_being_stopped_says_nothing) ... ok
+test_its_file_saying_shell_is_background_work_too (test_silent_end.TurnWithoutALine.test_its_file_saying_shell_is_background_work_too) ... ok
+test_sound_only_and_off (test_silent_end.TurnWithoutALine.test_sound_only_and_off) ... ok
+test_the_done_sound_has_a_shape_of_its_own (test_silent_end.TurnWithoutALine.test_the_done_sound_has_a_shape_of_its_own) ... ok
+test_the_setting_is_in_the_window (test_silent_end.TurnWithoutALine.test_the_setting_is_in_the_window) ... ok
+test_voice_off_or_the_session_muted_shows_it_and_plays_nothing (test_silent_end.TurnWithoutALine.test_voice_off_or_the_session_muted_shows_it_and_plays_nothing) ... ok
+test_waiting_on_background_work_is_a_state_of_its_own (test_silent_end.TurnWithoutALine.test_waiting_on_background_work_is_a_state_of_its_own) ... ok
+test_back_at_the_reset_time (test_silent_end.UsageLimitSaysWhen.test_back_at_the_reset_time) ... ok
+test_without_a_time (test_silent_end.UsageLimitSaysWhen.test_without_a_time) ... ok
+test_it_is_quiet_when_nothing_changed (test_stale.TheStatusCommand.test_it_is_quiet_when_nothing_changed) ... ok
+test_it_names_the_files_a_restart_would_bring_in (test_stale.TheStatusCommand.test_it_names_the_files_a_restart_would_bring_in) ... ok
+test_it_says_when_the_overlay_is_behind (test_stale.TheStatusCommand.test_it_says_when_the_overlay_is_behind) ... ok
+test_it_says_why_there_is_no_overlay (test_stale.TheStatusCommand.test_it_says_why_there_is_no_overlay) ... ok
+test_edited_added_and_removed_files_are_named (test_stale.WhatChanged.test_edited_added_and_removed_files_are_named) ... ok
+test_the_overlay_knows_when_its_source_changed (test_stale.WhatChanged.test_the_overlay_knows_when_its_source_changed) ... ok
+test_a_recording_written_down_meanwhile_does_not_lend_its_words_to_the_one_before (test_talk_order.TwoRecordings.test_a_recording_written_down_meanwhile_does_not_lend_its_words_to_the_one_before)
+A session gets the words as the transcriber marked them, and those were read from it ... ok
+test_a_line_counts_as_heard_once_its_last_word_has_played (test_timing.FirstSound.test_a_line_counts_as_heard_once_its_last_word_has_played) ... ok
+test_a_line_cut_after_it_was_heard_is_not_said_again (test_timing.FirstSound.test_a_line_cut_after_it_was_heard_is_not_said_again) ... ok
+test_a_long_first_sentence_does_not_count_as_a_long_wait (test_timing.FirstSound.test_a_long_first_sentence_does_not_count_as_a_long_wait) ... ok
+test_the_next_lines_first_part_is_made_while_this_one_ends (test_timing.FirstSound.test_the_next_lines_first_part_is_made_while_this_one_ends) ... ok
+test_the_queue_tells_the_engine_which_line_comes_next (test_timing.FirstSound.test_the_queue_tells_the_engine_which_line_comes_next) ... ok
+test_else_the_processor_and_why (test_timing.WhereTheVoiceIsMade.test_else_the_processor_and_why) ... ok
+test_the_card_when_it_can (test_timing.WhereTheVoiceIsMade.test_the_card_when_it_can) ... ok
+test_the_libraries_each_part_needs (test_timing.WhereTheVoiceIsMade.test_the_libraries_each_part_needs) ... ok
+test_a_missing_program (test_usage.Asking.test_a_missing_program) ... ok
+test_a_program_that_fails (test_usage.Asking.test_a_program_that_fails) ... ok
+test_a_program_that_hangs_is_ended_with_what_it_started (test_usage.Asking.test_a_program_that_hangs_is_ended_with_what_it_started) ... ok
+test_a_program_that_prints_nothing (test_usage.Asking.test_a_program_that_prints_nothing) ... ok
+test_how_the_program_is_started (test_usage.Asking.test_how_the_program_is_started) ... ok
+test_no_folder_given_is_one_of_its_own (test_usage.Asking.test_no_folder_given_is_one_of_its_own) ... ok
+test_the_session_variables_are_the_hubs (test_usage.Asking.test_the_session_variables_are_the_hubs) ... ok
+test_what_the_program_prints_comes_back (test_usage.Asking.test_what_the_program_prints_comes_back) ... ok
+test_a_compaction_after_the_reply_is_the_figure (test_usage.HowFull.test_a_compaction_after_the_reply_is_the_figure) ... ok
+test_a_helpers_reply_does_not_count (test_usage.HowFull.test_a_helpers_reply_does_not_count) ... ok
+test_a_reply_after_the_compaction_is_the_figure_again (test_usage.HowFull.test_a_reply_after_the_compaction_is_the_figure_again) ... ok
+test_an_error_in_the_models_place_does_not_count (test_usage.HowFull.test_an_error_in_the_models_place_does_not_count) ... ok
+test_finding_the_record_of_a_session (test_usage.HowFull.test_finding_the_record_of_a_session) ... ok
+test_nothing_to_go_on (test_usage.HowFull.test_nothing_to_go_on) ... ok
+test_only_the_end_of_the_record_is_read (test_usage.HowFull.test_only_the_end_of_the_record_is_read) ... ok
+test_the_last_reply_says_how_full (test_usage.HowFull.test_the_last_reply_says_how_full) ... ok
+test_the_window_is_an_argument (test_usage.HowFull.test_the_window_is_an_argument) ... ok
+test_a_number_of_tokens_in_a_small_place (test_usage.OneTurn.test_a_number_of_tokens_in_a_small_place) ... ok
+test_from_a_known_place_everything_after_it_counts (test_usage.OneTurn.test_from_a_known_place_everything_after_it_counts) ... ok
+test_nothing_to_go_on (test_usage.OneTurn.test_nothing_to_go_on) ... ok
+test_the_replies_since_the_last_prompt_are_added_up (test_usage.OneTurn.test_the_replies_since_the_last_prompt_are_added_up) ... ok
+test_a_line_that_does_not_read_is_no_figure (test_usage.Reading.test_a_line_that_does_not_read_is_no_figure) ... ok
+test_a_line_without_when_still_gives_its_percent (test_usage.Reading.test_a_line_without_when_still_gives_its_percent) ... ok
+test_one_bad_line_does_not_take_the_others_along (test_usage.Reading.test_one_bad_line_does_not_take_the_others_along) ... ok
+test_other_dots_spaces_and_line_ends_do_not_matter (test_usage.Reading.test_other_dots_spaces_and_line_ends_do_not_matter) ... ok
+test_other_names_for_the_windows (test_usage.Reading.test_other_names_for_the_windows) ... ok
+test_the_first_of_two_lines_for_a_window_counts (test_usage.Reading.test_the_first_of_two_lines_for_a_window_counts) ... ok
+test_the_real_answer_gives_three_windows (test_usage.Reading.test_the_real_answer_gives_three_windows) ... ok
+test_a_long_sentence_is_never_one (test_usage.Recognising.test_a_long_sentence_is_never_one) ... ok
+test_everything_else_goes_to_the_session (test_usage.Recognising.test_everything_else_goes_to_the_session) ... ok
+test_italian_questions_and_the_context (test_usage.Recognising.test_italian_questions_and_the_context) ... ok
+test_questions_about_the_usage (test_usage.Recognising.test_questions_about_the_usage) ... ok
+test_said_in_italian (test_usage.Recognising.test_said_in_italian) ... ok
+test_when_a_window_resets_is_short_beside_its_bar (test_usage.Recognising.test_when_a_window_resets_is_short_beside_its_bar) ... ok
+test_nothing_read_is_said_as_such (test_usage.Saying.test_nothing_read_is_said_as_such) ... ok
+test_only_plain_words_reach_the_voice (test_usage.Saying.test_only_plain_words_reach_the_voice) ... ok
+test_the_real_answer_as_a_sentence (test_usage.Saying.test_the_real_answer_as_a_sentence) ... ok
+test_the_time_of_day (test_usage.Saying.test_the_time_of_day) ... ok
+test_what_is_missing_is_left_out (test_usage.Saying.test_what_is_missing_is_left_out) ... ok
+test_its_stretches_go_through_the_model_one_at_a_time (test_voice_edges.ALongMixedRecording.test_its_stretches_go_through_the_model_one_at_a_time) ... ok
+test_a_recording_being_written_down_keeps_its_model (test_voice_edges.FreeingTheModelWhileItWorks.test_a_recording_being_written_down_keeps_its_model) ... ok
+test_a_line_that_came_while_you_talked_has_not_waited_less_than_nothing (test_voice_edges.TalkingWhileLinesWait.test_a_line_that_came_while_you_talked_has_not_waited_less_than_nothing) ... ok
+test_each_recording_keeps_its_own_language (test_voice_edges.TwoRecordingsAtOnce.test_each_recording_keeps_its_own_language) ... ok
+test_a_prompt_of_another_session_is_still_said_after_you_talked (test_voice_edges.WhereTalkingMeetsTheRest.test_a_prompt_of_another_session_is_still_said_after_you_talked) ... ok
+test_a_second_recording_does_not_bring_back_the_sent_of_the_first (test_voice_edges.WhereTalkingMeetsTheRest.test_a_second_recording_does_not_bring_back_the_sent_of_the_first) ... ok
+test_a_tap_that_moves_the_focus_between_the_two_presses_of_clear_only_asks_again (test_voice_edges.WhereTalkingMeetsTheRest.test_a_tap_that_moves_the_focus_between_the_two_presses_of_clear_only_asks_again) ... ok
+test_the_cancel_key_while_you_talk_brings_back_every_line_that_waited (test_voice_edges.WhereTalkingMeetsTheRest.test_the_cancel_key_while_you_talk_brings_back_every_line_that_waited) ... ok
+test_the_mute_key_while_you_talk_silences_what_waited_and_the_words_still_go (test_voice_edges.WhereTalkingMeetsTheRest.test_the_mute_key_while_you_talk_silences_what_waited_and_the_words_still_go) ... ok
+test_words_for_a_session_whose_turn_ends_while_they_are_written_down_reach_it_once (test_voice_edges.WhereTalkingMeetsTheRest.test_words_for_a_session_whose_turn_ends_while_they_are_written_down_reach_it_once) ... ok
+test_words_for_a_session_whose_turn_ends_while_you_talk_reach_it_once (test_voice_edges.WhereTalkingMeetsTheRest.test_words_for_a_session_whose_turn_ends_while_you_talk_reach_it_once) ... ok
+test_a_run_folder_that_is_a_link_is_not_the_hubs (test_vscode_extension.TheExtension.test_a_run_folder_that_is_a_link_is_not_the_hubs) ... ok
+test_each_request_says_which_terminal_you_are_at (test_vscode_extension.TheExtension.test_each_request_says_which_terminal_you_are_at) ... ok
+test_it_says_when_its_window_loses_the_keyboard_and_gets_it_back (test_vscode_extension.TheExtension.test_it_says_when_its_window_loses_the_keyboard_and_gets_it_back) ... ok
+test_the_hub_holds_every_terminal_when_two_open_close_together (test_vscode_extension.TheExtension.test_the_hub_holds_every_terminal_when_two_open_close_together) ... ok
+
+======================================================================
+FAIL: test_a_voice_named_made_from_the_ticked_recordings_and_kept (test_clone.Window.test_a_voice_named_made_from_the_ticked_recordings_and_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/WangoNYU/personal/sidetone-swarm/flaky/tests/test_clone.py", line 271, in test_a_voice_named_made_from_the_ticked_recordings_and_kept
+    shown.assert_called_with(hub, "Voices")  # kept: the window goes back to Your Voices
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/WangoNYU/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/unittest/mock.py", line 949, in assert_called_with
+    raise AssertionError(_error_message()) from cause
+AssertionError: expected call not found.
+Expected: _show(<hub.Hub object at 0x795a0f83ad20>, 'Voices')
+  Actual: _show(<hub.Hub object at 0x795a0f83ad20>)
+
+----------------------------------------------------------------------
+Ran 748 tests in 166.225s
+
+FAILED (failures=1)
+rc 1

@@ -4,8 +4,9 @@ Branch `swarm/scout`. No code changed: this session reads, measures and proposes
 they were written are in `swarm-notes/` (Claude Code changes, a lab's events, two research
 helpers' notes, the transcript count script).
 
-Status: list done at about 01:00 (started 00:34). The merge (brief item 5) waits for the
-orchestrator.
+Status: list done at about 01:00 (started 00:34). The orchestrator's next job (flaky tests,
+01:24) done at 01:45: section 8. The merge (brief item 5) waits for the orchestrator; the
+worktree `~/personal/sidetone-swarm/flaky` (main, 85899a1, clean) is kept for it.
 
 **The point, first.** Claude Code still does not speak, nine versions on, and nothing found
 speaks while the reply streams; one new rival on Windows comes close in features. Nothing in
@@ -42,13 +43,21 @@ Ranked by how much it would hurt a user.
    differs from `s.spoken`, which every prompt resets (`hub/hub.py:353`). Read, not run; the
    author is on 2.1.346, where it cannot happen. A reason for the version check (`TODO.md`
    step 5) to ask for 2.1.339 or later. Not fixed (no code here; the fix is the check).
-3. **The push hook failed one test on a commit with no code** (my first push, 00:37): the
-   first push of a new branch has nothing to compare with, so it runs every test, and one
-   failed while other sessions were testing; the second try passed. Which test is lost: I
-   kept only the summary line. The same as the night of 12-07 (research, section 11). A new
-   branch with only documentation still pays the full suite (`.githooks/pre-push:10`, the
-   remote side is all zeros); comparing against `origin/main` in that case would skip it.
-   For the hooks owner if they want it; not sent, it only costs time.
+3. **A flaky test: `test_clone.Window.test_a_voice_named_made_from_the_ticked_recordings_and_kept`**
+   (`tests/test_clone.py:271`). Failed 1 time in 9 full runs of main tonight (section 8), with
+   "Expected: _show(hub, 'Voices') / Actual: _show(hub)". A race in the test: Keep
+   (`hub/settings.py:1148-1151`) redraws once on the calling thread, and the worker redraws
+   with "Voices" only after it has stopped being busy and published; the test waits for "not
+   busy", then for any redraw, which has already happened. Made to fail every time by slowing
+   only the worker's `publish` (`swarm-notes/flaky/repro_clone.py`). A one-line mend of the
+   test (wait for the call it checks) passes 3 of 3 under the same slowdown. In voice's inbox
+   (the test is theirs); a note on the redraw order in overlay's (the file is theirs). Not
+   fixed here. My first push's unnamed failure (00:37) may have been this one; its name is
+   lost.
+4. **A new branch's first push runs every test, even with only documentation**
+   (`.githooks/pre-push:10`: the remote side is all zeros, so the documentation skip cannot
+   compare). Each swarm branch pays about 133 s once per night. A proposal with the code is in
+   hooks' inbox.
 
 Checked and fine (no break from 2.1.339 to 2.1.346):
 
@@ -276,3 +285,31 @@ command: start the session from a small launcher script."
   may be only a first task typed with `claude --bg`. Not re-run tonight.
 - The lab's transcript stays in `~/.claude/projects/-tmp-sw-scout-lab-VAix/` (Claude Code
   writes it there); the lab folders in `/tmp` are removed.
+
+## 8. Flaky tests (the orchestrator's job of 01:24)
+
+**The point**: one flaky test found, `test_clone.Window.test_a_voice_named_made_from_the_ticked_recordings_and_kept`,
+1 failure in 9 full runs, only when three suites ran at once. The cause is proven and a
+one-line mend tried; both are in the owners' inboxes. Nothing else failed.
+
+- **How**: a detached worktree of main (`~/personal/sidetone-swarm/flaky`, 85899a1, kept for
+  the merge). Each run isolated as RULES.md says (own `CS_RUN`, `CS_STATE`,
+  `XDG_CONFIG_HOME`; `SIDETONE_OVERLAY=off`, `SIDETONE_TTS=null`, `SIDETONE_TERMINAL=off`),
+  in a 4 GB memory scope, without the hooks' lock, so it overlapped the other sessions'
+  commit and push tests. Scripts: `swarm-notes/flaky/run.sh` (one after another) and
+  `crowd.sh` (copies at once); a load sample every 5 s in `logs/load.txt` and
+  `logs/crowd-load.txt`.
+- **Three runs one after another** (01:19 to 01:26, the task as asked): 748 tests each, all
+  pass, 133.9, 133.1 and 133.4 s; load 2.0 to 3.6; 3 to 8 other test processes running (another
+  session's commit hook among them).
+- **Two rounds of three copies at once** (01:26 to 01:32; added because three quiet runs prove
+  little): round 1, all three pass (137.5 to 138.1 s, load 2.8 to 3.5); round 2, two pass
+  (182.3, 185.1 s) and one fails (166.2 s) on the clone test, load 6.5 to 7.9. Memory never
+  under 4.3 GB free.
+- **The suite has grown**: 748 tests in about 133 s alone (601 in 115 s on 2026-12-07), so a
+  push takes over two minutes, plus the wait for the shared lock.
+- **Sent**: voice's inbox (the test, the proof, the mend); overlay's inbox (the redraw order
+  in `_clone_job`, optional); hooks' inbox (the first-push proposal, Found 4).
+- **Not checked**: rounds of four or more copies; the full suite on the other branches' tips
+  (that is the merge rehearsal); whether the mend should also bound the wait with a clearer
+  failure message than the 2 s loop's.
