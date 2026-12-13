@@ -7,7 +7,8 @@ helpers' notes, the transcript count script).
 Status: list done at about 01:00 (started 00:34). The orchestrator's next job (flaky tests,
 01:24) done at 01:45: section 8. The merge rehearsal (02:25) done at about 02:50: section 9.
 The worktree `~/personal/sidetone-swarm/flaky` holds the rehearsal merge (a5fdb14) for the
-final one.
+final one. Morning (06:09): voice's two claims measured again, both hold: section 10. The
+final merge rehearsal comes when the orchestrator asks (about 08:30).
 
 **The point, first.** Claude Code still does not speak, nine versions on, and nothing found
 speaks while the reply streams; one new rival on Windows comes close in features. Nothing in
@@ -374,3 +375,56 @@ adds hub's one line, as both their reports already say.
   `test_timing.py`: nothing at either delay.
 - **Scratch**: `~/personal/sidetone-swarm/hubtip` (hub's tip da797a9, clean) was made for the
   loops; removed after this section. Nothing left in `/tmp`.
+
+## 10. Voice's two claims, measured again (the orchestrator's job of 06:09)
+
+**The point**: both hold. Whisper's first pass after a load: 0.65 s before, 0.25 s after
+(voice said 0.68 and 0.25). Memory after letting Whisper go: 3.21 to 3.23 GB before, 1.78 to
+1.79 GB after (voice said 3.03 to 3.17 and 1.74): a saving of 1.4 GB either way. My
+numbers are within 0.03 s and 0.2 GB of voice's.
+
+How, so it can be taken again: the hub's `hub/` at each commit and its parent, extracted with
+`git archive` into a scratch folder (main 85899a1, 521bea6, 1e5410f), my own scripts rather
+than voice's (`swarm-notes/remeasure/`), each run a fresh process under the model lock and a
+4 GB cap, before and after alternating, the order reversed in the second round. `nvidia-smi`
+first: the live hub held 3.4 GB of the card's 12.2 GB and was idle; it was not touched. Load
+average 0.8 to 1.7.
+
+**521bea6, the first pass on the card** (`first.py`, `run_first.sh`, results in `first.jsonl`):
+`stt.Transcriber` made as the hub makes it from the author's config (`small`, `en,it,zh`, the
+card's `large-v3-turbo`), `load()`, then the same recording written down three times. Five of
+the author's recordings of 7 to 12 s (`recordings.txt`), two rounds: 10 runs each.
+
+| | Load | First pass | Second and third |
+|---|---|---|---|
+| Before (85899a1) | median 1.48 s (1.43 to 1.60) | median 0.65 s (0.62 to 0.74) | 0.19 s (0.18 to 0.23) |
+| After (521bea6) | median 2.01 s (1.92 to 2.06) | median 0.25 s (0.23 to 0.30) | 0.19 s (0.17 to 0.23) |
+
+The warm-up moves 0.5 s into the load, which runs while the talk key is held. A hold shorter
+than the load (about 2 s) then waits for it either way and loses about 0.1 s; 42 of the
+author's 1,079 recordings are under 2 s (4 %), the median is 9 s. Agrees with voice's report.
+
+**1e5410f, the memory given back** (`hublike.py`, `run_mem.sh`, `mem.jsonl`): a process like
+the hub on the hub's own threads, which voice's script did not use: Kokoro on the card in one
+long-lived speech thread; Whisper loaded on a fresh thread (as the talk key does), each
+recording written down on a fresh thread (as `talk.py` does), let go on a `threading.Timer`
+thread (as `whisper_unload_minutes` does). Three cycles of 20 spoken lines, a load, ten
+recordings and a let-go; 60 lines picked from `voice.log` (seed 13, not committed: the
+author's lines). Six runs each.
+
+| Resident memory after letting go | Cycle 1 | Cycle 2 | Cycle 3 | 20 lines later |
+|---|---|---|---|---|
+| Before (521bea6) | 3.15 GB | 3.18 to 3.19 GB | 3.21 to 3.23 GB | same |
+| After (1e5410f) | 1.71 to 1.73 GB | 1.73 to 1.76 GB | 1.78 to 1.79 GB | 1.78 to 1.80 GB |
+
+Letting go took 0.03 to 0.04 s before and 0.04 to 0.07 s after, on the timer's thread: the
+trim costs about 0.025 s, which nobody waits on. Freeing memory from the threads' own arenas
+works because glibc's `malloc_trim` has walked every arena since 2.8, and the run on threads
+shows it. One "before" run is left out of the ranges: its third cycle peaked at 4.36 GB and
+the 4 GB cap pushed 0.4 GB to swap (its resident 2.84 GB, plus the swap, is the same 3.2 GB).
+That a hub-like process can peak above 4 GB once Whisper has been loaded three times is
+worth knowing; it was once in six, before the trim, and never after.
+
+**Not checked**: the processor's numbers (voice: 1.09 to 1.15 GB before, 0.66 to 0.72 after),
+since the author's hub runs on the card; the first pass on the processor (voice built no
+warm-up there). The scratch copies of `hub/` are deleted; nothing left in `/tmp`.
