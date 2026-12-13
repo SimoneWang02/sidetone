@@ -8,6 +8,13 @@ costs 0.9 ms, with the same figures on screen. Nothing here has been tried by yo
 One thing is for you to decide (section 5, question 1): with two sessions asking, the cancel
 key refuses the request of the session in focus, which is not the one on the card.
 
+**The morning (after 06:00).** Roll Call is built, as the orchestrator assigned: a key, none
+by default (give it one under Keys), that says where every session stands in one line: "Two
+need you: api, docs. Tests is working. Three are done." Not tried by you. One more bug is
+fixed: a "Permission needed" that waited behind another session's line was still said after
+you had answered it in the terminal (finding 13). What the roll call says is yours to decide
+(section 5, question 4).
+
 Commits and pushes waited up to 8 minutes each behind the other sessions' test runs (one test
 lock for all), so the work was done ahead of the commits.
 
@@ -86,10 +93,31 @@ Ranked by how much it would hurt a user.
    `sessions.touch` without asking `_ended`, so a late batch or request of a session that has
    ended could bring its row back until the file check drops it.
 
+13. **A prompt you had answered in the terminal was still said.** Fixed (the morning; it
+   ranks third by how much it hurts). `hub/hub.py` (`_ask_over`), `hub/permissions.py`
+   (`_resolve`). What a session asks waits in the queue while another session speaks. Only
+   that session's next line took it out. After a yes in the terminal the session works on
+   without a line, so when the other line ended you heard "Permission needed: Run tests" for
+   something already running; the same after Escape. From a session muted alone it happened
+   every time: its own lines are shown, not queued, so nothing ever took the ask out (the
+   orchestrator's "`keep_asks` with muted sessions"). Now the ask goes where the hub learns
+   the prompt is over: a request settled, the session's own step or the end of its turn, and
+   the two places the session file says so. Not on a step of one of its agents, which says
+   nothing about the session's own dialog (a first version went by the light alone and would
+   have thrown away a question still open; caught before the commit).
+   Reproduce: session A says a long line; B asks; answer B in its terminal before A's line
+   ends. Old: "Permission needed" follows A's line.
+14. **A roll call came back after you spoke, saying what was no longer so.** Fixed for one
+   that waits; the one being said needs the voice session's commit too (found by the voice
+   session). `hub/talk.py` (`talk_start`). The talk key cuts the line being said and brings
+   it back after your words, unless it is the line of the session you answered. The roll
+   call is no session's: "Docs needs you. Api is working.", you say yes to Docs, and it is
+   said again before "Allowed." The talk key now drops it; press the key again for a new one.
+
 ## 2. Built
 
-Each test was run without its fix and failed, then with it and passed. All 754 tests pass on
-the branch with everything in.
+Each test was run without its fix and failed, then with it and passed. All 754 tests passed on
+the branch at the end of the night.
 
 | Commit | What | The test that proves it, or the numbers |
 |---|---|---|
@@ -101,6 +129,39 @@ the branch with everything in.
 | 9237f9f | Finding 5 | `test_hub.py`: `test_holding_the_talk_key_keeps_the_speech_model` |
 | 53ddff6 | The context read from the last 64 KB first | 0.63 ms to 0.20 ms a read, averaged over 1,178 points of 30 real records, the same result at each; `test_usage.py`: `test_only_the_end_of_the_record_is_read` has the case behind a large result |
 | c8dd0c1 | Finding 6 | `test_prompts_at_once.py`: `test_a_notice_is_said_once_the_agent_whose_prompt_was_said_has_ended` |
+| 0c5568b | Roll Call (the morning's job; see below) | `tests/test_roll_call.py`: the words for none, one, several in mixed states, more than twelve; the key: no key by default, the names the hub says, an agent's open request, a session muted alone, the voice off for all, pressed twice |
+| 8764a81 | Finding 13 | `test_hub.py`: `test_a_waiting_ask_answered_in_the_terminal_is_not_said_after_the_line_in_front` (four ways), `test_a_waiting_ask_of_a_muted_session_goes_once_it_was_answered`; `test_prompts_at_once.py`: `test_its_ask_still_waiting_behind_another_line_is_not_said_once_it_was_answered`, `test_an_ask_still_waiting_is_not_said_once_escape_left_its_prompt`. Each of the four lines of the fix was taken out in a copy: a test fails for each |
+| 79bf32b | Finding 14, and the settings line as the design session worded it | `test_roll_call.py`: `test_one_that_waits_is_not_said_after_you_took_the_floor` |
+
+All 773 tests pass on the branch with these in.
+
+**Roll Call, what was built.** `"roll_call": ""` in the `hotkeys` default (`hub/overlay.py`),
+a line under Keys, Speaking, after Say It Again: "Roll Call: Says in one line where every
+session stands, those that need you first." (`hub/settings.py`). `overlay/Overlay.cs` needed
+nothing: it claims any key that has a combination and sends its name; an empty one is not
+claimed. The words are in one function, `base.roll_call`; `Hub.roll_call` gives it each
+session's name and state. What I decided, each easy to change there:
+
+- **Order:** those that need you, those that failed, those working, those done, those idle.
+- **Names or counts:** those that need you and those that failed are always named ("Two need
+  you: api, docs."), since they are the ones to act on. The rest are counted when several
+  ("Three are done.") and named when one ("Tests is working."). Above twelve a figure ("13").
+- **One session:** the same line with one part: "Api is working."
+- **None:** "No sessions are open."
+- **Names:** as in "<title> is done": the title, else the folder's name; the folder's name
+  when the title is Chinese (`Hub._who`).
+- **Needs you** is what the light says, and also a session whose agent's request is open
+  while its own turn works on or is over.
+- **"Waiting on background work"** counts as working: its work goes on and it will be back.
+- **A session muted alone** is counted and the line is said: the line answers a key you
+  pressed, it is not that session speaking.
+- **The voice off for all:** nothing is said, as with any line of no session. Showing the
+  line instead is a look, so proposed (section 4, proposal 3).
+- **The voice:** the default voice, as it is no session's line. Pressed again while it is
+  said, it starts over. It goes ahead of waiting "done" lines, as the hub's own answers do.
+- **The words are English only**; the hub's other lines of its own ("Nothing to repeat.")
+  are too. In your languages it belongs with step 3.
+- No command (`sidetone roll-call`): `bin/sidetone` is not mine and nobody asked.
 
 The orchestrator measured c48b2e4 again on its side: 23.55 ms to 0.92 ms a step, 23.5 s to
 1.9 s for the turn, the same figures.
@@ -242,6 +303,13 @@ Ranked by how much it helps.
    N MB of each at hub start. Setting: "Keep Logs", default "Everything". Size: small. From the
    first night; still open.
 
+3. **Show the roll call while the voice is off.** With the voice muted for all, the key says
+   nothing today. Show the line as the moment's notice the mute key uses (the banner), for
+   about 4 s. Helps whoever keeps the voice off in a call and still wants the overview.
+   Setting: none needed beyond the key itself, but it is a look, so a picture first. Size:
+   small, about 5 lines in the hub; the banner's icons are "muted" and "voice" only, so the
+   overlay session would add one or agree to none.
+
 ## 5. For the author to decide
 
 1. **Which request does the cancel key refuse?** Two sessions ask. The card shows the older
@@ -268,11 +336,50 @@ Ranked by how much it helps.
    two prompts of one session wait at once (its own and a foreground agent's) was not seen,
    hence "exactly one".
 
+4. **The roll call's words** (the scout's question 4): count first ("Two need you: api,
+   docs. Tests is working. Three are done."), or name by name ("api needs you, docs needs
+   you, tests is working")? Built count first, as the scout recommends and I do: the first
+   words say whether anything waits, and five done sessions are three words. Two smaller
+   choices of mine in the same function (`base.roll_call`): sessions that failed are named
+   like those that need you; "waiting on background work" is said as working. Say the line
+   you want to hear and it is a change of a few words.
+
 ## 6. Proposed text for TODO.md / features.md, and for the merge
 
-**For the merge** (one line, needs `swarm/voice` 49408c1): in `hub/hub.py`, `_apply`, under
-`if event == "UserPromptSubmit":`, after the line that sets `s.turn_started`, add
-`self.speech.warm()`.
+**For the merge:** the one line `self.speech.warm()` in `hub/hub.py` (`_apply`, under
+`if event == "UserPromptSubmit":`, after the line that sets `s.turn_started`) is added by the
+voice session on its own branch (the orchestrator, 06:08); `swarm/hub` does not have it.
+
+**For the merge, a second thing:** once `swarm/voice` (ce5bb97) and `swarm/hub` are both in,
+move `swarm-notes/test_roll_call_meets.py` to `tests/`: the voice session's two tests of the
+roll call against the talk key. They fail on either branch alone.
+
+**TODO.md, step 1, a new item:**
+
+- [ ] Roll Call (2026-12-13, branch `swarm/hub`, the scout's proposal 3). A key, none by
+      default: Settings, Keys, Roll Call. It says where every session stands, those that
+      need you first: "Two need you: api, docs. Tests is working. Three are done." **Not
+      tried by the author.** Needs `sidetone hub restart`. To judge by ear: the words (count
+      first; `base.roll_call`), and whether "is working" for a session waiting on background
+      work sounds right.
+
+**TODO.md, step 4:** tick "Roll call" as built 2026-12-13 (see step 1).
+
+**features.md, a new entry "Roll Call":** `hotkeys.roll_call`, no key by default. `Hub.roll_call`
+hands `base.roll_call` each session's name as said (`Hub._who`) and its state, "needs_you"
+also while a request of one of its agents is open (`Hub._asks`). One line in the default
+voice, kind `notice`, source `roll_call`: pressed again it starts over (`drop_src`); the talk
+key drops it (`talk_start`), as it belongs to no session and would come back after your
+words. A session muted alone is counted; with the voice off for all nothing is said. Stand-ins
+after a clear count as idle, as their light shows.
+
+**features.md, under the speech queue's order ("a session's newer line replaces its queued
+one"):** a waiting or half-said "needs you" line also goes once the hub learns the prompt is
+over (`Hub._ask_over`): a request settled (`_resolve`), the session's own `PostToolUse` or the
+end of its turn (`_apply`), and in `reconcile` when the file no longer says "permission
+prompt" or says the turn was left. Not on an agent's step. Before 2026-12-13 a prompt
+answered in the terminal was still said after the line in front, and always from a session
+muted alone.
 
 **TODO.md, step 2:** tick "Count a turn's tokens from the running tally" as built 2026-12-13
 (tests and measurements only; needs `sidetone hub restart`).
@@ -328,6 +435,15 @@ message that both ask come one after the other.
   the code and the measured file, not seen.
 - The stop machine (`reconcile`'s loop for a session asked to stop) with real hooks: read and
   probed with stand-ins only; its paths with agents were lab-tested on 2026-12-07.
+- Roll Call with the real overlay and a real key: the hub's side is tested; that the settings
+  window takes a key for it and the overlay claims it was read in `Overlay.cs`
+  (`RegisterHotkeys` claims every name with a combination), not run.
+- Roll Call in the first second after a hub restart: a session whose prompt was open shows
+  idle until the hub's first look at Claude Code's files (one second), as its light does;
+  the roll call says the same as the light. Probed, left.
+- A dialog known only from Claude Code's notice (no request held) while an agent steps: the
+  light goes to "working" though the dialog is open (as before tonight). The new drop of a
+  waiting ask does not act on that step; the light itself was not changed.
 - A session whose background agent ends without waking it shows "interrupted" (`reconcile`,
   the first loop): read in the code, not reproduced; Claude Code wakes the session in every
   case seen so far.
