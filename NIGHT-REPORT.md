@@ -21,6 +21,22 @@ nothing broken found.
 Status: done at 03:00 (usage 51% at 02:19). Every commit is pushed through the full tests.
 Nothing half done.
 
+## Morning (after the 06:00 reset)
+
+**The job given, "Voice Instruction at Start": built nothing, because its reason is gone.** On
+Claude Code 2.1.346 a background session (`claude --bg`) does get the reminder: the
+`UserPromptSubmit` hook's output reached it for its first task and again for a prompt typed after
+`claude attach` (`docs/dev/facts.md` says it did not, measured on 2.1.333). `SessionStart`'s
+reaches it too, and both reach `claude -p`. So a session started with its task already has the
+voice instruction on every prompt; a second one from `SessionStart` would only say it twice.
+
+**Found instead, and fixed: with the hub running, `claude -p` never returned.** It printed
+nothing and was still running when killed at 45, 60 and 120 s. `claude -p` waits for its hooks,
+and the listener waits on the hub for up to 24 hours. Now the listener leaves at once in print
+mode: `claude -p` answers in 2.0 to 2.5 s (B13). Still open, for you: its output now starts with
+the spoken line ("🔊 The answer is 5...") above the answer, which a script reading it gets too
+(section 5, M1).
+
 ## 1. Found
 
 Ranked by how much it would hurt a user.
@@ -37,6 +53,8 @@ Ranked by how much it would hurt a user.
 | 9 | **Mine, found by the hub session's review:** `read_input` (B2) stopped at 16 MB where `$(cat)` had no limit, so a step whose result is larger (a big file read) reached the hub cut and was lost. | `hooks/lib.sh:25` | B11 |
 | 10 | **Mine, found by the hub session's review:** `sidetone status` without `column` (B5) dropped an empty cell in the middle of a row: a muted session with no voice name showed "muted" under the voice. | `bin/sidetone:79,83` | B12 |
 | 8 | A resumed session (`claude --resume`, `claude -c`) shows every earlier spoken line as a raw `<speak title="...">...</speak>` tag in its history: Claude Code replays the history without running the MessageDisplay hook. Seen on 2.1.346. No hook runs then, so the hooks cannot change it. | Claude Code | no: cannot be, from a hook; text for `facts.md` in section 6 |
+| 11 | **Morning.** With the hub running, `claude -p` never returned: no answer, still running when killed at 45, 60 and 120 s. `claude -p` waits for its hooks before it answers and before it exits, and `listen.sh` (on `SessionStart`, `UserPromptSubmit` and `Stop`) waits on the hub for up to 24 hours. Without a hub it waited the listener's 10 s for one, but the session's own `report.sh --start` starts one. Anyone who scripts `claude -p` (a commit message, a summary) with Sidetone installed. Reproduce: `claude -p "What is 2+3?"` with the hooks on and the hub up. From before tonight. | `hooks/listen.sh:13` | B13 |
+| 12 | **Morning.** `claude -p` output carries the spoken line: `claude -p "What is 2+3?"` prints "🔊 The answer is 5. Nothing else is needed from you.", a blank line, then "5". A script that reads the answer gets the line too. The hub's own `claude -p` calls turn hooks off for this (`hub/usage.py:49`). Unseen until B13, because the call never ended. | `hooks/voice-reminder.sh`, `hooks/display.sh` | no: whether a print-mode call is a Sidetone session at all is yours to decide (section 5, M1) |
 
 **Cross-review of the hub's commits** (`85899a1..swarm/hub`, read only; also in
 `inbox/hub.md`): nothing broken found. Each fix's hub change was taken back on a copy and its
@@ -75,6 +93,7 @@ table without `column` counted a Chinese character as one column (`column` count
 | B11 | ebd81dd "A hook's input over 16 MB was cut: read_input reads it whole" | `ALargePayload.test_a_payload_over_16_mb_is_read_whole` (17 MB: fails before, read whole after). A small payload: the same 3.5 MB and 0.00 s with either count; 20 MB in 0.21 s. `display.sh:14` keeps 16 MB: a streamed batch is never that large, so there is nothing to prove |
 | B12 | 3b50cab "sidetone status without column kept an empty cell's place" | the status test has a muted session with no voice; the line expected is what `column` prints; fails before |
 | B9 | 9f51557 "Install tests never fetch: a curl that fetches nothing for every one" | my wrong-code test stood in only `uv`; run against the old `install.sh` (to see it fail), the real `curl` fetched the 338 MB voice into `/tmp`, twice tonight (the voice session saw it) and the test still passed. Now every install test has a `curl` that fetches nothing: on the old script both B4 tests fail and nothing is fetched; on the new they pass |
+| B13 | 07a81fa "claude -p never returned while the hub ran: its listener held it" | `APrintModeSession.test_its_listener_leaves_at_once`: a stand-in hub that never answers; a typed session's listener asks it, a print-mode one (`CLAUDE_CODE_ENTRYPOINT=sdk-cli`) leaves at once. Without the fix it times out. Lab: `claude -p` with every real hook and a silent hub, before: never returned (four runs, killed at 45 to 120 s); after: 2.0, 2.5, 2.4 s, exit 0, the line spoken, the session ended in the hub, no listener left |
 
 How each works, in a line:
 
@@ -164,6 +183,22 @@ environment so nothing reaches the live hub):
 | A permission prompt, the cancel key (`sidetone talk cancel`) | hub: "deny (the cancel key)", "stopped 2.8 s after the key"; the command was not run |
 | `/exit` | no listener or hook of mine left |
 
+**Morning lab: what reaches a session started with its task** (2.1.346, haiku, a project of its
+own whose hooks only print a marker word, so no hub is reached; `--setting-sources project`):
+
+| Session | `SessionStart`'s `additionalContext` | `UserPromptSubmit`'s output | `CLAUDE_CODE_ENTRYPOINT` | `CLAUDE_CODE_SESSION_ATTENDED` | Its terminal |
+|---|---|---|---|---|---|
+| `claude -p "..."` | reached | reached | `sdk-cli` (also when `cli` was inherited) | `0` | none (stdin `/dev/null`) |
+| `claude --bg "..."`, first task | reached | reached | `cli` | `0` | a pty of the background service |
+| the same, a prompt typed after `claude attach` | | reached | | | |
+| `claude` in a terminal | (not asked) | | `cli` | `1` | its pty |
+
+The session quoted the marker sentences back each time, and its transcript has a
+`hook_additional_context` entry and two `hook_success` entries. A background session's hooks run
+in the background service's environment, not the one `claude --bg` was typed in: a lab with the
+real hooks there would reach the live hub, so it was not done. A `SessionStart` payload of
+`claude -p` has no `model` or `scratchpad_dir` field.
+
 **`/tmp` after one quick run of the tests** (the old and the new `.githooks/check.sh`, each
 sourced and run as `pre-commit` does, with `TMPDIR` an empty folder; the hook's own folder deleted
 as `pre-commit` does; all tests passed both times):
@@ -218,6 +253,18 @@ Also seen: every hook has `CLAUDE_PID` (its terminal's Claude process) and
    the first public version; it is rare and loses nothing. The hub session's report has it too.
 3. **Found 8, raw tags on resume.** Nothing to do in the hooks; say if you want it raised with
    Claude Code (a MessageDisplay run for replayed history).
+4. **M1. Is a `claude -p` call a Sidetone session?** (found 12) Today, after B13: it shows in
+   the overlay while it runs, its line is spoken, and its output starts with that line, which a
+   script reading the answer gets too. Recommendation: **no, not by default**: a print-mode
+   call belongs to the program that made it, as the hub's own calls already are (hooks off,
+   "so the call neither speaks nor shows up as a session", `hub/usage.py`). Build: every hook
+   leaves at once when `CLAUDE_CODE_ENTRYPOINT` is `sdk-cli`, as `listen.sh` now does (about
+   6 lines, the hooks only). Setting, if you want the choice: "Speak Print-Mode Calls", off.
+   Skipping only the reminder is not enough: the hub would then say "<title> is done" for each
+   call (`unspoken_end`).
+5. **The scout's question 3, "Voice Instruction at Start" on by default?** No longer needed on
+   2.1.346 (morning lab above): sessions started with their task, in the background too, get the
+   reminder on every prompt. Recommendation: drop the proposal, and correct `facts.md`.
 
 ## 6. Proposed text for TODO.md / features.md
 
@@ -249,6 +296,20 @@ its id (`SessionStart` `source: resume`; 2.1.346). A resumed session's history i
 without MessageDisplay: earlier speak lines show as raw tags. Every hook's environment has
 `CLAUDE_PID` and `CLAUDE_CODE_MESSAGING_SOCKET`."
 
+**facts.md, "Background sessions" (correcting its third point):** "On 2.1.346 (2026-12-13,
+marker hooks in a lab) `UserPromptSubmit` output does reach a background session, for its first
+task and for a prompt typed after `claude attach`; `SessionStart`'s `additionalContext` too. The
+session's hooks run in the background service's environment, not the shell `claude --bg` was
+typed in. Its hooks see `CLAUDE_CODE_SESSION_ATTENDED=0`, a terminal session's `1`."
+
+**facts.md, Claude Code, `claude -p`:** "`claude -p` waits for its hooks, asynchronous ones
+too, before it answers and before it exits (2.1.346): an `asyncRewake` hook that waits holds it.
+Its hooks see `CLAUDE_CODE_ENTRYPOINT=sdk-cli`, set even when `cli` was inherited; a terminal
+or background session's is `cli`. `listen.sh` leaves at once on `sdk-cli` (2026-12-13)."
+
+**features.md, the listener:** "Not in print mode (`claude -p`, entrypoint `sdk-cli`): it waits
+for its hooks, so a listener held it for 24 hours (2026-12-13)."
+
 ## 7. Not checked
 
 - Nothing on a Mac, nor with bash older than 5 (the `cat` path is kept for it, not run tonight).
@@ -260,6 +321,13 @@ without MessageDisplay: earlier speak lines show as raw tags. Every hook's envir
   hub it asks again every 5 s and says nothing; a run folder not ours is never asked; I found
   nothing to prove.
 - Sound: every hub tonight was silent (`SIDETONE_TTS=null`).
+- Morning: a message sent to a background session with `SendMessage`, which `facts.md` also
+  lists as not reaching it on 2.1.333: not tried. Nor the Agent SDK or VS Code's Claude panel
+  (entrypoints other than `cli` and `sdk-cli`): whether they also wait for a listener is unknown,
+  and their listener is left as it was.
+- The tests that run `listen.sh` (`test_hub.py`) pass on the caller's environment: run inside a
+  `claude -p` (entrypoint `sdk-cli`), their listener would now leave at once and they would
+  fail. Every session here is a terminal one (`cli`), so no change; noted for the hub's owner.
 
 Cleaned up: my silent hub is stopped, and its folders and the lab's in `/tmp` are deleted. Left:
 the lab's transcripts under `~/.claude/projects/-tmp-swhk-lab`. Accepting the lab folder's trust dialog wrote a line for
