@@ -767,6 +767,8 @@ class SpeechQueue:
         again starts over instead of waiting behind the first (the author, 2026-11-21)."""
         with self._cond:
             self.queued = [q for q in self.queued if q.src != src]
+            if self._cut and self._cut.src == src:
+                self._cut = None
             if self.current and self.current.src == src:
                 self._stop()
 

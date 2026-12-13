@@ -167,6 +167,21 @@ class WarmingTheVoice(unittest.TestCase):
         self.assertTrue(warmed.wait(2))
 
 
+class DroppedByItsSource(unittest.TestCase):
+    def test_a_line_cut_by_the_talk_key_and_then_dropped_by_its_source_does_not_come_back(self):
+        engine = tts.NullEngine(duration=0.5)
+        queue = tts.SpeechQueue(engine)
+        self.addCleanup(queue.close)
+        queue.put(tts.Utterance(text="Api is working.", voice="af_heart", kind="notice", src="roll_call"))
+        self.assertTrue(wait_for(lambda: queue.current is not None))
+        queue.pause()  # the talk key cuts it
+        queue.drop_src("roll_call")  # pressed again during the hold: it starts over
+        queue.put(tts.Utterance(text="Two are working.", voice="af_heart", kind="notice", src="roll_call"))
+        queue.resume()
+        self.assertTrue(queue.wait_idle(5))
+        self.assertEqual([text for text, _ in engine.spoken], ["Api is working.", "Two are working."])
+
+
 class APromptWarmsTheVoice(HubCase):
     def test_a_prompt_warms_it_unless_a_sentence_was_made_in_the_last_five_minutes(self):
         made = []
