@@ -167,6 +167,24 @@ class WarmingTheVoice(unittest.TestCase):
         self.assertTrue(warmed.wait(2))
 
 
+class APromptWarmsTheVoice(HubCase):
+    def test_a_prompt_warms_it_unless_a_sentence_was_made_in_the_last_five_minutes(self):
+        made = []
+        e = tts.KokoroEngine("", 1.0, "af_heart")
+        e.kokoro = types.SimpleNamespace(create=lambda text, **_: made.append(text) or (np.zeros(24, np.float32), 24000))
+        e.voices = {"af_heart"}
+        hub = self.make()
+        self.engine.warm = e.warm
+        hub.on_event(ev("UserPromptSubmit", prompt="first"))
+        self.assertTrue(wait_for(lambda: made == ["Ready."]), made)
+        hub.on_event(ev("UserPromptSubmit", prompt="again"))
+        time.sleep(0.2)
+        self.assertEqual(made, ["Ready."])
+        e.made_at -= e.QUIET
+        hub.on_event(ev("UserPromptSubmit", prompt="after a break"))
+        self.assertTrue(wait_for(lambda: made == ["Ready.", "Ready."]), made)
+
+
 class FreeingTheModelWhileItWorks(unittest.TestCase):
     """The model is let go 10 minutes after the last recording (`whisper_unload_minutes`); that
     timer ends only when the next recording is written down, so it can fire during one."""

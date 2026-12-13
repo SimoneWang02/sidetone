@@ -351,6 +351,7 @@ class Hub(Permissions, Talk):
                 self._title_from(s, prompt=prompt)
                 s.state, s.activity, s.note, s.resting = "working", "Thinking", "", False
                 s.turn_started, s.spoken = time.monotonic(), None
+                self.speech.warm()
                 if s.tasks and all(s.tasks.values()):
                     s.tasks.clear()
                 if base.typed(prompt):
