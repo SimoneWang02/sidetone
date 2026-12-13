@@ -73,14 +73,15 @@ hub_get() { [ -S "$CS_SOCK" ] && curl -sf -m 2 --unix-socket "$CS_SOCK" "http://
 table() {
   command -v column >/dev/null && { column -t -s $'\t'; return; }
   local rows=() width=() row cell i out pad
+  # A tab in IFS is white space, so an empty cell would be dropped: read on a separator that is not.
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     rows+=("$row")
-    IFS=$'\t' read -r -a cell <<<"$row"
+    IFS=$'\x1f' read -r -a cell <<<"${row//$'\t'/$'\x1f'}"
     for i in "${!cell[@]}"; do [ "${#cell[i]}" -le "${width[i]:-0}" ] || width[i]=${#cell[i]}; done
   done
   for row in "${rows[@]}"; do
-    IFS=$'\t' read -r -a cell <<<"$row"
+    IFS=$'\x1f' read -r -a cell <<<"${row//$'\t'/$'\x1f'}"
     out=
     for i in "${!cell[@]}"; do printf -v pad '%*s' $(( width[i] - ${#cell[i]} + 2 )) ''; out+=${cell[i]}$pad; done
     printf '%s\n' "${out%"${out##*[! ]}"}"

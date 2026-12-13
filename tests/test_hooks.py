@@ -358,11 +358,13 @@ class TheCommand(unittest.TestCase):
         session = {"activity": "", "tasks_total": 0, "tasks_done": 0, "muted": False}
         self.answer = json.dumps({"muted": False, "queued": [], "sessions": [
             {**session, "name": "sidetone", "state": "working", "activity": "Bash", "tasks_total": 5, "tasks_done": 3, "voice": "af_heart"},
-            {**session, "name": "caffè-grades", "state": "idle", "voice": "am_adam", "muted": True}]}).encode()
+            {**session, "name": "caffè-grades", "state": "idle", "voice": "am_adam", "muted": True},
+            {**session, "name": "quiet", "state": "idle", "voice": "", "muted": True}]}).encode()  # an engine that names no voice
         done = self.sidetone("status")
         self.assertEqual(done.stdout.splitlines(), ["voice: on",
                                                     "sidetone      working  Bash  3/5  af_heart",
-                                                    "caffè-grades  idle     -     -    am_adam   muted"], done.stderr)
+                                                    "caffè-grades  idle     -     -    am_adam   muted",
+                                                    "quiet         idle     -     -              muted"], done.stderr)
 
 
 class ALargePayload(unittest.TestCase):
