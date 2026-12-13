@@ -30,7 +30,7 @@ class Permissions:
         with self.lock:
             self.last_event = time.monotonic()
             s = self.sessions.touch(sid, ev.get("cwd", ""))
-            self._said_asking.discard(sid)  # a new prompt: what was said was about another
+            self._said_asking.pop(sid, None)  # a new prompt: what was said was about another
             if ev.get("agent_id") and s.state not in BUSY:
                 s.resting = True  # an agent's, after the session's own turn has ended
             tool_input = ev.get("tool_input") or {}
@@ -61,7 +61,7 @@ class Permissions:
             if self._said_at_once(s):
                 self._say_asking(s, req)
                 if not req:
-                    self._said_asking.add(sid)
+                    self._said_asking[sid] = str(ev.get("agent_id") or "")
         self.publish()
         return req
 
@@ -212,7 +212,7 @@ class Permissions:
         agent's in the background is on screen only from now on."""
         with self.lock:
             if req.said:
-                self._said_asking.add(req.session)
+                self._said_asking[req.session] = req.agent
             self._resolve(req, None, "let go: its terminal shows it now" if req.agent else "answered in the terminal", shut=False)
         self.publish()
 

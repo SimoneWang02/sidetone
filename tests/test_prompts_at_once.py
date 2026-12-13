@@ -327,6 +327,32 @@ class SaidAtOnce(PromptCase):
         self.assertEqual(self.spoken(), [PERMISSION])
         self.assertEqual(self.light(), "needs_you")
 
+    def test_an_agents_request_is_said_once_though_others_step_before_its_notice(self):
+        hub = self.make()
+        self.editor(front=0)
+        hub.on_event(ev("UserPromptSubmit"))
+        hub.let_go(hub.request_permission(ask(**AGENT)))
+        self.prompt_open()
+        self.assertEqual(self.spoken(), [PERMISSION])
+        hub.on_event(ev("PostToolUse", tool_name="Read", agent_id="a2"))  # another agent of the session
+        hub.on_event(ev("PostToolUse", tool_name="Read"))  # the session itself, still in its turn
+        hub.on_event(NOTICE)
+        self.assertEqual(self.spoken(), [PERMISSION])
+        hub.on_event(ev("PostToolUse", tool_name="Bash", **AGENT))  # answered in the terminal: the agent's tool ran
+        hub.on_event(NOTICE)  # of another prompt
+        self.assertEqual(self.spoken(), [PERMISSION, "I need your input"])
+
+    def test_a_question_the_keys_cannot_answer_keeps_its_words_through_an_agents_step(self):
+        for front, at_once in ((0, True), (4001, False)):
+            with self.subTest(at_once=at_once):
+                self.make()
+                self.editor(front=front)
+                self.hub.request_permission(ask_question(question("Which color?", "Red")))
+                self.assertEqual(self.spoken(), ["Question: Which color?"] * at_once)
+                self.hub.on_event(ev("PostToolUse", tool_name="Read", agent_id="a2"))
+                self.hub.on_event(NOTICE)
+                self.assertEqual(self.spoken(), ["Question: Which color?"])
+
     def test_an_agents_second_request_is_said_at_its_notice_when_the_first_was_refused(self):
         """Refused in the terminal, nothing reports it; the agent asks for something else, with
         you at the terminal now, so that one waits for the notice, and must not be taken for said."""

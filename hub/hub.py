@@ -98,7 +98,7 @@ class Hub(Permissions, Talk):
         self._kept_sessions: dict | None = None  # what sessions.json last said (see _keep_sessions)
         self._front = ""  # the terminal the editor last said you were in (see terminal_in_front)
         self._at_terminal: dict[str, tuple[bool, float]] = {}  # terminal -> (you are at it, when its editor last said so), for editors that say both (see Permissions.editor_sees)
-        self._said_asking: set[str] = set()  # sessions whose open prompt was said and is held by no request: Claude Code's notice of it is not said
+        self._said_asking: dict[str, str] = {}  # sessions whose open prompt was said and is held by no request: Claude Code's notice of it is not said. Each with the agent that asks, "" for the session itself
         self._prompt_open: set[str] = set()  # sessions with a permission prompt open in their terminal that the hub holds no request for (see reconcile)
         self._file_from: dict[str, float] = {}  # session id -> when its file's word on that is taken again (base.PROMPT_LAG)
         self._shown_by: dict[str, float] = {}  # terminal -> when a request of an editor that can show it last ended
@@ -338,9 +338,15 @@ class Hub(Permissions, Talk):
                 self._settle(sid, "answered in the terminal", ev.get("tool_name"), ev.get("tool_input"))
             elif event in ("UserPromptSubmit", "Stop", "StopFailure"):
                 self._settle(sid, "turn moved on")
-            if event in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop", "StopFailure"):
-                s.asking = ""  # its dialog was answered, or the turn ended without it
-                self._said_asking.discard(sid)
+            # Its dialog was answered, or the turn ended without it. A step of an agent says
+            # neither: agents report under the session's id, and an agent's own prompt outlives
+            # the session's turn.
+            asker = str(ev.get("agent_id") or "")
+            step, moved_on = event in ("PostToolUse", "PostToolUseFailure"), event in ("UserPromptSubmit", "Stop", "StopFailure")
+            if moved_on or (step and not asker):
+                s.asking = ""
+            if (step and self._said_asking.get(sid) == asker) or (moved_on and not self._said_asking.get(sid)):
+                self._said_asking.pop(sid, None)
             # An agent in the background reports its steps under the session's id, also after the
             # session's own turn has ended: its row shows them, and the session is at its prompt.
             resting = bool(ev.get("agent_id")) and (s.state not in BUSY or s.resting)
@@ -398,7 +404,7 @@ class Hub(Permissions, Talk):
                         s.resting = s.resting or s.state not in BUSY  # outside a turn of its own it is an agent's prompt
                         s.state, s.note = "needs_you", s.note if s.asking else "needs your input"
                         if sid in self._said_asking:
-                            self._said_asking.discard(sid)  # the notice of what was said as it asked
+                            del self._said_asking[sid]  # the notice of what was said as it asked
                         else:
                             self._say_asking(s)
                         s.asking = ""
@@ -532,7 +538,7 @@ class Hub(Permissions, Talk):
         self._unstop(sid)
         self._prompt_open.discard(sid)
         self._file_from.pop(sid, None)
-        self._said_asking.discard(sid)
+        self._said_asking.pop(sid, None)
         self._clear_after.pop(sid, None)
         self._drop_aside(self._asides.get(sid))
         self._keep_followups()
