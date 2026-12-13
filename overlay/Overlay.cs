@@ -423,7 +423,7 @@ namespace ClaudeSpeaks
                 if (Signed && (Sign == "dots" || t - SignSince < 0.5)) return true;
                 if (Waiting > 0 && Ui.WaitingMark == "number" && t - WaitingSince < Ui.WaitingHold + MarkMove + 0.1) return true;
                 if (Context >= 0 && t - contextSince < GaugeGrows + 0.1) return true;
-                return Speaking || Listening != null || (State == "working" && !Ui.WorkingCalm) || t - Changed < 0.8 || t - Born < 0.45;
+                return Speaking || Listening != null || (State == "working" && !Ui.WorkingCalm && !Ui.StillLights) || t - Changed < 0.8 || t - Born < 0.45;
             }
         }
 
