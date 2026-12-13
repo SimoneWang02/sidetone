@@ -22,6 +22,15 @@ The point: three things got faster or lighter, each measured before and after.
 - Letting Whisper go after 10 idle minutes now really gives back its memory: 1.4 GB on the card's
   path, 0.46 GB on the processor's.
 
+**Morning (06:09 to the end), the orchestrator's three jobs:**
+1. The warm-up is now called: the hub warms the voice when a prompt is sent (bd25114), with a
+   test through a real hub. Nothing is left for the merge.
+2. The talk-key test the scout flagged was already mended last night (2074042); I kept the
+   queue's order, because "Sent." answers what you just did (section 5, item 3).
+3. Hunt where features meet: one real bug, fixed. An Italian line quoting an English title was
+   guessed English (your own line, in voice.log), and an English line quoting an Italian reply
+   was guessed Italian (c14c1e0). Nothing else real; two tiny races written down, not fixed.
+
 ## 1. Found
 
 Ranked by how much it would hurt a user.
@@ -63,6 +72,24 @@ Ranked by how much it would hurt a user.
    "Escape") is not seen as a clash; and, older, with three monitors the bar follows the
    monitors' order, not the one it was on, when one is unplugged (not tried).
 
+7. **The language guess was swayed by quoted words.** `hub/language.py` `guess`. Your line
+   'Fatto: il sottotitolo ora è "What does an A on the door really tell you?" su due righe, e ho
+   ribilanciato i margini dentro la lente.' was guessed English: the five English words of the
+   quoted title outweighed the Italian ones. It was said in Italian only because the session
+   had marked it. The other way round, an English line quoting an Italian reply ('The Italian
+   reply now says "Ho aggiunto il test e funziona".') was guessed Italian, so the Italian voice
+   would read English. **Fixed** (c14c1e0).
+8. **Small, not fixed: a voice list rebuilt in place.** `hub/tts.py` `reload_piper` (and
+   `zh_voices` after `reload_zh`) empty the list and fill it again. A line that starts in those
+   few milliseconds in a Piper or Chinese voice is said in the fallback voice. It happens only
+   right after a language pack is installed in the settings window or `sidetone languages`
+   changed something, and only if a line starts in the same millisecond or so. Not worth a
+   change.
+9. **Small, the hub's file, not sent:** `hub/permissions.py:312` (`reload_languages`) replaces
+   the Whisper object without letting the old one go through `unload()`, so its freed memory is
+   not handed back (`malloc_trim`). Only after `sidetone languages` changes the model, and the
+   new model mostly reuses that memory. Not worth a change.
+
 ## 2. Built
 
 | Commit | What | Proof |
@@ -74,12 +101,13 @@ Ranked by how much it would hurt a user.
 | 3e9376e | `warm()`: only Kokoro's own lines count as recent (not a copied voice, Piper, Chinese or a recording played in the settings window), and the five minutes are read under its lock (two prompts at once made it twice). From the overlay session's review | Two new tests in `WarmingTheVoice` fail without it (`[] != ['Ready.']`; two sentences for one). A third covers the queue's other half, no warm-up while a line waits: it fails with that check taken out |
 | 1ba13e4 | A recording with nothing in it keeps the last language (`stt.py` `_transcribe`): the voice filter left nothing, no language was found, but the last recording's certainty stood, so the language last heard became none and the next short unsure recording was no longer leaned to it. Older than tonight; found by the overlay session's review | `test_languages.py` `test_a_recording_with_nothing_in_it_keeps_the_last_language` fails without it (`('', '') != ('', 'it')`). The overlay session saw it on the real model: `last = "it"`, two seconds of silence, then `last == ""` |
 | 2074042, 01deb92 | `tests/test_voice_edges.py`: three talk-key tests no longer race the speech worker (two waited a fixed 50 ms for a line to start; one expected an order that holds only if the worker took the line at once). Flagged by the scout session | The scout's `late_start.py` (worker started late): before, 1 failure at 20 ms and 3 at 300 ms; after, none at 20 ms, 300 ms or 1 s; three normal runs OK. My other test files pass it at 300 ms. My first version waited for the queue to take the line, not for the engine to begin it; the full suite refused that push (the cut line said once), and 01deb92 waits for the engine. Then four copies at once, three times: all OK |
+| bd25114 | The hub calls `speech.warm()` when a prompt is sent (the one line in `hub/hub.py`, `_apply`, after `s.turn_started` is set; asked by the orchestrator, agreed by the hub session) | `test_voice_edges.py` `APromptWarmsTheVoice`: three prompts through a real hub; the first warms, the second (within five minutes) does not, the third (after them) does. Fails without the line (`[]`). Full suite passed on push |
+| c14c1e0 | Language guess: quoted text is left out of the vote, unless nothing else is left | `test_languages.py`: `test_an_italian_line_quoting_english_is_italian` (your line, and one more) and a new English line in `ENGLISH` both fail without it. On all 2,277 distinct lines in `voice.log`, old guess against new, with and without `en,it,zh`: only your line changes, to Italian |
 | 76b500a | `tests/test_clone.py`: the clone test waits for the redraw back to Voices, not any redraw (a race in the test, found by the scout session) | The scout's `repro_clone.py` (on `swarm/scout`) fails every time before, passes 3 of 3 after; all of `test_clone.py` passes |
 
-**`warm()` needs one line in the hub's file**: `self.speech.warm()` where a prompt is sent
-(`hub/hub.py`, `_apply`, `if event == "UserPromptSubmit":`, after the line that sets
-`s.turn_started`). The hub session agreed and carries it in its report "for the merge" (it
-cannot add it on its own branch, where the method does not exist).
+**`warm()` is called by the hub** since bd25114 (it was asked of the hub session at night, but
+could not be built on its branch, where the method does not exist). The hub session's note "for
+the merge" about that line is now done here; at the merge, keep one copy of the line.
 
 ## 3. Measured
 
@@ -207,6 +235,17 @@ below what you said is heard (50 ms, Dec 7).
    not a hub answer. Rare (A must start a new turn during your hold). Reproduce: put A's line,
    `pause()`, put A's newer line, `resume(answering="b")`: said A old, A old, A new.
 
+3. **Which goes first, "A is done." or "Sent."?** (The scout's latent test, the orchestrator's
+   morning job 2.) You hold the talk key for session A, A's turn ends meanwhile with "A is
+   done.", you let go, your words are sent to A and "Sent." confirms them (only with Talk
+   Feedback set to words; the default plays a sound at once). Today: "A is done." first almost
+   always, because the voice comes back the moment you let go and writing your words down
+   takes 0.2 s or more; "Sent." first only when both are still waiting, because the hub's own
+   short answers jump ahead of a session's summary. I kept it as it is: "Sent." answers what
+   you just did, and a summary that has already started is not cut for it. The test accepts
+   both orders (2074042, last night); with the speech worker 20 ms and 300 ms late it passes
+   (the scout's `late_start.py`, this morning).
+
 ## 6. Proposed text for TODO.md / features.md
 
 - features.md, push-to-talk: "On the graphics card the model makes one pass on a second of
@@ -220,8 +259,12 @@ below what you said is heard (50 ms, Dec 7).
   takes back the cached pages of the voice's libraries, and the first line read them from disk
   (191 to 247 ms in a test in place of about 60; in voice.log 30 % of first lines after 30
   minutes away were 150 ms or more late)."
+- features.md, the language of a spoken line: "Words in quotation marks ("…" or “…”) are left
+  out of the guess unless nothing else is left: an Italian line quoting an English title was
+  guessed English, and an English line quoting an Italian reply Italian (2026-12-13, night
+  swarm; on all of voice.log only that one Italian line changed)."
 - TODO.md, step "try what is built": "After 30 minutes away, is the first spoken line as quick
-  as the rest? (needs the hub's call to `speech.warm()`)."
+  as the rest? (the hub warms the voice at each prompt since 2026-12-13)."
 
 ## 7. Not checked
 
