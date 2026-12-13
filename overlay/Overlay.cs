@@ -6178,7 +6178,8 @@ namespace ClaudeSpeaks
                     top = light;
                     if (up)
                     {
-                        try { top -= level.Text.TransformToAncestor(panel.Body).Transform(new Point(0, 0)).Y; }
+                        // Measured inside what the details hold, which is drawn at `zoom`.
+                        try { top -= level.Text.TransformToAncestor(panel.Body).Transform(new Point(0, 0)).Y * zoom; }
                         catch (InvalidOperationException) { }
                     }
                 }

@@ -1015,6 +1015,17 @@ NOTES = [dict(ago="", name="notes", color=COLORS[4], text=f"Note {i} is filed un
 send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, **{**HERE, "offset_y": 8})
 send(type="state", sessions=sessions(focus="notes"), history=HISTORY + NOTES)
 shot("focus-low", 0.8)
+# The same drawn smaller and bigger: the row is the last thing in the details and its light the
+# last in the bar, so the two windows end together (at 75 % they ended 27 px apart, at 150 % 36).
+# Within 3 px: the bar's own edge is drawn bigger with it, the details' is not (1.5 px at 150 %).
+for size in (75, 150):
+    send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, size=size, **{**HERE, "offset_y": 40})
+    b = shot(f"focus-low-{size}", 0.8)
+    if b and len(b.get("pieces", [])) > 1:
+        apart = b["pieces"][1][1] + b["pieces"][1][3] - (b["y"] + b["h"])
+        print(f"  focus-low-{size}: the details end {apart} px from the bar's end: "
+              + ("the row level with its light" if abs(apart) <= 3 else "!! THE ROW IS NOT LEVEL WITH ITS LIGHT"))
+send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, size=100, **HERE)
 send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, **HERE)
 send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, focus_row="foot", **HERE)
 send(type="state", sessions=sessions(), history=HISTORY)
