@@ -234,12 +234,20 @@ class GuessingALineWithNoMark(HubCase):
                'Done: "sent" is now said in the language you spoke, so Chinese gets 已发送 in a Chinese voice.',
                # short ones: as many characters as words or more, but English's own small words
                "Renamed the label to 设置.", "The button now says 发送.", "Added 你好 to the greetings.",
-               "Fixed: the Chinese voice now says 已发送 and 已取消.")
+               "Fixed: the Chinese voice now says 已发送 and 已取消.",
+               # an Italian sentence quoted
+               'The Italian reply now says "Ho aggiunto il test e funziona".')
 
     def test_an_english_line_stays_english(self):
         for spoken in ([], ["en"], ["en", "it", "zh"]):
             for line in self.ENGLISH:
                 self.assertEqual(language.guess(line, spoken), "", (spoken, line))
+
+    def test_an_italian_line_quoting_english_is_italian(self):
+        for line in ('Fatto: il sottotitolo ora è "What does an A on the door really tell you?" su due righe, '
+                     'e ho ribilanciato i margini dentro la lente.',  # the author's, 2026-12
+                     "Ho rinominato il pulsante: ora dice “Save and close the window”."):
+            self.assertEqual(language.guess(line, ["en", "it", "zh"]), "it", line)
 
     def test_a_chinese_line_with_english_words_is_chinese(self):
         self.assertEqual(language.guess("好的，我把 Control Alt M 改成了说话键。", ["en", "zh"]), "zh")

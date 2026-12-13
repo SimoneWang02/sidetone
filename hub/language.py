@@ -24,6 +24,7 @@ _KANA = re.compile(r"[぀-ヿ]")
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _WORD = re.compile(r"[^\W\d_]+")  # "c'è" and "don't" are two words each: the apostrophe parts them
 _LATIN = re.compile(r"[A-Za-z\u00c0-\u024f]+")
+_QUOTED = re.compile(r'"[^"]*"|“[^”]*”')
 
 EN = set("""the and is are was were be been to of you your it its that this these with for have
 has had what which on not can will would should could we they them their there from at or an i my
@@ -53,6 +54,8 @@ def guess(text: str, spoken: list | tuple = ()) -> str:
     named there, only those are guessed among the Latin-letter ones, which keeps Italian
     apart from Spanish. With none named (English only, or "auto"), all four are."""
     text = str(text or "")
+    rest = _QUOTED.sub(" ", text)  # a quoted title or reply is in any language: the rest says the line's
+    text = rest if _WORD.search(rest) else text
     latin = _LATIN.findall(text)
     small = sum(w.lower() in EN for w in latin)
     for script, code in ((_KANA, "ja"), (_HAN, "zh"), (_DEVANAGARI, "hi")):
