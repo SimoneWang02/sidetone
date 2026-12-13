@@ -11,9 +11,13 @@ and proposals for the author to choose from in the morning. Pictures are outside
 - `mocks/`: the proposals drawn on top of real pictures or with the overlay's own numbers
   (scripts in `swarm-notes/`). `sheets/`: pictures side by side, as looked at tonight.
 
+The first five proposals as one page of pictures, before and after, with their numbers:
+https://claude.ai/artifact/EjXFQa1H9xk3DsWKPT4Muc (private to the author; source and pictures
+in `~/personal/sidetone-swarm/pictures/design/page/`).
+
 Contrast is the WCAG ratio: 4.5 to 1 is the floor for text this small, 3 to 1 for shapes.
 
-Status: list done 00:55 (items 1 to 5 of the brief). Rechecking while usage allows.
+Status: list done 00:58 (items 1 to 5 of the brief), claims rechecked against the code.
 
 ## The point, in four lines
 
@@ -84,8 +88,10 @@ Ranked by how much it would hurt a user. None is fixed: this session changes no 
   Before Sending) and "answering on the side" are the microphone blue `#006896` ring with three
   hopping dots. The two blues are 34 apart by `state.color_distance` (the project keeps 40
   between two sessions' colors). At a glance both read "something is being worked out".
-- How often: the talk dots mostly last a second or two, after you spoke; but "ready" (Confirm
-  Before Sending, off by default) and the background light both last as long as they last.
+- How often: the talk dots last a second or two after you spoke, up to 20 s with Confirm
+  Before Sending (off by default, `base.CONFIRM_WINDOW`); the background light lasts as long as
+  the work runs, often minutes. So the two meet when you talk to one session while another
+  waits on its background work.
 - Seen: `sheets/dots.png` (real pictures, 4x), `mocks/background-x3.png`.
 
 ### D4. "With Character on." is as faint as what it explains
@@ -212,9 +218,11 @@ Ranked by how much each helps. Each is a setting whose default keeps today's loo
 project's rule asks. **Marked ★: the three I would build first.**
 
 1. ★ **Glass Over Light Windows** (D2). About once a second the overlay reads a thin strip of
-   the screen just outside its own edge (left of the details, below the island): that is the
-   window behind it, and reading beside it, not under it, needs no capture of the overlay
-   itself. When that strip is light, the glass blends toward its own opaque color (as if a
+   the screen a few pixels outside its own window (left of the details or the bar, below the
+   island): that is almost always the window behind it, and reading beside it, not under it,
+   needs no capture of the overlay itself (hiding it from capture would also hide it from the
+   author's screen recordings and shares). A window edge that falls right there can fool it
+   for a moment; the margin below keeps that from flickering. When that strip is light, the glass blends toward its own opaque color (as if a
    dark layer of 80 % lay under the words), over 0.3 s (at once with Reduce Motion), with a
    margin so it does not flicker at the threshold. Over a dark window nothing changes.
    Measured in the mock over a white page: white 10.6, Dim 7.3, Faint 4.4, violet 3.6 (1.5
@@ -260,7 +268,8 @@ project's rule asks. **Marked ★: the three I would build first.**
 6. **One setting for saying the name** (D7). "Say the Session Name": Before Every Line / When It
    Asks (default, today's pair: `label` never and `ask_name` on) / Never; the name said is the
    title in all three (the open `TODO.md` question). Replaces two settings with one. Size: small
-   (a choice mapped onto the two config keys, so nothing in the hub changes).
+   (a choice in the window mapped onto the two config keys `label` and `ask_name`; the title
+   before every line is one line in `Hub._label_for`, which says the folder name today).
 7. **Shorter descriptions** (D8). For example "Say a Request at Once": "A permission, a
    question or a plan is said as it comes up. At its own terminal it waits about six seconds
    first, since you may be answering already." (27 words; the extension's version goes to the
