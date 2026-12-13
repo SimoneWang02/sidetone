@@ -1227,7 +1227,15 @@ if not ONLY or ONLY.startswith("character"):
             send(type="state", sessions=rows, history=HISTORY, sprite_layout=characters.LAYOUT)
             send(type="wave", name="api-server", levels=voice(9), step=0.04, delay=0.0)
             send(type="mode", mode=view)
-            shot(f"character-{style}-{view}-{place}", 1.6)
+            b = shot(f"character-{style}-{view}-{place}", 1.6)
+            if place == "inside" and b and len(b.get("pieces", [])) > 1 and f"character-{style}-{view}-{place}".startswith(ONLY):
+                # The figure inside the row makes it taller. The details have that height at
+                # once, not only when they are next drawn (the same rows sent again).
+                send(type="state", sessions=rows, history=HISTORY, sprite_layout=characters.LAYOUT)
+                time.sleep(0.6)
+                tall, then = b["pieces"][1][3], bounds()["pieces"][1][3]
+                print(f"  character-{style}-{view}-{place}: the details are {tall} px tall, {then} px when drawn again: "
+                      + ("all of them shown at once" if tall == then else "!! THE DETAILS WERE CUT SHORT"))
             send(type="mode", mode="dots")
             time.sleep(0.5)
     # Subagents as small companions (overlay.character_agents, 2026-11-26): half-size copies of the

@@ -4324,6 +4324,8 @@ namespace ClaudeSpeaks
             }
             UpdateBubble(show);
             UpdateSprite();
+            // A figure it has just put inside a row makes that row taller than was measured above.
+            if (character != "none" && panel.Goal > 0) panel.Goal = panel.Natural();
             PlaceSides();
             Fade();
             Run(true);
