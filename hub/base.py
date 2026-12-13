@@ -656,7 +656,24 @@ KEPT_LINES = 40  # how many of the last lines said are kept across a restart
 BUSY = ("working", "needs_you")  # states of a session in the middle of a turn
 # Speech kind -> overlay glyph. None: the session's own state (a side answer comes while it works on).
 FLASH_LOOK = {"allowed": "done", "denied": "failed", "progress": "working", "aside": None}
-NUMBER_WORDS = ("One", "Two", "Three", "Four")
+NUMBER_WORDS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve")
+
+
+def roll_call(sessions: list) -> str:
+    """The roll call key's line, from each session's (name as said, state), in the bar's order:
+    those that need you first and by name, then those that failed, then the rest counted. One
+    of a kind is named. A turn that ended with its work still running counts as working."""
+    def said(states: tuple, one: str, many: str, named: bool) -> str:
+        names = [who for who, state in sessions if state in states]
+        if len(names) < 2:
+            return f"{names[0]} {one}." if names else ""
+        count = NUMBER_WORDS[len(names) - 1] if len(names) <= len(NUMBER_WORDS) else str(len(names))
+        return f"{count} {many}" + (": " + ", ".join(names) if named else "") + "."
+
+    parts = (said(("needs_you",), "needs you", "need you", True), said(("failed",), "failed", "failed", True),
+             said(("working", "background"), "is working", "are working", False),
+             said(("done",), "is done", "are done", False), said(("idle",), "is idle", "are idle", False))
+    return " ".join(p[0].upper() + p[1:] for p in parts if p) or "No sessions are open."
 
 
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")

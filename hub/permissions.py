@@ -479,6 +479,8 @@ class Permissions:
             self.choose(int(name[6:]))
         elif name == "repeat":
             self.repeat()
+        elif name == "roll_call":
+            self.roll_call()
         elif name == "talk":
             self.talk_start()
         elif name == "talk_end":

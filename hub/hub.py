@@ -927,6 +927,19 @@ class Hub(Permissions, Talk):
         self._replay(entry, "repeat")
         return True
 
+    def roll_call(self) -> str:
+        """The roll call key: where every session stands, in one line (`base.roll_call`), in
+        the default voice as it is no session's line. A session muted alone is counted: the
+        line answers a key. With the voice off for all it is not said. Pressed again while it
+        is heard it starts over, as a replay does."""
+        with self.lock:
+            line = base.roll_call([(self._who(s), "needs_you" if self._asks(s) else s.state)
+                                   for s in self.sessions.by_id.values()])
+        if not self._muted():
+            self.speech.drop_src("roll_call")
+            self.speech.put(Utterance(text=line, voice=self.cfg.default_voice, kind="notice", src="roll_call"))
+        return line
+
     def _replay(self, entry: dict, src: str) -> None:
         """Say a line from the history again. It belongs to its session like the first time, so
         the overlay shows it at that session's light."""
@@ -1380,9 +1393,13 @@ class Hub(Permissions, Talk):
         else:
             # At the end of its own turn the state already says "done" here, while a request of
             # one of its agents is still open.
-            asks = s.state == "needs_you" or s.id in self._prompt_open or any(r.session == s.id for r in self.requests)
             self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry, label=label),
-                            keep_asks=asks)
+                            keep_asks=self._asks(s))
+
+    def _asks(self, s) -> bool:
+        """The session needs you: by its state, or a request of one of its agents is open while
+        its own turn works on or is over. Call with the lock held."""
+        return s.state == "needs_you" or s.id in self._prompt_open or any(r.session == s.id for r in self.requests)
 
     def _who(self, s) -> str:
         """Who a session is, in a line said in English in its own voice: its title, or its

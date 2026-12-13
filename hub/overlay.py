@@ -215,6 +215,8 @@ DEFAULTS = {
                 # Go to the terminal of the session in focus; claimed only while an editor with the
                 # Sidetone extension holds that terminal. No key unless you give it one.
                 "jump": "",
+                # Says where every session stands, in one line. No key unless you give it one.
+                "roll_call": "",
                 # Open and close the settings window.
                 "settings": "Ctrl+Alt+S",
                 # /clear for the session in focus, pressed twice; claimed only while that session's

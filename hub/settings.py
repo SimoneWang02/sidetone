@@ -363,6 +363,7 @@ SECTIONS = [
         hotkey("mute", "Mute", "Turns the voice off for every session, and on again."),
         hotkey("mute_session", "Mute One Session", "Turns the voice off for the session in focus only, and on again. The others go on speaking."),
         hotkey("repeat", "Say It Again", "Repeats the last line of the session in focus."),
+        hotkey("roll_call", "Roll Call", "Says where every session stands in one line, those that need you first."),
         heading("keys.answering", "Answering"),
         hotkey("allow", "Allow", "Allows what a session asks to do. With answers to tick, it confirms them."),
         hotkey("deny", "Deny", "Refuses what a session asks to do."),
