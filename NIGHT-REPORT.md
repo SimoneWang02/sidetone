@@ -44,7 +44,9 @@ Ranked by how much it would hurt a user.
    GB. **Fixed** (1e5410f): 1.74 GB. The live hub holds 5.4 GB tonight (peak 6.9 GB).
 4. **Small, in the hub's file, sent to it:** a hold of the talk key that spans the moment the
    10-minute timer fires lets Whisper go mid-hold; the words then wait for a new load, about
-   2.5 s (`hub/talk.py:62`, read in the code, not reproduced).
+   2.5 s (`hub/talk.py:62`). Fixed by the hub session on `swarm/hub` (`Talk._unload_later`).
+5. **A test that fails on a busy machine** (`tests/test_clone.py:265`, found by the scout
+   session): a race in the test, not the product. **Fixed.**
 
 ## 2. Built
 
@@ -54,9 +56,13 @@ Ranked by how much it would hurt a user.
 | 1e5410f | Letting Whisper go hands the freed memory back (`malloc_trim`) | Hub-like process after letting go, three times: 3.03 to 3.17 GB before, 1.74 GB after (card); 1.09 to 1.15 GB before, 0.66 to 0.72 GB after (processor). The trim takes 0.03 to 0.07 s, in the timer's thread |
 | 49408c1 | `SpeechQueue.warm()`: one short sentence made and thrown away, unless a line is being said or waits | `WarmingTheVoice` (3 tests, fail without it). After a reclaim, the next line: 191 to 247 ms without, 47 to 111 ms with `warm()` 1.5 s before (two runs of five lines each, the real engine) |
 
-**49408c1 needs one line in the hub's file**: `self.speech.warm()` where a prompt is sent
-(`hub/hub.py:350`). Asked of the hub session in its inbox at 01:35. Without that line the method
-is unused; I take it out if the hub session declines.
+| 8cb8289 | `warm()` does nothing within 5 minutes of a sentence made (asked by the orchestrator and the hub session: the hub calls it at every prompt, and on a processor-only machine each throwaway sentence is real work) | `WarmingTheVoice.test_not_within_five_minutes_of_a_sentence_made` fails without it. The threshold from `voice.log`: under 5 minutes 2 % of first lines were late, after 30+ minutes 27 % |
+| 76b500a | `tests/test_clone.py`: the clone test waits for the redraw back to Voices, not any redraw (a race in the test, found by the scout session) | The scout's `repro_clone.py` (on `swarm/scout`) fails every time before, passes 3 of 3 after; all of `test_clone.py` passes |
+
+**`warm()` needs one line in the hub's file**: `self.speech.warm()` where a prompt is sent
+(`hub/hub.py`, `_apply`, `if event == "UserPromptSubmit":`, after the line that sets
+`s.turn_started`). The hub session agreed and carries it in its report "for the merge" (it
+cannot add it on its own branch, where the method does not exist).
 
 ## 3. Measured
 
@@ -122,6 +128,9 @@ recordings since Dec 7 were all heard as English. Of all 1,079 kept recordings, 
 Italian ones ("Prototipo.", "e anche pagamento") have too few Italian words for the line guess;
 that only matters for lines, which come from Claude, not from you.
 
+**The warm-up does not change the language heard**: 4 of your Italian and 4 English recordings
+through the changed code, the first one right after the warm-up: all 8 heard as kept.
+
 **Where the features of Dec 10 meet** (`swarm-notes/meet.py`: the real `KokoroEngine` and
 `SpeechQueue`, a stand-in voice and a stand-in player that plays in real time, two sessions'
 lines queued): a tap of the talk key after A's last word does not bring A back; a tap during
@@ -156,10 +165,6 @@ played): `~/personal/sidetone-swarm/pictures/voice/`.
    game lacks. Setting: "Free the Chinese Voice After", minutes, 0 = keep it (today). The cost:
    the first Chinese line after it was let go waits for a load (5.3 s measured before). Size:
    a timer like Whisper's, about 15 lines.
-4. **If the hub session does not add the warm-up call** (section 2): the voice could instead
-   keep itself warm, a short sentence made and thrown away after every 10 quiet minutes. No
-   hub change, but proving it needs an hour of real idle time per run, which I did not have
-   with one model lock for all.
 
 Measured and not proposed: Kokoro's smaller model files are slower here (fp16 on the card 167
 ms p50 against 89; int8 on the processor 3.7 s against 0.83). cuDNN's quicker algorithm choice
@@ -184,8 +189,6 @@ below what you said is heard (50 ms, Dec 7).
    wins. I recommend the second: drop the cut line when its session has a newer line that is
    not a hub answer. Rare (A must start a new turn during your hold). Reproduce: put A's line,
    `pause()`, put A's newer line, `resume(answering="b")`: said A old, A old, A new.
-3. **The hub's call to `warm()`** (section 2), if the hub session leaves it to you: one line;
-   I recommend it.
 
 ## 6. Proposed text for TODO.md / features.md
 
@@ -194,8 +197,9 @@ below what you said is heard (50 ms, Dec 7).
   every later one 0.2 s (2026-12-13, night swarm). Not on the processor, where it saved 0.05 s
   for 0.7 s. Letting the model go after `whisper_unload_minutes` also hands the freed memory
   back to the system (`malloc_trim`): a hub-like process kept 1.4 GB of it before."
-- features.md, `hub/tts.py`: "When a prompt is sent and nothing is being said, the voice makes
-  one short sentence and throws it away (`SpeechQueue.warm`, 2026-12-13): after a break WSL
+- features.md, `hub/tts.py`: "When a prompt is sent, nothing is being said and no sentence was
+  made in the last 5 minutes, the voice makes one short sentence and throws it away
+  (`SpeechQueue.warm`, `KokoroEngine.QUIET`, 2026-12-13): after a break WSL
   takes back the cached pages of the voice's libraries, and the first line read them from disk
   (191 to 247 ms in a test in place of about 60; in voice.log 30 % of first lines after 30
   minutes away were 150 ms or more late)."
@@ -213,5 +217,8 @@ below what you said is heard (50 ms, Dec 7).
   that waking without sound.
 - The warm-up's real effect after a real break: my test forces the reclaim; tomorrow's
   `voice.log` after the hub's call is added will say.
+- Whether Whisper's load at key-down is slower after a break (its 1.6 GB file read from disk
+  again): two cold loads took 4.3 s and 2.0 s, two warm ones 2.8 s and 3.1 s, on a busy
+  machine. Inconclusive.
 - Processor timings tonight ran with a load average of 18 to 27 (other sessions' tests): the
   ratios hold, the absolute numbers are high.
