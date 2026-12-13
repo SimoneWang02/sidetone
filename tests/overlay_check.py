@@ -688,6 +688,9 @@ for name, settle in (("done-seen-off", False), ("done-seen", True)):
     send(type="peek", on=True)
     shot(name + "-open", 0.6)
     send(type="peek", on=False)
+look(seen_done="firmer")  # Seen Done = Firmer: the seen check in white on a stronger ring
+shot("done-seen-firmer")
+look(seen_done="thin")
 send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="island", **HERE)
 shot("done-seen-island", 1.2)
 send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, layout="bar", **HERE)
@@ -1345,6 +1348,10 @@ if "--glass" in sys.argv:
         send(type="state", sessions=seen_rows(), history=HISTORY)
         time.sleep(0.8)
         glass_shot(f"glass-{kind}-done-seen")
+        send(type="config", seen_done="firmer")
+        time.sleep(0.5)
+        glass_shot(f"glass-{kind}-done-seen-firmer")
+        send(type="config", seen_done="thin")
 
 proc.stdin.close()
 try:

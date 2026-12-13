@@ -93,6 +93,7 @@ namespace ClaudeSpeaks
         // or a color of your own (waiting_color, "#RRGGBB").
         public static Color Waiting = Color.FromRgb(0xFF, 0x3B, 0x30);
         public static string WaitingMark = "number";  // or "clock", "dot"
+        public static bool SeenFirm;  // `seen_done: firmer`: a seen check in white on a stronger ring, which reads over a light window
         public static bool WaitingInside = true;  // `waiting_place: inside`: the number in the middle of a working light, not at its corner
         // How a working light moves (`working_motion`): calm = its arc goes round once in five
         // seconds, at one length | lively = round in 1.4 s, breathing, its dot beating.
@@ -514,11 +515,11 @@ namespace ClaudeSpeaks
                 }
                 case "done":
                 {
-                    if (Seen) dc.DrawEllipse(null, Ui.Line(tint, 0.5, 1.2), c, 13, 13);
+                    if (Seen) dc.DrawEllipse(null, Ui.SeenFirm ? Ui.Line(tint, 0.8, 1.5) : Ui.Line(tint, 0.5, 1.2), c, 13, 13);
                     else dc.DrawEllipse(Ui.Alpha(tint, 0.26), Ui.Line(tint, 0.95, 1.5), c, 13, 13);
                     // The check is drawn stroke by stroke when the turn ends.
                     double drawn = Ui.EaseOut(age / 0.35), first = Math.Min(1, drawn / 0.4), second = Ui.Clamp((drawn - 0.4) / 0.6);
-                    Pen pen = Seen ? Ui.Line(tint, 0.75, 1.5) : Ui.Line(Colors.White, 0.95, 2.3);
+                    Pen pen = !Seen ? Ui.Line(Colors.White, 0.95, 2.3) : Ui.SeenFirm ? Ui.Line(Colors.White, 0.8, 1.7) : Ui.Line(tint, 0.75, 1.5);
                     double k = Seen ? 0.85 : 1;
                     Point p0 = new Point(c.X - 5.6 * k, c.Y + 0.4 * k), p1 = new Point(c.X - 1.8 * k, c.Y + 4.4 * k), p2 = new Point(c.X + 5.8 * k, c.Y - 4.2 * k);
                     dc.DrawLine(pen, p0, new Point(p0.X + (p1.X - p0.X) * first, p0.Y + (p1.Y - p0.Y) * first));
@@ -3966,6 +3967,7 @@ namespace ClaudeSpeaks
                         string cover = Str(msg, "waiting_cover");
                         Ui.WaitingCover = cover == "each" || cover == "first" ? cover : "never";
                     }
+                    if (msg.ContainsKey("seen_done")) Ui.SeenFirm = Str(msg, "seen_done") == "firmer";
                     if (msg.ContainsKey("waiting_place")) Ui.WaitingInside = Str(msg, "waiting_place") != "corner";
                     if (msg.ContainsKey("waiting_mark"))
                     {

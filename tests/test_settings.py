@@ -81,6 +81,15 @@ class Offered(SettingsCase):
         settings.apply(hub, "overlay.character", "familiars")
         self.assertEqual(set(idle().values()), {None})
 
+    def test_seen_done_keeps_the_thin_check_and_is_faint_while_checks_do_not_settle(self):
+        hub = self.make()
+        row = lambda: next(i for s in settings.describe(hub) for i in s["items"] if i["key"] == "overlay.seen_done")
+        self.assertEqual((row()["value"], row().get("idle")), ("thin", None))
+        self.assertIsNone(hub.set_setting("overlay.seen_done", "firmer"))
+        self.assertEqual(hub.cfg.overlay["seen_done"], "firmer")
+        settings.apply(hub, "overlay.settle_seen", False)
+        self.assertEqual(row()["idle"], "With Settle Done Once Seen on.")
+
     def test_what_a_new_install_has_is_among_the_choices(self):
         hub = self.make()
         for section in settings.describe(hub):

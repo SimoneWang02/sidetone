@@ -275,6 +275,10 @@ SECTIONS = [
                "the color of its name in the details and of its terminal."),
         switch("overlay.settle_seen", "Settle Done Once Seen", "A finished session keeps its full check until you have seen it: "
                "chosen it, gone to its terminal, or been at it as it finished. Then its check settles to a thin outline."),
+        {**choice("overlay.seen_done", "Seen Done", "The check of a session you have seen: a thin green outline, or a firmer "
+               "ring with a white check, which reads better over a light window.",
+               ("thin", "Thin Green"), ("firmer", "Firmer")),
+         "needs": ["overlay.settle_seen", False, "With Settle Done Once Seen on."]},
         switch("overlay.mode_label", "Permission Mode by the Name", "A small tag after a session's name in the details and the bubble when it "
                "is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt."),
         switch("overlay.muted_session_mark", "Muted Sessions on the Bar", "A small struck-out speaker on the light of a session you muted by itself. "

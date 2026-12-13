@@ -59,6 +59,9 @@ DEFAULTS = {
     # A session's check of "done" settles to a thin outline once you have seen how its turn ended
     # (Hub._at), so that the result you have not seen is the brightest. False = every check full.
     "settle_seen": True,
+    # How a seen check is drawn: thin (a green outline, faint over a light window behind the
+    # glass: 1.6 to 1 over white) | firmer (a white check on a stronger ring: 3.4 to 1).
+    "seen_done": "thin",
     # A small pixel-art figure beside the speech bubble that acts what its session is doing
     # (hub/characters.py): none | familiars | operators | sketch (hub/sketch.py). None by default,
     # so that what people know does not change by itself.
