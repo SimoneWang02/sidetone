@@ -41,11 +41,85 @@ if [ $hooks_only = 0 ]; then
   fi
   command -v uv >/dev/null || { echo "Missing: uv (https://docs.astral.sh/uv/). Install it, then run this again." >&2; exit 1; }
   command -v parec >/dev/null || echo "Note: parec not found, so push-to-talk will be off."
+fi
 
+# Every question comes first and the downloads after them, so that someone who walks away
+# during the downloads comes back to an install that is done, not to a question.
+py=$KOKORO_DIR/venv/bin/python
+stt() { local code=$1; shift; "$py" -I -c "import sys; sys.path.insert(0, sys.argv[1]); import stt; $code" "$ROOT/hub" "$@"; }
+
+# Which languages push-to-talk listens for. The speech model is told which ones to expect, so
+# a short recording is not taken for a language you never speak. Asked once, of a person at a
+# terminal: a choice already in config.json (or --languages) is kept.
+# Each language's voices are fetched when it is turned on (Chinese about 430 MB), with the
+# downloads below; here a code is only checked. Python may not be set up yet: any python3 can check.
+languages_known() {
+  local py=$py
+  [ -x "$py" ] || py=$(command -v python3) || return 0
+  stt "
+try: stt.setup(sys.argv[2])
+except ValueError as e: sys.exit(str(e))" "$1"
+}
+if [ -n "$languages" ]; then
+  languages_known "$languages" || exit 2
+elif [ $hooks_only = 0 ] && [ -t 0 ] && [ -t 1 ] &&
+     ! jq -e 'has("whisper_model") or has("whisper_language")' "$CONFIG" >/dev/null 2>&1; then
+  echo "Which languages will you speak to it? Name only those, so a short recording is not taken for another language."
+  echo "Its spoken lines are in these languages only. English and Italian come with it; Chinese is about 430 MB more."
+  for _ in 1 2 3; do
+    read -r -p "Language codes, for example en or en,it (Enter = en): " answer || answer=
+    languages_known "${answer:-en}" && languages=${answer:-en} && break
+  done
+  echo "Change it any time with: sidetone languages en,it"
+fi
+
+# Push-to-talk and the voice on an NVIDIA graphics card: a larger speech model that gets more
+# words right, as fast as the small one on the processor, and each spoken line starting sooner
+# (whisper_device and voice_device "auto" use the card once this is installed). It needs
+# NVIDIA's CUDA libraries and onnxruntime-gpu in the environment, about 2.9 GB, and the model,
+# 1.6 GB, so it is asked, and only where a card is found; with nobody to ask it is left out.
+if [ $hooks_only = 1 ] || [ $gpu = no ] || ! command -v parec >/dev/null; then
+  gpu=no
+else
+  smi=$(command -v nvidia-smi || echo /usr/lib/wsl/lib/nvidia-smi)
+  card=$("$smi" --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1) || card=
+  if [ -z "$card" ]; then
+    [ $gpu = yes ] && echo "Note: no NVIDIA graphics card found, so push-to-talk stays on the processor."
+    gpu=no
+  elif [ -x "$py" ] && [ "$(stt 'print(len(stt.gpu_libraries()))')" != 0 ]; then
+    gpu=yes  # installed before: kept, and the model fetched if it is missing
+  elif [ $gpu = ask ] && [ $models = 1 ] && [ -t 0 ] && [ -t 1 ]; then
+    echo "Found an NVIDIA graphics card ($card). Push-to-talk and the voice can run on it: a larger"
+    echo "speech model that gets more words right, and each spoken line starting sooner."
+    echo "It needs about 4.5 GB of downloads."
+    read -r -p "Use the graphics card? (Enter = yes, n = no): " answer || answer=n
+    case $answer in ""|[Yy]*) gpu=yes ;; *) gpu=no; echo "Left out. Any time later: ./install.sh --gpu" ;; esac
+  fi
+fi
+
+# The VS Code extension: it tells the hub which terminal you are in, so going to a terminal
+# gives the session running there the focus, and it types Escape into a session's terminal
+# when the cancel key stops it. Only where VS Code's `code` command is found.
+# Asked once, of a person at a terminal; an extension that is already there is brought up to
+# date without asking. With nobody to ask and no option given, VS Code is left alone.
+if [ $vscode = ask ]; then
+  if [ $hooks_only = 1 ] || ! [ -t 0 ] || ! [ -t 1 ] || ! command -v code >/dev/null 2>&1; then
+    vscode=no
+  elif code --list-extensions 2>/dev/null | grep -qix "$EXTENSION"; then
+    vscode=yes
+  else
+    echo "VS Code is here. Its Sidetone extension tells the hub which terminal you are in, so going to a terminal gives its session the focus, and it lets the cancel key stop a session at once."
+    read -r -p "Install the extension? (Enter = yes, n = no): " answer || answer=n
+    case $answer in ""|[Yy]*) vscode=yes ;; *) vscode=no; echo "Not installed. Any time later: sidetone vscode install" ;; esac
+  fi
+fi
+
+# The downloads.
+if [ $hooks_only = 0 ]; then
   echo "Python environment in $KOKORO_DIR/venv"
   mkdir -p "$KOKORO_DIR"
-  [ -x "$KOKORO_DIR/venv/bin/python" ] || uv venv --python 3.12 "$KOKORO_DIR/venv"
-  uv pip install --quiet --python "$KOKORO_DIR/venv/bin/python" kokoro-onnx faster-whisper
+  [ -x "$py" ] || uv venv --python 3.12 "$KOKORO_DIR/venv"
+  uv pip install --quiet --python "$py" kokoro-onnx faster-whisper
 
   if [ $models = 1 ]; then
     for file in kokoro-v1.0.onnx voices-v1.0.bin; do
@@ -57,71 +131,32 @@ if [ $hooks_only = 0 ]; then
   fi
 fi
 
-# Which languages push-to-talk listens for. The speech model is told which ones to expect, so
-# a short recording is not taken for a language you never speak. Asked once, of a person at a
-# terminal: a choice already in config.json (or --languages) is kept.
-# Each language's voices are fetched when it is chosen (Chinese about 430 MB), not before.
 nofetch=; [ $models = 1 ] || nofetch=--no-download
-if [ -n "$languages" ]; then
-  "$ROOT/bin/sidetone" languages "$languages" $nofetch || exit 2
-elif [ $hooks_only = 0 ] && [ -t 0 ] && [ -t 1 ] &&
-     ! jq -e 'has("whisper_model") or has("whisper_language")' "$CONFIG" >/dev/null 2>&1; then
-  echo "Which languages will you speak to it? Name only those, so a short recording is not taken for another language."
-  echo "Its spoken lines are in these languages only. English and Italian come with it; Chinese is about 430 MB more."
-  for _ in 1 2 3; do
-    read -r -p "Language codes, for example en or en,it (Enter = en): " languages || languages=
-    "$ROOT/bin/sidetone" languages "${languages:-en}" $nofetch && break
-  done
-  echo "Change it any time with: sidetone languages en,it"
-fi
+[ -z "$languages" ] || "$ROOT/bin/sidetone" languages "$languages" $nofetch || exit 2
 
 # The speech model for push-to-talk. Without this it is fetched at the first hold of the talk
 # key, which then seems to do nothing for as long as the download takes.
 if [ $hooks_only = 0 ] && [ $models = 1 ] && command -v parec >/dev/null; then
   model=$(jq -r '.whisper_model // empty' "$CONFIG" 2>/dev/null) || model=
   echo "Fetching the speech model ${model:=small.en} for push-to-talk (several hundred MB the first time)"
-  "$KOKORO_DIR/venv/bin/python" -I -c 'import sys; from faster_whisper import download_model; download_model(sys.argv[1])' "$model" >/dev/null 2>&1 ||
+  "$py" -I -c 'import sys; from faster_whisper import download_model; download_model(sys.argv[1])' "$model" >/dev/null 2>&1 ||
     echo "Note: that did not work now; it will be fetched at the first push-to-talk instead."
 fi
 
-# Push-to-talk and the voice on an NVIDIA graphics card: a larger speech model that gets more
-# words right, as fast as the small one on the processor, and each spoken line starting sooner
-# (whisper_device and voice_device "auto" use the card once this is installed). It needs
-# NVIDIA's CUDA libraries and onnxruntime-gpu in the environment, about 2.9 GB, and the model,
-# 1.6 GB, so it is asked, and only where a card is found; with nobody to ask it is left out.
-if [ $hooks_only = 0 ] && [ $gpu != no ] && command -v parec >/dev/null; then
-  py=$KOKORO_DIR/venv/bin/python
-  stt() { "$py" -I -c "import sys; sys.path.insert(0, sys.argv[1]); import stt; $1" "$ROOT/hub"; }
-  smi=$(command -v nvidia-smi || echo /usr/lib/wsl/lib/nvidia-smi)
-  card=$("$smi" --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1) || card=
-  if [ -z "$card" ]; then
-    [ $gpu = yes ] && echo "Note: no NVIDIA graphics card found, so push-to-talk stays on the processor."
-  else
-    if [ "$(stt 'print(len(stt.gpu_libraries()))')" != 0 ]; then
-      gpu=yes  # installed before: kept, and the model fetched if it is missing
-    elif [ $gpu = ask ] && [ $models = 1 ] && [ -t 0 ] && [ -t 1 ]; then
-      echo "Found an NVIDIA graphics card ($card). Push-to-talk and the voice can run on it: a larger"
-      echo "speech model that gets more words right, and each spoken line starting sooner."
-      echo "It needs about 4.5 GB of downloads."
-      read -r -p "Use the graphics card? (Enter = yes, n = no): " answer || answer=n
-      case $answer in ""|[Yy]*) gpu=yes ;; *) gpu=no; echo "Left out. Any time later: ./install.sh --gpu" ;; esac
-    fi
-    if [ $gpu = yes ]; then
-      echo "Installing NVIDIA's libraries for the graphics card (about 2.9 GB the first time)"
-      read -r -a packages <<< "$(stt 'import gpu; print(" ".join(gpu.VOICE_PACKAGES))')"
-      uv pip install --quiet --python "$py" "${packages[@]}"
-      # onnxruntime-gpu is the same module as onnxruntime, which kokoro-onnx and faster-whisper
-      # bring (again, at every run of this script): that one goes, and this one is put back whole.
-      ort=$(stt 'import gpu; print(gpu.ONNXRUNTIME)')
-      uv pip uninstall --quiet --python "$py" onnxruntime 2>/dev/null || true
-      uv pip install --quiet --python "$py" --reinstall-package onnxruntime-gpu "$ort"
-      if [ $models = 1 ]; then
-        gmodel=$(jq -r '.whisper_gpu_model // empty' "$CONFIG" 2>/dev/null) || gmodel=
-        echo "Fetching the speech model ${gmodel:=large-v3-turbo} for the graphics card (about 1.6 GB the first time)"
-        "$py" -I -c 'import sys; from faster_whisper import download_model; download_model(sys.argv[1])' "$gmodel" >/dev/null 2>&1 ||
-          echo "Note: that did not work now; it will be fetched at the first push-to-talk instead."
-      fi
-    fi
+if [ $gpu = yes ]; then
+  echo "Installing NVIDIA's libraries for the graphics card (about 2.9 GB the first time)"
+  read -r -a packages <<< "$(stt 'import gpu; print(" ".join(gpu.VOICE_PACKAGES))')"
+  uv pip install --quiet --python "$py" "${packages[@]}"
+  # onnxruntime-gpu is the same module as onnxruntime, which kokoro-onnx and faster-whisper
+  # bring (again, at every run of this script): that one goes, and this one is put back whole.
+  ort=$(stt 'import gpu; print(gpu.ONNXRUNTIME)')
+  uv pip uninstall --quiet --python "$py" onnxruntime 2>/dev/null || true
+  uv pip install --quiet --python "$py" --reinstall-package onnxruntime-gpu "$ort"
+  if [ $models = 1 ]; then
+    gmodel=$(jq -r '.whisper_gpu_model // empty' "$CONFIG" 2>/dev/null) || gmodel=
+    echo "Fetching the speech model ${gmodel:=large-v3-turbo} for the graphics card (about 1.6 GB the first time)"
+    "$py" -I -c 'import sys; from faster_whisper import download_model; download_model(sys.argv[1])' "$gmodel" >/dev/null 2>&1 ||
+      echo "Note: that did not work now; it will be fetched at the first push-to-talk instead."
   fi
 fi
 
@@ -165,22 +200,7 @@ for name in sidetone st; do
   case ":$PATH:" in *":$BIN:"*) try=$name ;; *) echo "Note: $BIN is not on your PATH, so '$name' will not be found yet." ;; esac
 done
 
-# The VS Code extension: it tells the hub which terminal you are in, so going to a terminal
-# gives the session running there the focus, and it types Escape into a session's terminal
-# when the cancel key stops it. Only where VS Code's `code` command is found.
-# Asked once, of a person at a terminal; an extension that is already there is brought up to
-# date without asking. With nobody to ask and no option given, VS Code is left alone.
-if [ $vscode = ask ]; then
-  if [ $hooks_only = 1 ] || ! [ -t 0 ] || ! [ -t 1 ] || ! command -v code >/dev/null 2>&1; then
-    vscode=no
-  elif code --list-extensions 2>/dev/null | grep -qix "$EXTENSION"; then
-    vscode=yes
-  else
-    echo "VS Code is here. Its Sidetone extension tells the hub which terminal you are in, so going to a terminal gives its session the focus, and it lets the cancel key stop a session at once."
-    read -r -p "Install the extension? (Enter = yes, n = no): " answer || answer=n
-    case $answer in ""|[Yy]*) vscode=yes ;; *) vscode=no; echo "Not installed. Any time later: sidetone vscode install" ;; esac
-  fi
-fi
+# The VS Code extension, as asked above.
 if [ $vscode = yes ]; then
   if ! command -v code >/dev/null 2>&1; then
     echo "Note: no 'code' command here, so the VS Code extension was not installed. In a VS Code terminal: sidetone vscode install"

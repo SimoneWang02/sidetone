@@ -88,13 +88,14 @@ class Installing(unittest.TestCase):
         with open(self.settings) as f:
             self.assertEqual(json.load(f)["env"]["CLAUDE_CODE_ENABLE_TELEMETRY"], "1")
 
-    def at_a_terminal(self, *args, typed=""):
+    def at_a_terminal(self, *args, typed="", options=("--no-models", "--languages", "en")):
         """A whole install as a person at a terminal would run it, minus the downloads: `uv`
         and the Python it would have set up are stand-ins. Returns what the terminal showed."""
-        self.stand_in("uv")
-        self.stand_in(os.path.join("..", "kokoro", "venv", "bin", "python"))
+        for name in ("uv", os.path.join("..", "kokoro", "venv", "bin", "python")):
+            if not os.path.exists(os.path.join(self.bin, name)):
+                self.stand_in(name)
         ours, theirs = pty.openpty()
-        process = subprocess.Popen([os.path.join(ROOT, "install.sh"), "--no-models", "--languages", "en", *args],
+        process = subprocess.Popen([os.path.join(ROOT, "install.sh"), *options, *args],
                                    env=self.env, stdin=theirs, stdout=theirs, stderr=theirs, close_fds=True)
         os.close(theirs)
         os.write(ours, typed.encode())
@@ -114,6 +115,31 @@ class Installing(unittest.TestCase):
         os.close(ours)
         self.assertEqual(process.wait(timeout=10), 0, shown.decode(errors="replace"))
         return shown.decode(errors="replace")
+
+    def test_every_question_comes_before_the_first_download(self):
+        # It asked about the languages after setting up Python and fetching the voice (350 MB),
+        # and about the graphics card after the speech model: someone who walked away came back
+        # to a question, and the downloads after it not begun.
+        self.vs_code()
+        self.stand_in("uv", "#!/bin/sh\necho FETCHED by uv\n")
+        self.stand_in("curl", '#!/bin/sh\necho FETCHED by curl\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && echo x > "$2"; shift; done\n')
+        self.stand_in("nvidia-smi", "#!/bin/sh\necho Stand-in RTX\n")
+        self.stand_in(os.path.join("..", "kokoro", "venv", "bin", "python"),  # no graphics libraries yet
+                      '#!/bin/sh\ncase "$*" in *gpu_libraries*) echo 0 ;; *download_model*) echo FETCHED by python ;; esac\n')
+        shown = self.at_a_terminal(typed="en\nn\nn\n", options=())
+        first = shown.find("FETCHED")
+        self.assertGreater(first, 0, shown)
+        for question in ("Which languages", "Use the graphics card?", "Install the extension?"):
+            self.assertIn(question, shown[:first], shown)
+        self.assertIn("Done.", shown)
+
+    def test_a_wrong_language_code_stops_the_install_before_anything_is_fetched(self):
+        self.stand_in("uv", "#!/bin/sh\necho FETCHED by uv\n")
+        done = self.run_it("install.sh", "--languages", "en,xx")
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertIn("xx", done.stderr)
+        self.assertNotIn("FETCHED", done.stdout)
+        self.assertFalse(os.path.exists(self.settings))
 
     def asked_of_code(self):
         if not os.path.exists(self.log):
