@@ -23,6 +23,10 @@ below; sent to `inbox/overlay.md`).
 02:45: the orchestrator's second check (7f3a5c5, 9090fa2, aa279ed) done: all three right; one
 small gap found beside aa279ed (D11). Section "Second check of swarm/overlay"; sent to
 `inbox/overlay.md`.
+06:40: the morning job done: Seen Done (`swarm/overlay` c55db82) pictured against main and at
+1, 5 and 20 sessions; the wording of Seen Done and Roll Call checked. Voice Instruction at Start
+had not landed on `swarm/hooks` (looked at 06:35). Section "Morning check"; sent to
+`inbox/overlay.md` and `inbox/hub.md`. No `--glass` pictures (the display is asleep).
 
 ## The point, in four lines
 
@@ -252,6 +256,46 @@ names Go to the Terminal). Pictures in `~/personal/sidetone-swarm/pictures/desig
   nothing to answer. Proposed to the overlay session: "Not reset: Ctrl+Alt+R, Say It Again's own
   key, is Go to the Terminal's in config.json (jump)." under Say It Again's line.
 
+## Morning check: Seen Done and the new settings lines (asked by the orchestrator, 06:23)
+
+Pictures in `~/personal/sidetone-swarm/pictures/design/check3/`, all opaque (the overlay's own
+windows; no glass picture, the display is asleep): `main/` at 85899a1 and `branch/` at c55db82
+(`overlay_check.py --only=done-seen`), `probe/` for one and twenty sessions
+(`swarm-notes/seen_shot.py`), `settings/` for the window (`swarm-notes/settings_lines_shot.py`),
+side by side in `sheet-1-5.png` and `sheet-20.png`.
+
+- **Seen Done at its default (Thin Green) is today's look, to the pixel.** Of main's five
+  done-seen views against the branch's, the two seen lights are identical in every one; the
+  pixels that differ are all in the moving lights beside them (the working arc, the new done's
+  check, the needs-you pulse; bounding boxes from y 103 in the bar, x 101 in the island).
+- **Firmer reads at every size.** The white check stands out on the ring at 1, 5 and 20 sessions
+  (at twenty the bar is drawn at 63 %, lights 17 px). Worked out as last night (ink over the
+  background read from the pictures): check **9.8 to 1** on the opaque bar (thin 4.1), 8.0 over
+  a dark window (3.4), **3.4 over a white one (1.6)**; ring 4.5 / 3.7 / 1.6 (thin 2.6 / 2.3 /
+  1.3). The strongest drawn pixel of the check at twenty: 9.2 to 1 (thin 3.8).
+- **A new done stays the brightest done, clearly on the opaque bar and over a dark window,
+  barely over a white one.** Mean gray inside the light: new done 82, Firmer seen 65, thin seen
+  55, a working light 66 (five sessions; 87 / 65 / 56 at twenty). The new done keeps its fill,
+  full size and a 2.3 px check. But over a white window its fill is 1.17 to 1 and its check 3.5,
+  against Firmer's 3.4: the two then differ only by stroke (2.3 px against 1.7) and size (100 %
+  against 85 %). Today's thin seen does not have this problem only because it is not there at
+  all (1.6). To look at live once the screen is awake; if the two look alike, Firmer's check at
+  65 % would keep it near 3 to 1 over white and further from the new one (a number, no picture).
+- **The Seen Done line reads well**, two lines, nothing cut, faint with "With Settle Done Once
+  Seen on." while the switch is off (`settings/settings-marks*.png`). Title case right; 25 words,
+  one sentence. One mismatch beside it: **Settle Done Once Seen still ends "Then its check settles
+  to a thin outline."**, which is no longer true with Firmer. Proposed: "Then its check settles to
+  an outline." (`hub/settings.py:276`, `swarm/overlay`). Sent to `inbox/overlay.md`.
+- **Roll Call reads well** (`swarm/hub` 0c5568b, Keys, last under Speaking, "No key"; one
+  line, 13 words, `settings/settings-keys.png`). One small wording: "Says where every session
+  stands in one line" can be read as the sessions standing in a line. Proposed: "Says in one line
+  where every session stands, those that need you first." The name is the only noun among the
+  key names (Talk, Mute, Say It Again); kept, since the description says what it does at once.
+  The spoken words (`base.roll_call`) read right for one, several and none ("api needs you.",
+  "Two need you: api, docs.", "No sessions are open."). Sent to `inbox/hub.md`.
+- **Voice Instruction at Start**: not on `swarm/hooks` at 06:35 (its last commit 07a81fa, no
+  settings line in its worktree). Not checked.
+
 ## 2. Built
 
 Nothing: this session changes no code (brief).
@@ -407,3 +451,6 @@ For `docs/dev/features.md`, under "Settle Done Once Seen":
 - The settings pages below their first screen were read in `settings.SECTIONS`, not seen.
 - Characters (off by default) were not reviewed.
 - Words outside the overlay (the CLI, install, README): Dec 7 covered them; not redone.
+- Seen Done = Firmer on the real glass, over white and over dark: not pictured (the display is
+  asleep; a glass picture would copy the author's screen). The numbers over white and dark are
+  worked out from last night's glass pictures. Firmer in the island: same drawing, not pictured.
