@@ -89,6 +89,45 @@ class TheFirstPassAfterALoad(unittest.TestCase):
         self.assertIsNotNone(t._model)
 
 
+class WarmingTheVoice(unittest.TestCase):
+    """After a break WSL takes back the pages of the libraries the voice runs on, and the first
+    line read them from disk again. A prompt sent means a line is likely soon: warm up then."""
+
+    def engine(self):
+        e = tts.KokoroEngine("", 1.0, "clone:Mine")
+        e.kokoro, e.voices = object(), {"af_heart", "am_adam"}
+        e.made = []
+        e._make = lambda text, voice: e.made.append((text, voice)) or b"\0\0"
+        e._ready = ("Next.", "am_adam", b"\1\1")
+        return e
+
+    def test_the_engine_makes_a_short_sentence_and_keeps_what_was_made_ahead(self):
+        e = self.engine()
+        e.warm()
+        self.assertEqual(e.made, [("Ready.", "af_heart")])  # a voice of Kokoro's own, not a copied one
+        self.assertEqual(e._ready, ("Next.", "am_adam", b"\1\1"))
+
+    def test_not_before_the_voice_is_loaded(self):
+        e = self.engine()
+        e.kokoro = None
+        e.warm()
+        self.assertEqual(e.made, [])
+
+    def test_the_queue_warms_only_when_nothing_is_being_said(self):
+        warmed = threading.Event()
+        engine = tts.NullEngine(duration=0.3)
+        engine.warm = warmed.set
+        queue = tts.SpeechQueue(engine)
+        self.addCleanup(queue.close)
+        queue.put(tts.Utterance(text="Now.", voice="af_heart", session="a"))
+        self.assertTrue(wait_for(lambda: queue.current is not None))
+        queue.warm()
+        self.assertFalse(warmed.wait(0.1))
+        self.assertTrue(queue.wait_idle(5))
+        queue.warm()
+        self.assertTrue(warmed.wait(2))
+
+
 class FreeingTheModelWhileItWorks(unittest.TestCase):
     """The model is let go 10 minutes after the last recording (`whisper_unload_minutes`); that
     timer ends only when the next recording is written down, so it can fire during one."""

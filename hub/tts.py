@@ -404,6 +404,19 @@ class KokoroEngine:
         except Exception:  # noqa: BLE001  nothing to say aloud: speak() leaves that part out in its turn
             pass
 
+    def warm(self) -> None:
+        """Make a short sentence and throw it away. After a break WSL takes back the pages of the
+        libraries the voice runs on: the next line read them from disk, 200 ms on the card in
+        place of 50. In a voice of Kokoro's own: a copied voice would load Pocket TTS."""
+        voice = self.fallback_voice if self.fallback_voice in self.voices else min(self.voices, default="")
+        if self.kokoro is None or not voice:
+            return
+        try:
+            with self._making:
+                self._make("Ready.", voice)
+        except Exception:  # noqa: BLE001  only a head start
+            pass
+
     def time(self, text: str, voice: str) -> float:
         """Seconds this voice takes to make the sentence, not counting a wait for another one."""
         with self._making:
@@ -733,6 +746,14 @@ class SpeechQueue:
                     q.created += max(0.0, now - max(q.created, self._paused_at))
             self._paused = False
             self._cond.notify_all()
+
+    def warm(self) -> None:
+        """A line is likely soon (a prompt was sent): have the voice ready for it. Not while one is
+        said or waits: on the processor it would hold up that line's next part."""
+        with self._cond:
+            if self.current or self.queued or not hasattr(self.engine, "warm"):
+                return
+        threading.Thread(target=self.engine.warm, name="warm", daemon=True).start()
 
     def drop_src(self, src: str) -> None:
         """Forget the lines from one place (`src`), the one being spoken too: a preview pressed
