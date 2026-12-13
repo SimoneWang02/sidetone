@@ -455,7 +455,7 @@ class Chosen(SettingsCase):
         hub.cfg.overlay["hotkeys"]["jump"] = "Ctrl+Alt+R"
         self.assertIsNone(hub.set_setting("overlay.hotkeys.repeat", "Ctrl+Alt+J"))
         self.assertIsNone(hub.set_setting("overlay.hotkeys.layout", "Ctrl+Alt+T"))
-        self.assertIn("Ctrl+Alt+R is already the key for jump", hub.set_setting("reset", "Keys"))
+        self.assertIn("Ctrl+Alt+R is already the key for Go to the Terminal", hub.set_setting("reset", "Keys"))
         self.assertEqual((hub.cfg.overlay["hotkeys"]["layout"], hub.cfg.overlay["hotkeys"]["repeat"]), ("Ctrl+Alt+T", "Ctrl+Alt+J"))
 
     def test_the_overlay_is_told_of_its_own_settings_at_once(self):

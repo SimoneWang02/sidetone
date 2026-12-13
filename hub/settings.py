@@ -1364,7 +1364,8 @@ def _taken_by(hub, name: str, combo: str, leaving=()) -> str | None:
             continue
         if {name, other} & BAR_KEYS and {name, other} & ISLAND_KEYS:
             continue
-        label = next((i["name"] for _, s in SECTIONS for i in s if i["key"] == f"overlay.hotkeys.{other}"), other)
+        label = next((i["name"] for _, s in SECTIONS for i in s if i["key"] == f"overlay.hotkeys.{other}"),
+                     "Go to the Terminal" if other == "jump" else other)  # jump: only in config.json, under the name it had here
         return f"{has} is already the key for {label}. Change that one first, or choose another."
     return None
 
