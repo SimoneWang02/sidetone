@@ -1477,6 +1477,22 @@ class PushToTalk(HubCase):
         """What the overlay was told about push-to-talk: (step, session, words) in order."""
         return [(m.get("state"), m.get("name", ""), m.get("text", "")) for m in self.overlay.of("talk")]
 
+    def test_holding_the_talk_key_keeps_the_speech_model(self):
+        """The model is let go a while after the last recording (`whisper_unload_minutes`). A
+        hold that began just before that lost it mid-hold, and its words waited for a new load."""
+        hub = self.make(whisper_unload_minutes=0.3 / 60)
+        gone = []
+        hub.transcriber.unload = lambda: gone.append(True)
+        hub.talk_start()
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: hub._unload is not None and not hub._transcribing))
+        time.sleep(0.2)
+        hub.talk_start()  # 0.1 s before the model would be let go
+        time.sleep(0.2)
+        self.assertEqual(gone, [], "let go while the key was held")
+        hub.talk_end()
+        self.assertTrue(wait_for(lambda: gone), "and let go a while after that recording")
+
     def test_a_prompts_line_that_waited_while_you_answered_it_is_not_said(self):
         """Claude Code's notice of a prompt can come while you hold the talk key to answer that
         prompt. Its line waited, and started the moment the key came up, before the hub knew

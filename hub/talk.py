@@ -65,6 +65,7 @@ class Talk:
         mic.start()
         if self.transcriber:  # load the model while the user is still speaking
             threading.Thread(target=self.transcriber.load, daemon=True).start()
+        self._unload_later()  # not in the middle of this hold
         self.publish()
         return True
 
@@ -119,6 +120,16 @@ class Talk:
             threading.Thread(target=self._transcribe, args=(pcm, said_to.id if said_to else None, heard),
                              daemon=True).start()
         self.publish()
+
+    def _unload_later(self) -> None:
+        """Free the speech model's memory `whisper_unload_minutes` from now, counted again from
+        each press of the talk key and each recording written down."""
+        if self._unload:
+            self._unload.cancel()
+        if self.transcriber and self.cfg.whisper_unload_minutes:
+            self._unload = threading.Timer(self.cfg.whisper_unload_minutes * 60, self.transcriber.unload)
+            self._unload.daemon = True
+            self._unload.start()
 
     def _resume_once_answered(self, sid: str) -> None:
         """Bring the voice back once the words said to `sid` are understood and dealt with (they
@@ -184,12 +195,7 @@ class Talk:
                                  f"{' as ' + heard if heard else ''}{leaned}: {text or '(nothing heard)'}")
         if text and self.cfg.keep_recordings:
             self._keep_recording(pcm, text, heard, session)
-        if self._unload:
-            self._unload.cancel()
-        if self.transcriber and self.cfg.whisper_unload_minutes:
-            self._unload = threading.Timer(self.cfg.whisper_unload_minutes * 60, self.transcriber.unload)
-            self._unload.daemon = True
-            self._unload.start()
+        self._unload_later()
         if job is not None and self._heard is not job:  # the cancel key, while this was being worked out
             log(self.cfg, "hub.log", "talk: cancelled before it was sent")
             return
