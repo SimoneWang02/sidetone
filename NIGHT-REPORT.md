@@ -13,8 +13,13 @@ step-2 mends are built: `install.sh` asks all its questions before it downloads 
 sentence. In a lab session I found one case where spoken words wait: a session open in two
 terminals, after one of them closes. That is the hub's code; it is in section 5 for you.
 
-Status: done at 02:10 (usage 45%). Every commit is pushed through the full tests. Nothing half
-done. The brief's four items are done; the list is finished.
+Later, from the inbox: **a commit or a push now leaves nothing in `/tmp`** (it was 355 folders,
+30 MB, a quick run; `/tmp` is memory here and had 3.4 GB of them by 02:17). One of my tests
+fetched the 338 MB voice into `/tmp` twice; it cannot now. The hub's commits are cross-read:
+nothing broken found.
+
+Status: done at 02:45 (usage 51% at 02:19). Every commit is pushed through the full tests.
+Nothing half done.
 
 ## 1. Found
 
@@ -30,6 +35,16 @@ Ranked by how much it would hurt a user.
 | 6 | Every hook forked a subshell to find its own folder (0.33 ms). | `hooks/lib.sh:3` | B3 |
 | 7 | `sidetone hub start` (and `say`, `demo`) in a run folder another user made said only "mkdir: Not a directory". A read-only `settings.json` made `install.sh`, `uninstall.sh` and `mode-events` say "settings-lib.sh: line 16: .../settings.json.tmp: Permission denied", about a file the person never made; a read-only folder, a bare `cp` line. | `hooks/lib.sh:31`, `hooks/settings-lib.sh:8,16` (before) | B6 |
 | 8 | A resumed session (`claude --resume`, `claude -c`) shows every earlier spoken line as a raw `<speak title="...">...</speak>` tag in its history: Claude Code replays the history without running the MessageDisplay hook. Seen on 2.1.346. No hook runs then, so the hooks cannot change it. | Claude Code | no: cannot be, from a hook; text for `facts.md` in section 6 |
+
+**Cross-review of the hub's commits** (`85899a1..swarm/hub`, read only; also in
+`inbox/hub.md`): nothing broken found. Each fix's hub change was taken back on a copy and its
+new tests run: all of them fail without the fix and pass with it (06da917, fc02515, cae4115,
+7d37b24, c48b2e4, 9237f9f, c8dd0c1). The speed change 53ddff6's test passes both ways, as it
+should. Where they meet the hooks: the new reads (`agent_id` on steps, requests and
+`SubagentStop`) come from Claude Code's payloads, which `report.sh` and `permission.sh` forward
+unchanged; no event, path or socket changed. One worry cleared: fc02515 resets its new
+`turn_ended` only on a prompt, which a turn woken by spoken words also sends (measured,
+`facts.md:876`).
 
 Found in my own changes on a second look, and fixed the same night (B7, B8): the language
 check could refuse every answer on a system whose `python3` is too old to read `stt.py`; the
@@ -48,6 +63,8 @@ table without `column` counted a Chinese character as one column (`column` count
 | B6 | 93f1475 "Plain sentences for a run folder that is not yours and a settings.json that cannot be written" | `SomeoneElsesRunFolder.test_the_command_says_in_a_sentence_why_no_hub_starts`, `test_a_settings_file_that_may_not_be_written_is_named_in_a_plain_sentence` (both fail before) |
 | B7 | 65e4657 "Two corrections to tonight's install.sh and status changes" | the status test now runs with a PATH that has no `column` at all, and fails on the old command; an old `python3` (a stand-in that fails as one does) no longer blocks the question |
 | B8 | 3714291 "sidetone: its own folder without bin/.. in it, and one dirname fewer" | the hub's command line, started through a link as `~/.local/bin/sidetone` is |
+| B10 | af8c834 "A commit or push leaves nothing in /tmp: the tests' folders go in the hook's own" | one quick run, as `pre-commit` makes it: left behind, before 355 folders, 30 MB; after nothing (section 3). Every test passes with a longer path than a real run has (sockets stay under 108 characters). Takes effect once on `main`: git runs the hooks of the main checkout |
+| B9 | 9f51557 "Install tests never fetch: a curl that fetches nothing for every one" | my wrong-code test stood in only `uv`; run against the old `install.sh` (to see it fail), the real `curl` fetched the 338 MB voice into `/tmp`, twice tonight (the voice session saw it) and the test still passed. Now every install test has a `curl` that fetches nothing: on the old script both B4 tests fail and nothing is fetched; on the new they pass |
 
 How each works, in a line:
 
@@ -137,6 +154,17 @@ environment so nothing reaches the live hub):
 | A permission prompt, the cancel key (`sidetone talk cancel`) | hub: "deny (the cancel key)", "stopped 2.8 s after the key"; the command was not run |
 | `/exit` | no listener or hook of mine left |
 
+**`/tmp` after one quick run of the tests** (the old and the new `.githooks/check.sh`, each
+sourced and run as `pre-commit` does, with `TMPDIR` an empty folder; the hook's own folder deleted
+as `pre-commit` does; all tests passed both times):
+
+| | Left in `/tmp` | Files and folders in them | Size |
+|---|---|---|---|
+| Before | 355 folders (275 `cs-test-*`, 13 `cs-test-_*`, 7 `cs-packs-*`, 5 `cs-sprites-*` …) | 8,579 | 30 MB |
+| After | nothing | 0 | 0 |
+
+A full run (`pre-push`) left about 680 folders and 35 MB before (the voice session's count).
+
 Also seen: every hook has `CLAUDE_PID` (its terminal's Claude process) and
 `CLAUDE_CODE_MESSAGING_SOCKET` in its environment (read from `/proc/<pid>/environ`).
 
@@ -159,7 +187,13 @@ Also seen: every hook has `CLAUDE_PID` (its terminal's Claude process) and
    message to an idle session, spoken words would not need a listener hook at all (found 3 and
    the `/clear` races would go). Undocumented and internal; worth an hour of the scout's time
    before the first public version, not more.
-4. **Not taken: the scout's proposal for `.githooks/pre-push`** (a new branch with only
+4. **The tests' own cleanup, the full mend for `/tmp`.** B10 covers the git hooks only: a plain
+   `python -m unittest discover -s tests` by hand still leaves about 680 folders and 35 MB in
+   `/tmp` a run. Each `tempfile.mkdtemp(prefix="cs-test-")` (66 in `tests/`, `test_hub.py:40` the
+   biggest, 311 a run) would get an `self.addCleanup(shutil.rmtree, path, True)` beside it, or one
+   shared `HubCase` helper. Not built: those files have several owners. Who it helps: whoever
+   runs the tests by hand, and every night of the swarm.
+5. **Not taken: the scout's proposal for `.githooks/pre-push`** (a new branch with only
    documentation still runs every test on its first push). Correct as proposed, but it saves
    one test run per new branch, for developers only, and needs a test with a bare repository
    to be safe. I left it; yours if the swarm nights go on.
