@@ -189,6 +189,34 @@ class HooksThatWaitForHours(unittest.TestCase):
             self.assertEqual(code.count("}"), 1, script)  # and it is not closed before its end
 
 
+class APrintModeSession(unittest.TestCase):
+    def test_its_listener_leaves_at_once(self):
+        # claude -p waits for its hooks: with a hub to listen on it never returned (2026-12-13).
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        hub = socket.socket(socket.AF_UNIX)  # takes the request and never answers, as a hub with no words
+        self.addCleanup(hub.close)
+        hub.bind(os.path.join(tmp, "hub.sock"))
+        hub.listen(4)
+        hub.settimeout(5)
+
+        def listener(entrypoint):
+            hook = subprocess.Popen([os.path.join(ROOT, "hooks", "listen.sh")], stdin=subprocess.PIPE,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True,
+                                    env={**os.environ, "CS_RUN": tmp, "CS_STATE": tmp, "HOME": tmp,
+                                         "CLAUDE_CODE_ENTRYPOINT": entrypoint})
+            self.addCleanup(hook.kill)
+            hook.stdin.write('{"hook_event_name": "SessionStart", "session_id": "s1"}')
+            hook.stdin.close()
+            return hook
+
+        typed = listener("cli")
+        hub.accept()[0].close()  # a typed session's listener asks the hub
+        typed.terminate()
+        typed.wait(5)
+        self.assertEqual(listener("sdk-cli").wait(5), 0)  # claude -p's
+
+
 class WithoutAHub(unittest.TestCase):
     """display.sh and speak.sh doing the hub's work themselves. No hub can be reached or started
     (the run folder cannot exist), and `say`, the first voice they look for, is a stand-in that

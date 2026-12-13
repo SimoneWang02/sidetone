@@ -11,6 +11,8 @@
 # session was woken with that error) and the words it had just been given were lost. A
 # function is read whole before it runs, so a listener keeps the script it started with.
 main() {
+  # claude -p waits for this hook (2.1.346, measured): with a hub to listen on, it never returned.
+  [ "${CLAUDE_CODE_ENTRYPOINT:-}" = sdk-cli ] && exit 0
   input=$(cat)
   . "${BASH_SOURCE[0]%/*}/lib.sh"
   # The first session after the hub went away starts it (report.sh --start) in the same moment
