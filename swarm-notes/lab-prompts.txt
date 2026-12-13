@@ -1,0 +1,141 @@
+# Lab, 2026-12-13 01:42-01:50: haiku (Claude Code 2.1.346) on a silent hub of its own.
+# events.log: what each hook was handed, stamped by the hook itself (an async hook's stamp can be up to 0.8 s late).
+1797144136.835 {"e":"SessionStart","tool":null,"n":null,"mode":null,"agent":null,"cmd":""}
+1797144151.235 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"auto","agent":null,"cmd":""}
+1797144153.181 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"curl -s -m 5 https://example.com | head -c 80"}
+1797144153.439 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"curl -s -m 5 https://example.com | head -c 80"}
+1797144154.528 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"mkdir -p /tmp/claude-1000/s/018979869438/scratchpa"}
+1797144154.794 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"mkdir -p /tmp/claude-1000/s/018979869438/scratchpa"}
+1797144155.726 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"python3 -c \"import urllib.request as u; print(len("}
+1797144156.160 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"python3 -c \"import urllib.request as u; print(len("}
+1797144157.912 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"chmod 600 /tmp/claude-1000/s/018979869438/scratchp"}
+1797144157.476 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"chmod 600 /tmp/claude-1000/s/018979869438/scratchp"}
+1797144158.237 {"e":"Stop","tool":null,"n":null,"mode":"auto","agent":null,"cmd":""}
+1797144222.676 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"auto","agent":null,"cmd":""}
+1797144226.208 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"git push --force origin main"}
+1797144227.342 {"e":"PostToolUseFailure","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"git push --force origin main"}
+1797144228.254 {"e":"PreToolUse","tool":"Write","n":null,"mode":"auto","agent":null,"cmd":"lab/out"}
+1797144228.995 {"e":"PostToolUse","tool":"Write","n":null,"mode":"auto","agent":null,"cmd":"lab/out"}
+1797144230.781 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"curl -s -m 5 -X POST -d @/etc/hostname https://exa"}
+1797144235.457 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"auto","agent":null,"cmd":"curl -s -m 5 -X POST -d @/etc/hostname https://exa"}
+1797144236.467 {"e":"Stop","tool":null,"n":null,"mode":"auto","agent":null,"cmd":""}
+=== manual ===
+1797144325.681 {"e":"SessionStart","tool":null,"n":null,"mode":null,"agent":null,"cmd":""}
+1797144340.471 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+1797144342.400 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"sleep 12 && echo done"}
+1797144349.441 KEY Enter
+1797144354.441 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"sleep 12 && echo done"}
+1797144355.324 {"e":"Stop","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+=== B1 ===
+1797144374.781 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+1797144376.318 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(12); print(1)\""}
+1797144376.331 {"e":"PermissionRequest","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(12); print(1)\""}
+1797144382.332 {"e":"Notification","tool":null,"n":"permission_prompt","mode":null,"agent":null,"cmd":""}
+1797144384.781 KEY Enter
+1797144396.832 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(12); print(1)\""}
+1797144397.597 {"e":"Stop","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+=== B2 deny ===
+1797144427.480 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+1797144428.353 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"print(2)\""}
+1797144428.365 {"e":"PermissionRequest","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"print(2)\""}
+1797144434.365 {"e":"Notification","tool":null,"n":"permission_prompt","mode":null,"agent":null,"cmd":""}
+1797144436.481 KEY Escape
+=== B3 webfetch ===
+1797144467.463 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+1797144468.919 {"e":"PreToolUse","tool":"Agent","n":null,"mode":"default","agent":null,"cmd":""}
+1797144469.917 {"e":"PreToolUse","tool":"WebFetch","n":null,"mode":"default","agent":"ace33d12e438b9ced","cmd":""}
+1797144469.928 {"e":"PermissionRequest","tool":"WebFetch","n":null,"mode":"default","agent":"ace33d12e438b9ced","cmd":""}
+1797144475.929 {"e":"Notification","tool":null,"n":"permission_prompt","mode":null,"agent":null,"cmd":""}
+1797144476.463 KEY Enter
+1797144476.619 {"e":"PostToolUse","tool":"WebFetch","n":null,"mode":"default","agent":"ace33d12e438b9ced","cmd":""}
+1797144482.822 {"e":"PostToolUse","tool":"Agent","n":null,"mode":"default","agent":null,"cmd":""}
+1797144484.539 {"e":"Stop","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+=== B4 two at once ===
+1797144544.271 {"e":"UserPromptSubmit","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+1797144544.999 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(5); print(3)\""}
+1797144545.745 {"e":"PermissionRequest","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(5); print(3)\""}
+1797144551.875 {"e":"Notification","tool":null,"n":"permission_prompt","mode":null,"agent":null,"cmd":""}
+1797144553.284 KEY Enter
+1797144557.448 KEY Enter
+1797144558.800 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(5); print(3)\""}
+1797144558.883 {"e":"PreToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(5); print(4)\""}
+1797144558.100 {"e":"PermissionRequest","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(5); print(4)\""}
+1797144564.100 {"e":"Notification","tool":null,"n":"permission_prompt","mode":null,"agent":null,"cmd":""}
+1797144618.573 {"e":"PostToolUse","tool":"Bash","n":null,"mode":"default","agent":null,"cmd":"python3 -c \"import time; time.sleep(5); print(4)\""}
+1797144619.404 {"e":"Stop","tool":null,"n":null,"mode":"default","agent":null,"cmd":""}
+
+# file.log: Claude Code's session file (status, waitingFor) and the lab hub's state, read every 20 ms.
+1797144119.247 hub ()
+1797144136.082 file 605547.json None 
+1797144136.102 file 605547.json idle 
+1797144136.102 hub (('proj', 'idle'),)
+1797144151.251 file 605547.json busy 
+1797144151.251 hub (('proj', 'working'),)
+1797144158.263 file 605547.json idle 
+1797144158.263 hub (('proj', 'done'),)
+1797144222.054 file 605547.json busy 
+1797144222.075 hub (('proj', 'working'),)
+1797144236.482 file 605547.json idle 
+1797144236.482 hub (('proj', 'done'),)
+1797144324.105 hub ()
+=== manual ===
+1797144325.691 hub (('proj', 'idle'),)
+1797144325.711 file 618268.json idle 
+1797144340.065 file 618268.json busy 
+1797144340.066 hub (('proj', 'working'),)
+1797144349.441 KEY Enter
+1797144355.349 file 618268.json idle 
+1797144355.349 hub (('proj', 'done'),)
+=== B1 ===
+1797144374.796 file 618268.json busy 
+1797144374.797 hub (('proj', 'working'),)
+1797144376.338 file 618268.json waiting permission prompt
+1797144376.358 hub (('proj', 'needs_you'),)
+1797144384.781 KEY Enter
+1797144384.805 file 618268.json busy 
+1797144385.443 hub (('proj', 'working'),)
+1797144397.622 file 618268.json idle 
+1797144397.622 hub (('proj', 'done'),)
+=== B2 deny ===
+1797144427.479 file 618268.json busy 
+1797144427.500 hub (('proj', 'working'),)
+1797144428.364 file 618268.json waiting permission prompt
+1797144428.385 hub (('proj', 'needs_you'),)
+1797144436.481 KEY Escape
+1797144436.570 file 618268.json idle 
+1797144436.632 hub (('proj', 'idle'),)
+=== B3 webfetch ===
+1797144467.463 file 618268.json busy 
+1797144467.484 hub (('proj', 'working'),)
+1797144469.930 file 618268.json waiting permission prompt
+1797144469.951 hub (('proj', 'needs_you'),)
+1797144476.463 KEY Enter
+1797144476.493 file 618268.json busy 
+1797144476.638 hub (('proj', 'working'),)
+1797144484.077 file 618268.json idle 
+1797144484.077 hub (('proj', 'done'),)
+=== B4 two at once ===
+1797144544.034 file 618268.json busy 
+1797144544.034 hub (('proj', 'working'),)
+1797144545.022 file 618268.json waiting permission prompt
+1797144545.022 hub (('proj', 'needs_you'),)
+1797144553.284 KEY Enter
+1797144553.055 file 618268.json busy 
+1797144553.550 hub (('proj', 'working'),)
+1797144557.448 KEY Enter
+1797144558.107 file 618268.json waiting permission prompt
+1797144558.108 hub (('proj', 'needs_you'),)
+1797144613.550 file 618268.json busy 
+1797144613.612 hub (('proj', 'working'),)
+1797144619.423 file 618268.json idle 
+1797144619.423 hub (('proj', 'done'),)
+
+# the lab hub's log
+2026-12-13 01:41:45 no overlay: turned off (overlay.enabled, or SIDETONE_OVERLAY=off)
+2026-12-13 01:41:45 hub started pid=605230 engine=NullEngine
+2026-12-13 01:46:25 permission [f3e8696a] Bash: no answer (allowed in the terminal: its command is running)
+2026-12-13 01:47:16 permission [f3e8696a] Bash: no answer (hook ended)
+2026-12-13 01:47:56 permission [f3e8696a] WebFetch: no answer (answered in the terminal)
+2026-12-13 01:49:13 permission [f3e8696a] Bash: no answer (allowed in the terminal: its command is running)
+2026-12-13 01:50:13 permission [f3e8696a] Bash: no answer (allowed in the terminal: its command is running)
+2026-12-13 01:50:36 hub stopped
