@@ -1327,6 +1327,10 @@ def describe(hub) -> list:
                 needs = item.pop("needs", None)
                 if needs and read(hub, needs[0]) == needs[1]:
                     item["idle"] = needs[2]  # it changes nothing now: drawn faint, with this note
+            refused = getattr(hub, "_key_refused", None)
+            for item in values:
+                if refused and item["key"] == refused[0] and time.monotonic() - refused[2] < REFUSED_SHOWN:
+                    item.update(help=refused[1], warn=True)  # in place of what the key does, in the window's red
             for item in values:
                 if item["key"] == "reply_language":  # only languages installed (and the one chosen, if it is not)
                     item["options"] = [o for o in item["options"] if has_pack(hub, o[0]) or o[0] == item["value"]
@@ -1340,6 +1344,31 @@ def describe(hub) -> list:
     return sections
 
 
+# Only the pair of the layout in use is claimed (the bar's or the island's), so one pair of
+# keys can do for both.
+BAR_KEYS, ISLAND_KEYS = {"focus_prev", "focus_next"}, {"focus_left", "focus_right"}
+REFUSED_SHOWN = 60.0  # seconds the window says why a key was not taken, unless something is chosen first
+
+
+def _combo(value) -> frozenset:
+    return frozenset({"control": "ctrl"}.get(p, p) for p in (p.strip().lower() for p in str(value or "").split("+")) if p)
+
+
+def _taken_by(hub, name: str, combo: str, leaving=()) -> str | None:
+    """What to say when another hotkey already has this combination, or None. `leaving`: the
+    hotkeys about to get other keys (a reset), which do not count."""
+    if not _combo(combo):
+        return None
+    for other, has in {**overlay_mod.DEFAULTS["hotkeys"], **hub.cfg.overlay.get("hotkeys", {})}.items():
+        if other == name or other in leaving or _combo(has) != _combo(combo):
+            continue
+        if {name, other} & BAR_KEYS and {name, other} & ISLAND_KEYS:
+            continue
+        label = next((i["name"] for _, s in SECTIONS for i in s if i["key"] == f"overlay.hotkeys.{other}"), other)
+        return f"{has} is already the key for {label}. Change that one first, or choose another."
+    return None
+
+
 def reset(hub, section: str) -> str | None:
     """Put every setting of one section back as a new install has it. Each goes through
     `apply`, so it takes effect at once as if chosen by hand. Returns what is wrong, or None."""
@@ -1348,8 +1377,15 @@ def reset(hub, section: str) -> str | None:
         return f"no section called {section}"
     changed = [item for item in listed if default(item["key"]) is not None
                and not _same(item, read(hub, item["key"]), default(item["key"]))]
+    # Keys that were swapped each go back to what the other has now; a key that stays as it is
+    # and has a default's combination stops the reset before anything is changed.
+    leaving = {item["key"][16:] for item in changed if item["key"].startswith("overlay.hotkeys.")}
+    for name in leaving:
+        error = _taken_by(hub, name, default(f"overlay.hotkeys.{name}"), leaving)
+        if error:
+            return error
     for item in changed:
-        error = apply(hub, item["key"], default(item["key"]))
+        error = apply(hub, item["key"], default(item["key"]), leaving)
         if error:
             return error
     base.log(hub.cfg, "hub.log", f"settings of {section} reset: {len(changed)} changed back")
@@ -1436,8 +1472,10 @@ def save_all(cfg, changes: list) -> None:
             base.log(cfg, "hub.log", f"could not save the setting {named}: {e}")
 
 
-def apply(hub, key: str, value) -> str | None:
-    """Change a setting: at once, and remembered. Returns what is wrong with it, or None."""
+def apply(hub, key: str, value, leaving=()) -> str | None:
+    """Change a setting: at once, and remembered. Returns what is wrong with it, or None.
+    `leaving`: see `_taken_by`."""
+    hub._key_refused = None
     if key.startswith("speak."):  # the switch on a language's heading: whether you speak it
         return set_spoken(hub, key[6:], bool(value))
     if key == "reply_language" and not has_pack(hub, str(value)) and hasattr(hub.speech.engine, "zh_voices"):
@@ -1487,6 +1525,10 @@ def apply(hub, key: str, value) -> str | None:
             return error
         hub.publish()
     elif key.startswith("overlay.hotkeys."):
+        taken = _taken_by(hub, key[16:], value, leaving)
+        if taken:
+            hub._key_refused = (key, taken, time.monotonic())  # for the window, which draws what `describe` gives
+            return taken
         cfg.overlay.setdefault("hotkeys", {})[key[16:]] = value
         if hub.overlay and hasattr(hub.overlay, "reconfigure"):
             hub.overlay.reconfigure()

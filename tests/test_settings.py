@@ -411,6 +411,53 @@ class Chosen(SettingsCase):
         self.assertEqual((hub.cfg.label, hub.cfg.speed, hub.cfg.overlay["hotkeys"]["talk"]), ("never", 1.1, "Ctrl+Alt+Space"))
         self.assertFalse(os.path.exists(self.cfg.config_path))
 
+    def keys_row(self, name):
+        keys = next(s for s in self.window.of("settings")[-1]["sections"] if s["name"] == "Keys")
+        return next(i for i in keys["items"] if i["key"] == f"overlay.hotkeys.{name}")
+
+    def test_a_key_another_hotkey_has_is_refused_and_the_window_says_why(self):
+        hub = self.make()
+        hub.on_overlay({"type": "hotkey", "name": "settings"})  # the window is open
+        about = self.keys_row("repeat")["help"]
+        error = hub.set_setting("overlay.hotkeys.repeat", "alt+ctrl+m")  # Mute's, typed another way
+        self.assertEqual(error, "Ctrl+Alt+M is already the key for Mute. Change that one first, or choose another.")
+        self.assertEqual(hub.cfg.overlay["hotkeys"]["repeat"], "Ctrl+Alt+R")
+        self.assertEqual(self.window.reconfigured, 0)
+        self.assertFalse(os.path.exists(self.cfg.config_path))
+        row = self.keys_row("repeat")  # the window draws the old key, and why the new one was not taken
+        self.assertEqual((row["value"], row["help"], row.get("warn")), ("Ctrl+Alt+R", error, True))
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.repeat", "Ctrl+Alt+J"))  # a free one: taken, and the note goes
+        row = self.keys_row("repeat")
+        self.assertEqual((row["value"], row["help"], row.get("warn")), ("Ctrl+Alt+J", about, None))
+
+    def test_keys_that_may_be_the_same(self):
+        hub = self.make()
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.repeat", "Ctrl+Alt+R"))  # its own, again
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.repeat", ""))
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.layout", ""))  # two without a key
+        # The bar's pair and the island's are never claimed together: one pair of keys can do for both.
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.focus_left", "Ctrl+Alt+Up"))
+        self.assertIn("Previous Session (Bar)", hub.set_setting("overlay.hotkeys.focus_next", "Ctrl+Alt+Up"))
+
+    def test_no_two_keys_of_a_new_install_are_the_same(self):
+        hub = self.make()
+        for name, combo in overlay.DEFAULTS["hotkeys"].items():
+            self.assertIsNone(settings._taken_by(hub, name, combo), name)
+
+    def test_keys_swapped_go_back_with_reset(self):
+        hub = self.make()
+        for name, combo in (("mute", ""), ("repeat", "Ctrl+Alt+M"), ("mute", "Ctrl+Alt+R")):
+            self.assertIsNone(hub.set_setting(f"overlay.hotkeys.{name}", combo))
+        self.assertIsNone(hub.set_setting("reset", "Keys"))  # each default is the other's key just now
+        self.assertEqual((hub.cfg.overlay["hotkeys"]["mute"], hub.cfg.overlay["hotkeys"]["repeat"]), ("Ctrl+Alt+M", "Ctrl+Alt+R"))
+        # A key outside the window (jump, only in config.json) that has a default's combination:
+        # the reset is refused whole, not left half done.
+        hub.cfg.overlay["hotkeys"]["jump"] = "Ctrl+Alt+R"
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.repeat", "Ctrl+Alt+J"))
+        self.assertIsNone(hub.set_setting("overlay.hotkeys.layout", "Ctrl+Alt+T"))
+        self.assertIn("Ctrl+Alt+R is already the key for jump", hub.set_setting("reset", "Keys"))
+        self.assertEqual((hub.cfg.overlay["hotkeys"]["layout"], hub.cfg.overlay["hotkeys"]["repeat"]), ("Ctrl+Alt+T", "Ctrl+Alt+J"))
+
     def test_the_overlay_is_told_of_its_own_settings_at_once(self):
         hub = self.make()
         self.assertIsNone(hub.set_setting("overlay.layout", "island"))
