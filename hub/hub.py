@@ -350,7 +350,7 @@ class Hub(Permissions, Talk):
                 prompt = str(ev.get("prompt") or "")
                 self._title_from(s, prompt=prompt)
                 s.state, s.activity, s.note, s.resting = "working", "Thinking", "", False
-                s.turn_started, s.spoken = time.monotonic(), None
+                s.turn_started, s.spoken, s.turn_ended = time.monotonic(), None, False
                 if s.tasks and all(s.tasks.values()):
                     s.tasks.clear()
                 if base.typed(prompt):
@@ -407,7 +407,7 @@ class Hub(Permissions, Talk):
                 # is right in Stop; the file is for a Claude Code without it).
                 waiting = (any(isinstance(t, dict) and t.get("status") == "running" for t in ev.get("background_tasks") or [])
                            or (claude_sessions.read(self.cfg.sessions_dir).get(sid) or {}).get("status") == "shell")
-                s.state, s.activity, s.turn_started = "background" if waiting else "done", "", None
+                s.state, s.activity, s.turn_started, s.turn_ended = "background" if waiting else "done", "", None, True
                 s.done_seen = s.id == self._chosen
                 message = str(ev.get("last_assistant_message") or "")
                 speech = speech_from_message(message)
@@ -772,7 +772,9 @@ class Hub(Permissions, Talk):
             if speech:
                 self.last_event = time.monotonic()
                 s = self.sessions.touch(sid, ev.get("cwd", ""))
-                late = s.state in ("done", "background") and speech == s.spoken  # Stop got here first and said it
+                # Stop got here first and said it. Not by the state: a step or a request of one
+                # of its agents has changed that since.
+                late = s.turn_ended and speech == s.spoken
                 s.spoken = speech
                 self._title_from(s, reply=speech, given=title)
                 if not late:

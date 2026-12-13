@@ -92,6 +92,18 @@ class Display(HubCase):
         hub.on_display(ev("MessageDisplay", delta=tag("All done.") + "\n"))
         self.assertEqual(self.spoken(), ["All done.", "All done."])  # the next turn may say the same
 
+    def test_a_batch_that_comes_after_stop_and_after_a_step_of_its_agent_does_not_repeat_the_line(self):
+        agent = {"agent_id": "a1", "agent_type": "general-purpose"}
+        for then in (lambda hub: hub.on_event(ev("PreToolUse", tool_name="Bash", tool_input={"command": "ls"}, **agent)),
+                     lambda hub: hub.request_permission(ask(**agent))):  # its agent works on, or asks
+            hub = self.make()
+            hub.on_event(ev("UserPromptSubmit", prompt="go"))
+            hub.on_event(ev("Stop", last_assistant_message=f"{tag('All done.')}\n\nBody"))
+            self.assertEqual(self.spoken(), ["All done."])
+            then(hub)
+            hub.on_display(ev("MessageDisplay", delta=tag("All done.") + "\n"))
+            self.assertEqual([t for t in self.spoken() if t == "All done."], ["All done."])
+
     def test_stop_skips_a_line_the_hook_spoke_without_the_hub(self):
         hub = self.make()
         os.makedirs(os.path.join(self.tmp, ".state"))

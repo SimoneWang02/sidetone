@@ -201,6 +201,7 @@ class Session:
     agent_task: str = ""  # the task of the Agent tool's last call, for the agent that starts next
     turn_started: float | None = None
     spoken: str | None = None  # line already spoken this turn, so neither Stop nor a late batch repeats it
+    turn_ended: bool = False  # Stop came and no prompt since: a batch with the line it said is late
     last_speech: str = ""
     permission_mode: str = ""  # default | plan | acceptEdits | auto | ... as last reported by a hook
     seen_file: bool = False  # Claude Code's own session file was seen for it (see claude_sessions.py)
