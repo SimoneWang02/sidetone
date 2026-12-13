@@ -225,6 +225,9 @@ below what you said is heard (50 ms, Dec 7).
 
 ## 7. Not checked
 
+- Left on disk on purpose: `~/sw-voice-lab` (5.0 GB: copies of the voice's libraries and
+  models, which `swarm-notes/reclaim.py`, `warmtest.py` and `evict.py` measure with). Delete it
+  once nobody needs to measure again: `rm -rf ~/sw-voice-lab`.
 - Nothing was heard tonight: the samples are for your ears. Whether the reclaim explains every
   slow first line after a break is not proven; a game on the card explains Dec 12 evening.
 - The real time from a speak tag to sound at your speakers: `heard` in `voice.log` comes from a
