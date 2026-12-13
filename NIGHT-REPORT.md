@@ -30,6 +30,10 @@ The point: three things got faster or lighter, each measured before and after.
 3. Hunt where features meet: one real bug, fixed. An Italian line quoting an English title was
    guessed English (your own line, in voice.log), and an English line quoting an Italian reply
    was guessed Italian (c14c1e0). Nothing else real; two tiny races written down, not fixed.
+4. Review of the hub's Roll Call (0c5568b) against the speech queue: two faults. Pressed again
+   while you hold the talk key, it was said twice, the old one first: fixed in my queue
+   (ce5bb97). Answering a session it named brings it back, now false ("Docs needs you" after
+   your "Yes"): the one-line fix is the hub's, sent to `inbox/hub.md` with its test.
 
 ## 1. Found
 
@@ -72,20 +76,30 @@ Ranked by how much it would hurt a user.
    "Escape") is not seen as a clash; and, older, with three monitors the bar follows the
    monitors' order, not the one it was on, when one is unplugged (not tried).
 
-7. **The language guess was swayed by quoted words.** `hub/language.py` `guess`. Your line
+7. **Roll Call against the queue** (the hub's new key, swarm/hub 0c5568b, reviewed at the
+   orchestrator's asking). (a) Pressed again during a talk-key hold, it was said twice after
+   the hold, the old one first: `SpeechQueue.drop_src` (`hub/tts.py`) forgot a source's queued
+   and current lines but not the one the talk key cut. The same held for Say It Again and voice
+   previews. **Fixed** (ce5bb97). (b) Press it, then hold the talk key to answer the session it
+   named: after the hold it is said again in full, now false ("Docs needs you. Api is
+   working.", then "Allowed."). A cut line comes back unless it is the answered session's, and
+   the roll call belongs to none. **Sent to the hub** with a failing test and a one-line fix
+   (`drop_src("roll_call")` after the pause in `talk_start`; it needs ce5bb97), tried in a
+   scratch copy of 0c5568b. Twice fast, voice off for all, a copied default voice: no fault.
+8. **The language guess was swayed by quoted words.** `hub/language.py` `guess`. Your line
    'Fatto: il sottotitolo ora è "What does an A on the door really tell you?" su due righe, e ho
    ribilanciato i margini dentro la lente.' was guessed English: the five English words of the
    quoted title outweighed the Italian ones. It was said in Italian only because the session
    had marked it. The other way round, an English line quoting an Italian reply ('The Italian
    reply now says "Ho aggiunto il test e funziona".') was guessed Italian, so the Italian voice
    would read English. **Fixed** (c14c1e0).
-8. **Small, not fixed: a voice list rebuilt in place.** `hub/tts.py` `reload_piper` (and
+9. **Small, not fixed: a voice list rebuilt in place.** `hub/tts.py` `reload_piper` (and
    `zh_voices` after `reload_zh`) empty the list and fill it again. A line that starts in those
    few milliseconds in a Piper or Chinese voice is said in the fallback voice. It happens only
    right after a language pack is installed in the settings window or `sidetone languages`
    changed something, and only if a line starts in the same millisecond or so. Not worth a
    change.
-9. **Small, the hub's file, not sent:** `hub/permissions.py:312` (`reload_languages`) replaces
+10. **Small, the hub's file, not sent:** `hub/permissions.py:312` (`reload_languages`) replaces
    the Whisper object without letting the old one go through `unload()`, so its freed memory is
    not handed back (`malloc_trim`). Only after `sidetone languages` changes the model, and the
    new model mostly reuses that memory. Not worth a change.
@@ -103,6 +117,7 @@ Ranked by how much it would hurt a user.
 | 2074042, 01deb92 | `tests/test_voice_edges.py`: three talk-key tests no longer race the speech worker (two waited a fixed 50 ms for a line to start; one expected an order that holds only if the worker took the line at once). Flagged by the scout session | The scout's `late_start.py` (worker started late): before, 1 failure at 20 ms and 3 at 300 ms; after, none at 20 ms, 300 ms or 1 s; three normal runs OK. My other test files pass it at 300 ms. My first version waited for the queue to take the line, not for the engine to begin it; the full suite refused that push (the cut line said once), and 01deb92 waits for the engine. Then four copies at once, three times: all OK |
 | bd25114 | The hub calls `speech.warm()` when a prompt is sent (the one line in `hub/hub.py`, `_apply`, after `s.turn_started` is set; asked by the orchestrator, agreed by the hub session) | `test_voice_edges.py` `APromptWarmsTheVoice`: three prompts through a real hub; the first warms, the second (within five minutes) does not, the third (after them) does. Fails without the line (`[]`). Full suite passed on push |
 | c14c1e0 | Language guess: quoted text is left out of the vote, unless nothing else is left | `test_languages.py`: `test_an_italian_line_quoting_english_is_italian` (your line, and one more) and a new English line in `ENGLISH` both fail without it. On all 2,277 distinct lines in `voice.log`, old guess against new, with and without `en,it,zh`: only your line changes, to Italian |
+| ce5bb97 | `SpeechQueue.drop_src` also forgets the line the talk key cut, as `drop_session` already did | `test_voice_edges.py` `DroppedByItsSource` fails without it (`['Api is working.', 'Api is working.', 'Two are working.']`). Through the hub's real Roll Call (scratch copy of swarm/hub 0c5568b): said twice before, once after |
 | 76b500a | `tests/test_clone.py`: the clone test waits for the redraw back to Voices, not any redraw (a race in the test, found by the scout session) | The scout's `repro_clone.py` (on `swarm/scout`) fails every time before, passes 3 of 3 after; all of `test_clone.py` passes |
 
 **`warm()` is called by the hub** since bd25114 (it was asked of the hub session at night, but
