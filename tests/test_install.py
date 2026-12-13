@@ -134,6 +134,8 @@ class Installing(unittest.TestCase):
                           for group in groups for hook in group["hooks"]] for event, groups in snippet.items()}
         for script in ("stop.sh", "listen.sh", "permission.sh", "report.sh --start"):
             self.assertTrue(any(c.endswith("/hooks/" + script) for cs in wanted.values() for c in cs), script)
+        # bash itself, not the script's "#!/usr/bin/env bash": env is 1.2 ms of every hook where it is uutils'
+        self.assertTrue(all(c.startswith("bash " + ROOT + "/hooks/") for cs in wanted.values() for c in cs), wanted)
         own = {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "/usr/bin/true"}]}],
                "SubagentStop": [{"hooks": [{"type": "command", "command": "/usr/bin/true"}]}]}
         os.makedirs(os.path.dirname(self.settings))
@@ -145,11 +147,11 @@ class Installing(unittest.TestCase):
         registered = {event: [hook["command"] for group in groups for hook in group["hooks"]]
                       for event, groups in self.hooks().items()}
         for event, commands in wanted.items():
-            self.assertEqual([c for c in registered[event] if c.startswith(ROOT)], commands, event)
+            self.assertEqual([c for c in registered[event] if c.startswith("bash " + ROOT)], commands, event)
             for command in commands:  # and each one is a script that is there and can be run
-                self.assertTrue(os.access(command.split()[0], os.X_OK), command)
+                self.assertTrue(os.access(command.split()[1], os.X_OK), command)
         for event in ("PreToolUse", "PostToolUse"):
-            self.assertIn(os.path.join(ROOT, "hooks", "stop.sh"), registered[event])
+            self.assertIn("bash " + os.path.join(ROOT, "hooks", "stop.sh"), registered[event])
         self.assertIn("/usr/bin/true", registered["PreToolUse"])
 
         again = self.run_it("install.sh", "--hooks-only")  # a second run adds nothing twice
@@ -181,6 +183,26 @@ class Installing(unittest.TestCase):
             wanted = [hook["command"].replace("$HOME", self.tmp) for group in snippet["hooks"][event] for hook in group["hooks"]]
             self.assertEqual(commands, wanted, event)
 
+    def test_hooks_of_an_install_from_before_bash_was_written_in_front_are_replaced(self):
+        # Until 2026-12-13 a command was the script alone ("$HOME/personal/sidetone/hooks/stop.sh"),
+        # as the author's settings still have it.
+        checkout = os.path.join(self.tmp, "personal", "sidetone")
+        shutil.copytree(ROOT, checkout, ignore=shutil.ignore_patterns(".git", "__pycache__", "tests", "docs", "assets"))
+        with open(os.path.join(checkout, "hooks", "settings-snippet.json")) as f:
+            snippet = json.load(f)
+        before = json.loads(json.dumps(snippet).replace('"bash $HOME/', '"$HOME/'))
+        os.makedirs(os.path.dirname(self.settings))
+        for old in (before, json.loads(json.dumps(before).replace("$HOME", self.tmp))):  # pasted by hand, or installed
+            with open(self.settings, "w") as f:
+                json.dump(old, f)
+            done = subprocess.run([os.path.join(checkout, "install.sh"), "--hooks-only"], env=self.env,
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            for event, groups in self.hooks().items():
+                commands = [hook["command"] for group in groups for hook in group["hooks"]]
+                wanted = [hook["command"].replace("$HOME", self.tmp) for group in snippet["hooks"][event] for hook in group["hooks"]]
+                self.assertEqual(commands, wanted, event)
+
     def test_a_checkout_in_a_folder_with_a_space_gets_hooks_the_shell_can_run(self):
         # Claude Code hands a hook's command to a shell. Written as it was, a path with a space
         # was two words to it ("/home/me/My: not found"), and no hook ran.
@@ -195,8 +217,8 @@ class Installing(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         commands = [hook["command"] for groups in self.hooks().values() for group in groups for hook in group["hooks"]]
         self.assertGreater(len(commands), 10)
-        for command in commands:  # the first word, as a shell reads the command, is one of the checkout's scripts
-            word = subprocess.run(["sh", "-c", f"set -- {command}\nprintf %s \"$1\""], cwd=self.tmp, capture_output=True, text=True).stdout
+        for command in commands:  # the second word, as a shell reads the command, is one of the checkout's scripts
+            word = subprocess.run(["sh", "-c", f"set -- {command}\nprintf %s \"$2\""], cwd=self.tmp, capture_output=True, text=True).stdout
             self.assertEqual(os.path.dirname(word), os.path.join(checkout, "hooks"), command)
             self.assertTrue(os.access(word, os.X_OK), command)
         self.assertEqual(run("install.sh", "--hooks-only").returncode, 0)  # known as ours in that form too: not added twice

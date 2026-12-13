@@ -27,7 +27,7 @@ SETTINGS=$HOME/.claude/settings.json
 [ -s "$SETTINGS" ] || { echo "no $SETTINGS, nothing to do"; exit 0; }
 backup=$(settings_backup "$SETTINGS")
 jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" '
-  def ours: (.command // "") as $c
+  def ours: (.command // "" | ltrimstr("bash ")) as $c
     | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));
   if .hooks then .hooks |= (map_values(map(.hooks |= map(select(ours | not)) | select(.hooks | length > 0)))
                             | with_entries(select(.value | length > 0))) else . end

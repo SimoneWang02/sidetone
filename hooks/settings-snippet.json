@@ -5,12 +5,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh --start",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh --start",
             "async": true
           },
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/listen.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/listen.sh",
             "rewakeSummary": "🎤  Voice message",
             "asyncRewake": true,
             "timeout": 86400
@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "timeout": 2
           }
         ]
@@ -34,17 +34,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/voice-reminder.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/voice-reminder.sh",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh --start",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh --start",
             "async": true
           },
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/listen.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/listen.sh",
             "rewakeSummary": "🎤  Voice message",
             "timeout": 86400,
             "asyncRewake": true
@@ -57,12 +57,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           },
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/stop.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/stop.sh",
             "timeout": 5
           }
         ]
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/permission.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/permission.sh",
             "timeout": 3600
           }
         ]
@@ -84,12 +84,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           },
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/stop.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/stop.sh",
             "timeout": 5
           }
         ]
@@ -100,7 +100,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           }
         ]
@@ -111,7 +111,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           }
         ]
@@ -122,7 +122,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           }
         ]
@@ -133,7 +133,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           }
         ]
@@ -144,7 +144,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           }
         ]
@@ -155,12 +155,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/speak.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/speak.sh",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/listen.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/listen.sh",
             "rewakeSummary": "🎤  Voice message",
             "asyncRewake": true,
             "timeout": 86400
@@ -173,7 +173,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/report.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/report.sh",
             "async": true
           }
         ]
@@ -185,7 +185,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/notify.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/notify.sh",
             "timeout": 10
           }
         ]
@@ -196,7 +196,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/personal/sidetone/hooks/display.sh",
+            "command": "bash $HOME/personal/sidetone/hooks/display.sh",
             "timeout": 5
           }
         ]

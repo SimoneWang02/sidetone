@@ -132,14 +132,15 @@ mkdir -p "$(dirname "$SETTINGS")"
 [ -s "$SETTINGS" ] || echo '{}' > "$SETTINGS"
 backup=$(settings_backup "$SETTINGS")
 # A shell runs each command: a path with a space or a sign of the shell's in it is written quoted,
-# or it would be read as several words.
+# or it would be read as several words. The snippet's commands start with "bash ": the scripts'
+# own "#!/usr/bin/env bash" costs 1.2 ms a hook where env is uutils' (Ubuntu 26.04, measured).
 jq --arg root "$ROOT" '($root | if test("^[A-Za-z0-9_@%+:,./-]+$") then . else @sh end) as $path
     | walk(if type == "string" then split("$HOME/personal/sidetone") | join($path) else . end)' \
   "$ROOT/hooks/settings-snippet.json" |
   jq --arg ours "$ROOT/hooks/" --arg home_form "\$HOME${ROOT#"$HOME"}/hooks/" --slurpfile current "$backup" '
     .hooks as $new
     | ($current[0].hooks // {}) as $old
-    | def ours: (.command // "") as $c
+    | def ours: (.command // "" | ltrimstr("bash ")) as $c
         | any($ours, $home_form, ($ours | rtrimstr("/hooks/") | @sh) + "/hooks/"; . as $start | $c | startswith($start));
       def without_ours: map(.hooks |= map(select(ours | not)) | select(.hooks | length > 0));
       $current[0] + {hooks: (reduce (($old | keys) + ($new | keys) | unique)[] as $event ({};
