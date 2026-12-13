@@ -37,6 +37,18 @@ mode: `claude -p` answers in 2.0 to 2.5 s (B13). Still open, for you: its output
 the spoken line ("🔊 The answer is 5...") above the answer, which a script reading it gets too
 (section 5, M1).
 
+Then, from the orchestrator's hunt list: **`sidetone` with no hub running gave wrong answers**:
+`settings list` printed nothing and succeeded, and `allow`, `answer`, `follow-up`, `sound` and
+`overlay layout` gave a wrong reason. Fixed (B14). Where `permission.sh` and `listen.sh` meet on
+one session, and a listener whose session ends while the hub is down: checked in a lab, nothing
+wrong. A session renamed mid-turn and two sessions in one folder touch only the hub's code (the
+hooks know sessions by id, never by name): not hunted here.
+
+Status at 06:50: done (usage 25%). Every commit pushed through the full tests. Cleaned up: my lab
+hub stopped, my `/tmp` folders deleted, the background lab session stopped and removed with its
+job folder. Left: the lab transcripts under `~/.claude/projects/-tmp-swhk-bg-ukFL-*`, and the two
+lab folders' trust lines in `~/.claude.json` (not edited: other sessions write that file).
+
 ## 1. Found
 
 Ranked by how much it would hurt a user.
@@ -198,6 +210,9 @@ environment so nothing reaches the live hub):
   follow-up sent while the permission prompt was open. The hub declined the prompt ("the user is
   answering by voice with more details"), the turn's own line was not spoken, and the words then
   woke the session, which answered them. No hook left waiting after `/exit`.
+- B13 on itself: its listener now leaves before reading its input. A hook that reads nothing
+  and an 84 KB payload (a `claude -p` prompt, more than a pipe holds): Claude Code answered and
+  exited 0 in 1.6 s, so leaving early breaks nothing.
 - A session started in the same folder after one ended while the hub was stopped is named
   "p2 2": the hub keeps the ended one's place, and lets it go after `KEPT_FOR` (`hub/state.py:294`).
   By design, and only after a hub stop.
