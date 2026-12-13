@@ -209,7 +209,7 @@ class Session:
     pids: list = field(default_factory=list)  # the live processes that have it, from Claude Code's files: two when it is open in two terminals
     order: int = 0  # its place in the bar: lower comes first, and it keeps it across a hub restart
     context: float | None = None  # how full its context is, in percent (see usage.context); None = not known
-    turn_at: int | None = None  # how long its record was when the turn's prompt came (see usage.turn)
+    turn_base: object = None  # what it had used when the turn's prompt came (a usage.Tally); None = the hub did not see that prompt
     turn_took: float | None = None  # seconds its last finished turn ran
     turn_since: float = 0.0  # when that prompt came, as the history's lines are timed
     turn_tokens: int | None = None  # what its last turn used, once that has ended; None = not known, or in a turn

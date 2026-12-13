@@ -187,8 +187,8 @@ class Hub(Permissions, Talk):
                     if s:
                         s.turn_took = time.monotonic() - began  # how long the turn that just ended ran
             self._count_context(ev)
+            self._count_session(ev)  # before the turn, which is counted from it
             self._count_turn(ev)
-            self._count_session(ev)
             self.publish()
 
     def _count_context(self, ev: dict) -> None:
@@ -208,36 +208,37 @@ class Hub(Permissions, Talk):
                     s.context = read.percent
 
     def _count_turn(self, ev: dict, again: bool = True) -> None:
-        """What the turn that just ended used in tokens (see Config.turn_tokens). A prompt notes
-        how long the session's record is; the end of the turn adds up what came after. The
-        last reply can reach the record a moment after its Stop, so it is counted once more."""
+        """What the turn that just ended used in tokens (see Config.turn_tokens): what the
+        session has used by now (`_count_session`, which reads its record on from where it
+        stopped) less what it had used when the turn's prompt came. Reading the turn from its
+        start at every step took 20 ms a step by the 2,000th step of one turn. The last reply
+        can reach the record a moment after its Stop, so it is counted once more."""
         how, event, path = self.cfg.turn_tokens, ev.get("hook_event_name"), ev.get("transcript_path")
         if how in ("off", False, None) or not path or event not in ("UserPromptSubmit", "PostToolUse", "Stop", "StopFailure"):
             return
+        how = how if isinstance(how, str) else "new"
         ended = event != "PostToolUse"  # after a step it is what the turn has used so far
         sid = ev["session_id"]
-        if event == "UserPromptSubmit":
-            try:
-                at = os.path.getsize(str(path))
-            except OSError:  # its first prompt: nothing written yet
-                at = 0
-            with self.lock:
-                s = self.sessions.by_id.get(sid)
-                if s:
-                    s.turn_at, s.turn_tokens, s.turn_since = at, None, time.time()
-            return
         with self.lock:
             s = self.sessions.by_id.get(sid)
-            at = s.turn_at if s else None
-        try:
-            read = usage.turn(str(path), at)
-        except Exception:  # an odd record is no reason to lose the event
-            read = None
-        if read:
+            if s and event == "UserPromptSubmit":  # with no record yet it is its first prompt: nothing used
+                s.turn_base, s.turn_tokens, s.turn_since = s.tally or usage.Tally(str(path)), None, time.time()
+            began, now = (s.turn_base, s.tally) if s else (None, None)
+        if event == "UserPromptSubmit":
+            return
+        if began and now and began.path == now.path == str(path):
+            used = usage._figure(now.output - began.output, now.fresh - began.fresh, now.reused - began.reused, how)
+        else:  # the hub started in the middle of the turn: the record's end is searched for its prompt
+            try:
+                read = usage.turn(str(path))
+            except Exception:  # an odd record is no reason to lose the event
+                read = None
+            used = read.tokens(how) if read else 0
+        if used:
             with self.lock:
                 s = self.sessions.by_id.get(sid)
                 if s and (s.state == "working") != ended:  # not a late count of a turn after the next one began
-                    s.turn_tokens = read.tokens(how if isinstance(how, str) else "new")
+                    s.turn_tokens = used
                     # The line it ended on keeps the figure in the history. A hub that started
                     # in the middle of the turn does not know when it began: the last half minute.
                     said = [e for e in self.history if e.get("session") == sid and e.get("kind") != "aside"
@@ -248,8 +249,8 @@ class Hub(Permissions, Talk):
             # The context too: a turn that is one reply has nothing in the record at its Stop,
             # so the arc stayed empty after a first turn and lagged a reply behind after the
             # others (found in a lab, 2026-11-22).
-            timer = threading.Timer(base.RECOUNT, lambda: (self._count_turn(ev, again=False), self._count_context(ev),
-                                                           self._count_session(ev), self.publish()))
+            timer = threading.Timer(base.RECOUNT, lambda: (self._count_session(ev), self._count_turn(ev, again=False),
+                                                           self._count_context(ev), self.publish()))
             timer.daemon = True
             timer.start()
 
@@ -260,7 +261,8 @@ class Hub(Permissions, Talk):
         path = ev.get("transcript_path")
         if not path or ev.get("hook_event_name") not in ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "StopFailure"):
             return
-        if not {"session_tokens", "session_time"} & set(list(self.cfg.detail_metrics) + list(self.cfg.row_metrics)):
+        if (self.cfg.turn_tokens in ("off", False, None)
+                and not {"session_tokens", "session_time"} & set(list(self.cfg.detail_metrics) + list(self.cfg.row_metrics))):
             return
         with self.lock:
             s = self.sessions.by_id.get(ev["session_id"])

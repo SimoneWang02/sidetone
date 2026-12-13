@@ -757,6 +757,33 @@ class OverlayFeed(HubCase):
         hub.on_event(ev("Stop", transcript_path=record, last_assistant_message=tag("Done.")))
         self.assertEqual(row()["meta"], "")
 
+    def test_a_turns_tokens_are_counted_on_from_its_prompt_without_reading_the_turn_again(self):
+        hub = self.make()
+        hub.cfg.row_metrics, hub.cfg.detail_metrics = ["tokens"], []  # also with the session's totals not shown
+        record = os.path.join(self.tmp, "record.jsonl")
+        reply = lambda id, out: json.dumps({"type": "assistant", "timestamp": "2026-11-20T06:00:00.000Z", "message": {"id": id, "usage": {
+            "input_tokens": 2, "cache_creation_input_tokens": 998, "cache_read_input_tokens": 50000, "output_tokens": out}}})
+        with open(record, "w") as f:
+            f.write(reply("old", 9000) + "\n")  # an earlier turn: not counted
+        row = lambda: self.overlay.of("state")[-1]["sessions"][0]
+        hub.on_event(ev("UserPromptSubmit", transcript_path=record))
+        self.addCleanup(setattr, hub_module.usage, "turn", hub_module.usage.turn)
+        hub_module.usage.turn = lambda *a, **k: self.fail("the turn was read from its start again")
+        for step in range(3):
+            with open(record, "a") as f:
+                f.write(reply(f"r{step}", 1000) + "\n")
+            hub.on_event(ev("PostToolUse", transcript_path=record))
+            self.assertEqual(hub.sessions.by_id["s1"].turn_tokens, 2000 * (step + 1))
+        hub.on_event(ev("Stop", transcript_path=record, last_assistant_message=tag("Done.")))
+        self.assertEqual(row()["meta"], "6.0k")
+        # Its very first prompt comes before there is a record: the whole of it is that turn.
+        first = os.path.join(self.tmp, "first.jsonl")
+        hub.on_event(ev("UserPromptSubmit", sid="s2", transcript_path=first))
+        with open(first, "w") as f:
+            f.write(reply("a", 500) + "\n")
+        hub.on_event(ev("Stop", sid="s2", transcript_path=first, last_assistant_message=tag("Done.")))
+        self.assertEqual(self.overlay.of("state")[-1]["sessions"][1]["meta"], "1.5k")
+
     def test_where_the_context_shows_is_a_setting(self):
         hub = self.make()
         record = os.path.join(self.tmp, "record.jsonl")

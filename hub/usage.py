@@ -374,15 +374,16 @@ def tally(path: str, was: Tally | None = None) -> Tally | None:
             continue
         try:
             when = datetime.datetime.fromisoformat(str(entry.get("timestamp"))).timestamp()
-        except ValueError:
-            continue
+        except ValueError:  # its tokens count all the same, as a turn's always did
+            when = None
         message = entry.get("message") if isinstance(entry.get("message"), dict) else {}
         content = message.get("content")
         work = entry["type"] == "assistant" or (
             isinstance(content, list) and any(isinstance(p, dict) and p.get("type") == "tool_result" for p in content))
-        if work and last is not None and when > last:
-            seconds += when - last
-        last = when
+        if when is not None:
+            if work and last is not None and when > last:
+                seconds += when - last
+            last = when
         if entry["type"] != "assistant" or not isinstance(message.get("usage"), dict):
             continue
         count = lambda key: message["usage"].get(key) if isinstance(message["usage"].get(key), int) else 0  # noqa: E731
