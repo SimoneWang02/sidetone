@@ -264,7 +264,7 @@ class Window(Copied):
             self.assertIsNone(hub.set_setting("clone.keep", True))
             draft = self.wait()
             for _ in range(200):  # drawn again just after it stops being busy
-                if shown.called:
+                if shown.call_args == unittest.mock.call(hub, "Voices"):
                     break
                 threading.Event().wait(0.01)
         self.assertEqual(draft["error"], "")
