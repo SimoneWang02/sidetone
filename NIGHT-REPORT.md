@@ -349,7 +349,7 @@ adds hub's one line, as both their reports already say.
   line replaces its waiting one (`hub/tts.py:707-709`, right for the product). Made to fail
   every time by starting the speech worker 0.3 s late (`swarm-notes/merge/repro_notice.py`);
   one added line (wait for the first line, as the sibling test does) passes 3 of 3 that way and
-  0 of 300 under load. In hub's inbox.
+  0 of 300 under load. In hub's inbox; hub took the mend (`swarm/hub` a8c1e05).
 - **Where the branches meet, read by hand**:
   - The speech-to-text model's life: hub now counts `whisper_unload_minutes` again from each
     press of the talk key (`Talk._unload_later`, 9237f9f); voice warms the model on the card
@@ -367,7 +367,7 @@ adds hub's one line, as both their reports already say.
   your input" replaced by "alpha is done") and
   `test_voice_edges.WhereTalkingMeetsTheRest.test_words_for_a_session_whose_turn_ends_while_you_talk_reach_it_once`
   (voice: "Sent." goes ahead of a waiting "A is done."). Neither failed in tonight's 11 full
-  runs: latent, sent as lower priority to hub and voice. At 0.3 s, 11 tests of `test_hub.py`
+  runs: latent, sent as lower priority to hub and voice; hub mended its one the same way. At 0.3 s, 11 tests of `test_hub.py`
   and 3 of `test_voice_edges.py` fail, but that delay is beyond a real scheduler's and many of
   them test the queue's order on purpose; not reported. `test_prompts_at_once.py`,
   `test_silent_end.py`, `test_session_keys.py`, `test_talk_order.py`, `test_long_day.py`,
