@@ -286,7 +286,7 @@ class WhereTalkingMeetsTheRest(HubCase):
         hub.sounds = FakeSounds()
         listener = hub.listen("a")
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
-        self.assertTrue(wait_for(lambda: hub.speech.current is not None))
+        self.assertTrue(wait_for(lambda: self.engine.spoken))  # A has begun: the key cuts it
         hub.talk_target = "a"
         self.assertTrue(hub.talk_start())  # cuts A's line
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
@@ -303,7 +303,7 @@ class WhereTalkingMeetsTheRest(HubCase):
     def test_the_cancel_key_while_you_talk_brings_back_every_line_that_waited(self):
         hub = self.make(duration=0.2)
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
-        self.assertTrue(wait_for(lambda: hub.speech.current is not None))
+        self.assertTrue(wait_for(lambda: self.engine.spoken))  # A has begun: the key cuts it
         hub.talk_target = "b"
         self.assertTrue(hub.talk_start())
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
