@@ -321,7 +321,7 @@ class Transcriber:
                     for lang, start, end in runs:
                         spoken[lang] = spoken.get(lang, 0) + end - start
                     self.heard, self.leaned = max(spoken, key=spoken.get), False
-        if sure >= self.UNSURE or long:
+        if self.heard and (sure >= self.UNSURE or long):  # none when the voice filter left nothing
             self.last = self.heard
         self.marked = marked
         return text

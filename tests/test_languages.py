@@ -117,6 +117,13 @@ class LeaningToTheLastLanguage(unittest.TestCase):
         self.assertEqual(self.asked, ["guess", "it"])
         self.assertEqual(listener.last, "it")  # a lean does not change what was last heard for sure
 
+    def test_a_recording_with_nothing_in_it_keeps_the_last_language(self):
+        listener = self.listener("it", 0.97, self.SI)
+        listener.transcribe(bytes(32000))  # Italian, for sure
+        listener._model.transcribe = lambda audio, language, **options: ([], types.SimpleNamespace(language=language))
+        self.assertEqual(listener.transcribe(bytes(32000)), "")  # the voice filter left nothing: no language found
+        self.assertEqual((listener.heard, listener.last), ("", "it"))
+
     def test_sure_long_switched_off_or_clearly_better_the_guess_stands(self):
         listener = self.listener("en", 0.97, self.SI)
         listener.last = "it"
