@@ -132,8 +132,9 @@ the branch at the end of the night.
 | 0c5568b | Roll Call (the morning's job; see below) | `tests/test_roll_call.py`: the words for none, one, several in mixed states, more than twelve; the key: no key by default, the names the hub says, an agent's open request, a session muted alone, the voice off for all, pressed twice |
 | 8764a81 | Finding 13 | `test_hub.py`: `test_a_waiting_ask_answered_in_the_terminal_is_not_said_after_the_line_in_front` (four ways), `test_a_waiting_ask_of_a_muted_session_goes_once_it_was_answered`; `test_prompts_at_once.py`: `test_its_ask_still_waiting_behind_another_line_is_not_said_once_it_was_answered`, `test_an_ask_still_waiting_is_not_said_once_escape_left_its_prompt`. Each of the four lines of the fix was taken out in a copy: a test fails for each |
 | 79bf32b | Finding 14, and the settings line as the design session worded it | `test_roll_call.py`: `test_one_that_waits_is_not_said_after_you_took_the_floor` |
+| f0cd339 | The context arc is held against the window the session's hook names when that is smaller than the setting (the scout's proposal 5, the orchestrator's last mend). A 200K model's arc never passed about half before it compacted; a 1M session and a Claude Code before 2.1.345 show what they did. An agent's payload is not taken: its model may differ | `test_hub.py`: `test_the_arc_is_held_against_the_window_the_hook_names_when_that_is_smaller` (100K tokens: 25 % with no window named and with a million, 50 % with 200K; kept on an event that does not name it) |
 
-All 773 tests pass on the branch with these in.
+All 774 tests pass on the branch with these in.
 
 **Roll Call, what was built.** `"roll_call": ""` in the `hotkeys` default (`hub/overlay.py`),
 a line under Keys, Speaking, after Say It Again: "Roll Call: Says in one line where every
@@ -365,6 +366,14 @@ roll call against the talk key. They fail on either branch alone.
 
 **TODO.md, step 4:** tick "Roll call" as built 2026-12-13 (see step 1).
 
+**TODO.md, step 4:** the scout's new item "The context arc's window from the hook" is built
+2026-12-13 (tests only; nobody on the author's models sees a difference).
+
+**features.md, under the context arc:** `Session.window` keeps `context_window.context_window_size`
+from the session's own `Stop` and `PostToolUse` payloads (Claude Code 2.1.345 on; not an
+agent's); the arc is held against the smaller of it and `context_window`. After a hub restart
+it is the setting again until the session's next step.
+
 **features.md, a new entry "Roll Call":** `hotkeys.roll_call`, no key by default. `Hub.roll_call`
 hands `base.roll_call` each session's name as said (`Hub._who`) and its state, "needs_you"
 also while a request of one of its agents is open (`Hub._asks`). One line in the default
@@ -435,6 +444,9 @@ message that both ask come one after the other.
   the code and the measured file, not seen.
 - The stop machine (`reconcile`'s loop for a session asked to stop) with real hooks: read and
   probed with stand-ins only; its paths with agents were lab-tested on 2026-12-07.
+- The window in a real payload: taken from the scout's lab (`Stop` on 2.1.346 with
+  `claude-haiku-5-5`); that `PostToolUse` carries it too is the scout's reading of the
+  changelog, not seen by me. The hooks pass the whole payload on (`hub_post /event`), read.
 - Roll Call with the real overlay and a real key: the hub's side is tested; that the settings
   window takes a key for it and the overlay claims it was read in `Overlay.cs`
   (`RegisterHotkeys` claims every name with a combination), not run.
