@@ -241,6 +241,25 @@ class Transcriber:
                 if len(self.languages) != 1 and "multilingual" in inspect.signature(model.transcribe).parameters:
                     self._named = model.model = Named(model.model, self.languages)
                 self._model = model
+                if self.running.endswith("on the graphics card"):
+                    self._warm()
+
+    def _warm(self) -> None:
+        """One pass on a second of silence. On the card the first pass after a load took 0.65 s
+        and each later one 0.2 s; on the processor this saved 0.05 s for 0.7 s, so not there."""
+        import numpy as np
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+        silence = np.zeros(RATE, np.float32)
+        try:
+            get_speech_timestamps(silence, VadOptions())  # the voice filter's own model loads on first use
+            segments, _ = self._model.transcribe(silence, language=(self.languages or ["en"])[0], beam_size=1,
+                                                 vad_filter=False, condition_on_previous_text=False,
+                                                 word_timestamps=self.unsure > 0,
+                                                 **({"multilingual": True} if self._named else {}))
+            list(segments)
+        except Exception:  # noqa: BLE001  only a head start: the user's own words are written down anyway
+            pass
 
     def unload(self) -> None:
         """Give the model's memory back; the next use loads it again. A recording being written

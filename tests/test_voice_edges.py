@@ -54,6 +54,41 @@ class TwoRecordingsAtOnce(unittest.TestCase):
         self.assertEqual(got, {"Ciao.": "it", "Hello.": "en"})
 
 
+class TheFirstPassAfterALoad(unittest.TestCase):
+    """On the graphics card the first pass after a load takes 0.65 s, every later one 0.2 s: that
+    first pass is made on silence while the key is still held, not on the user's words."""
+
+    def load(self, ready="", warm_fails=False):
+        passes = []
+
+        def transcribe(audio, **options):
+            if warm_fails:
+                raise RuntimeError("CUDA failed with error out of memory")
+            passes.append((len(audio), options.get("vad_filter")))
+            return iter([]), None
+
+        def model(name, device, compute_type):
+            return types.SimpleNamespace(model=None, transcribe=transcribe)
+
+        t = stt.Transcriber("small", "en,it", "auto")
+        with unittest.mock.patch("faster_whisper.WhisperModel", model), \
+                unittest.mock.patch.object(stt, "gpu_ready", lambda roots=None: ready):
+            t.load()
+        return t, passes
+
+    def test_on_the_card_the_model_makes_one_pass_on_silence_as_it_loads(self):
+        t, passes = self.load()
+        self.assertEqual(passes, [(stt.RATE, False)])
+
+    def test_on_the_processor_it_does_not(self):  # 0.7 s spent there saved 0.05 s
+        t, passes = self.load(ready="no NVIDIA graphics card found")
+        self.assertEqual(passes, [])
+
+    def test_a_warm_up_that_fails_leaves_the_model_loaded(self):
+        t, passes = self.load(warm_fails=True)
+        self.assertIsNotNone(t._model)
+
+
 class FreeingTheModelWhileItWorks(unittest.TestCase):
     """The model is let go 10 minutes after the last recording (`whisper_unload_minutes`); that
     timer ends only when the next recording is written down, so it can fire during one."""
