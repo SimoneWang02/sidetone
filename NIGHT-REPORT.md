@@ -18,6 +18,8 @@ in `~/personal/sidetone-swarm/pictures/design/page/`).
 Contrast is the WCAG ratio: 4.5 to 1 is the floor for text this small, 3 to 1 for shapes.
 
 Status: list done 00:58 (items 1 to 5 of the brief), claims rechecked against the code.
+01:40: the orchestrator's check of `swarm/overlay` done (section "Check of swarm/overlay"
+below; sent to `inbox/overlay.md`).
 
 ## The point, in four lines
 
@@ -182,6 +184,37 @@ What a glance must tell in a second: does anyone need me, who, who is speaking.
   (D4); Selected Session Row is one more setting that does nothing in the default view (D5).
 - Still open: words over a white window (D2); the four font sizes; the wording items.
 - Taken out: Shadow Under Words.
+
+## Check of swarm/overlay's visible changes (asked by the orchestrator, 01:24)
+
+Commits f87fbad (a hotkey another key has is refused, with a message), 36bee69 and d5e5b22
+(Selected Session: the row level with its light at every size; even room round the card).
+Pictures in `~/personal/sidetone-swarm/pictures/design/check1/`: the branch from a detached
+worktree (`design-check`), main from another (`design-main`, with only the branch's
+`tests/overlay_check.py`, so the views match). All 211 pictures of each were diffed pixel by
+pixel; besides the Selected Session views, every difference is motion (arcs, waves, figures).
+Sent to `inbox/overlay.md`.
+
+- **36bee69, right.** The `notes` name against its light's centre in `focus-low`: main 27 px
+  above at 75 % and 38 px below at 150 %; branch within 1 px at 75, 100 and 150 %.
+- **d5e5b22, right where it aims.** Room above / below the card: `focus-only` (bottom bar, the
+  default view there) 6 / 13 on main, 9 / 9 on the branch, the same to the pixel as the top
+  bar's `focus-top`; beside a key's notice 3 px under the card on main, 9 on the branch;
+  with a figure on the edge 7 / 13 on main, 10 / 9 on the branch.
+- **D10. A neighbouring view got tighter: a figure inside the row** (Character Place = Inside,
+  Selected Session; all three characters alike): 7 / 5 on main, **10 / 3** on the branch, the
+  card 3 px from the panel's edge. Probably older: the row is 9 px taller with the figure
+  inside but the details keep the same height, so the room under the card was already 8 px
+  short on main. Off by default.
+- **f87fbad, reads well.** "Ctrl+Alt+Space is already the key for Talk. Change that one first,
+  or choose another.", under Mute, whose caps keep Ctrl Alt M (`check1/keys/`). Light red
+  `#E8A0A0` on the card: 6.0 to 1, against 5.0 for an ordinary description, so it stands out
+  and reads. A combination typed in another order is answered in the other key's own spelling.
+  Small: a hotkey with no line in the window (`jump`, config only) would be named by its raw
+  key ("the key for jump").
+- Not pictured: Selected Session with the bar shrunk for many sessions (the same zoom factor
+  in the code). Both full runs at about 01:25 could not lay their proof cover over the overlay
+  (the screen likely locked); the window pictures themselves came out whole.
 
 ## 2. Built
 
