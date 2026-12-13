@@ -347,7 +347,8 @@ class Hub(Permissions, Talk):
             step, moved_on = event in ("PostToolUse", "PostToolUseFailure"), event in ("UserPromptSubmit", "Stop", "StopFailure")
             if moved_on or (step and not asker):
                 s.asking = ""
-            if (step and self._said_asking.get(sid) == asker) or (moved_on and not self._said_asking.get(sid)):
+            ended = bool(asker) and event == "SubagentStop"  # refused in the terminal, an agent can end without another step
+            if ((step or ended) and self._said_asking.get(sid) == asker) or (moved_on and not self._said_asking.get(sid)):
                 self._said_asking.pop(sid, None)
             # An agent in the background reports its steps under the session's id, also after the
             # session's own turn has ended: its row shows them, and the session is at its prompt.

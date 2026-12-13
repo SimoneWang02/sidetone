@@ -342,6 +342,20 @@ class SaidAtOnce(PromptCase):
         hub.on_event(NOTICE)  # of another prompt
         self.assertEqual(self.spoken(), [PERMISSION, "I need your input"])
 
+    def test_a_notice_is_said_once_the_agent_whose_prompt_was_said_has_ended(self):
+        """Refused in the terminal before Claude Code's notice of it, the agent ends without
+        another step: the next notice is of something else."""
+        hub = self.make()
+        self.editor(front=0)
+        hub.on_event(ev("UserPromptSubmit"))
+        hub.on_event(ev("SubagentStart", **AGENT))
+        hub.let_go(hub.request_permission(ask(**AGENT)))
+        self.prompt_open()
+        self.record("busy")
+        hub.on_event(ev("SubagentStop", **AGENT))
+        hub.on_event(NOTICE)
+        self.assertEqual(self.spoken(), [PERMISSION, "I need your input"])
+
     def test_a_question_the_keys_cannot_answer_keeps_its_words_through_an_agents_step(self):
         for front, at_once in ((0, True), (4001, False)):
             with self.subTest(at_once=at_once):
