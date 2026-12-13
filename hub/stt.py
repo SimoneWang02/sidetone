@@ -5,6 +5,7 @@ Both parts run locally: `parec` (PulseAudio) for the microphone, faster-whisper 
 from __future__ import annotations
 
 import array
+import ctypes
 import gc
 import importlib.util
 import inspect
@@ -267,6 +268,11 @@ class Transcriber:
         with self._busy, self._lock:
             self._model = self._named = None
         gc.collect()
+        # glibc keeps freed memory for the process: a hub-like process still held 1.4 GB of it
+        # after the card's model was let go (0.46 GB for the processor's) until trimmed.
+        libc = ctypes.CDLL(None)
+        if hasattr(libc, "malloc_trim"):  # glibc only
+            libc.malloc_trim(0)
 
     def transcribe(self, pcm: bytes) -> str:
         with self._busy:
