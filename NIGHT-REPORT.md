@@ -131,11 +131,61 @@ designed.
 
 ## 4. Proposed
 
-(in progress)
+Sound samples, made by the real voice in a silent lab process and written to files (nothing
+played): `~/personal/sidetone-swarm/pictures/voice/`.
+
+1. **Start a long first sentence at its first comma.** Who it helps: everyone without an NVIDIA
+   card, a lot; you, barely. The first part of a line is what you wait for; a long first
+   sentence takes longer to make. Of your 2,052 distinct first sentences, 1,069 have 12 words
+   or more and a comma after the fourth word. On 30 of them: the processor made the whole
+   sentence in 1.6 s (p50, the machine busy with five other sessions' tests), the part up to
+   the comma in 1.0 s; the card 108 ms against 77. The cost: the sentence is said in two
+   pieces, so its tune may break at the comma. Listen: `split-1-today.ogg` against
+   `split-1-at-comma-50ms.ogg` and `-150ms.ogg` (the pause put at the comma), and `split-2-*`.
+   Setting: "Start Long Sentences Sooner", Off (today), On the Processor Only, Always. Size:
+   about 15 lines in `tts.sentences` or `KokoroEngine.speak`, and a test.
+2. **A shorter pause after a session's spoken name.** Who it helps: anyone with several sessions
+   (the name is said before each line). Today about 350 ms of silence after "sidetone." and
+   240 ms after "lights out." (Kokoro ends a short word with 170 to 220 ms of its own silence,
+   then the 150 ms between parts); joined, 100 ms. Listen: `name-sidetone-today.ogg` against
+   `name-sidetone-joined.ogg`, and `name-lights-out-*`. Setting: "Pause After the Name",
+   Today's or Short. Size: about 10 lines in `KokoroEngine.speak`.
+3. **Let the Chinese voice go when unused.** Who it helps: someone who installed Chinese and
+   rarely hears it (your last Chinese line was Dec 6). It is loaded at every hub start and holds
+   0.7 GB of memory and about 0.6 GB on the card; on a card shared with a game that is room the
+   game lacks. Setting: "Free the Chinese Voice After", minutes, 0 = keep it (today). The cost:
+   the first Chinese line after it was let go waits for a load (5.3 s measured before). Size:
+   a timer like Whisper's, about 15 lines.
+4. **If the hub session does not add the warm-up call** (section 2): the voice could instead
+   keep itself warm, a short sentence made and thrown away after every 10 quiet minutes. No
+   hub change, but proving it needs an hour of real idle time per run, which I did not have
+   with one model lock for all.
+
+Measured and not proposed: Kokoro's smaller model files are slower here (fp16 on the card 167
+ms p50 against 89; int8 on the processor 3.7 s against 0.83). cuDNN's quicker algorithm choice
+only shortens the first load (section 3). The 39 ms of silence Kokoro starts each part with is
+below what you said is heard (50 ms, Dec 7).
 
 ## 5. For the author to decide
 
-(in progress)
+1. **Release Delay (`talk_tail`) 0.4 s → 0.2 s.** I recommend it. It is now the largest part
+   of the time from releasing the talk key to your words being sent (0.4 s of about 0.65 s on
+   the card). In your 1,079 kept recordings, speech had ended at least 0.47 s before the
+   recording's end in 95 %, and 0.8 s in the median: you let go about 0.4 s after your last
+   word. With 0.2 s, 2 recordings (0.2 %) would have lost up to 40 ms of their last sound; 19
+   others have noise all through the end (their words end cleanly). The loud blip 50 to 150 ms
+   after you let go, in most recordings, is the key's own click. It is a setting already: try
+   it in the window (Release Delay) and listen for a clipped last word.
+   (`swarm-notes/tail.py`, silero's voice filter on each recording.)
+2. **A cut line whose session said something newer meanwhile.** Talking to B cuts A's line; if
+   A says something new while you talk, both are said afterwards: the old one first, or after
+   the new one when the new one is a "needs you". Two rules meet here (a line cut by the talk
+   key comes back; a session's newer line replaces its waiting one) and nothing says which
+   wins. I recommend the second: drop the cut line when its session has a newer line that is
+   not a hub answer. Rare (A must start a new turn during your hold). Reproduce: put A's line,
+   `pause()`, put A's newer line, `resume(answering="b")`: said A old, A old, A new.
+3. **The hub's call to `warm()`** (section 2), if the hub session leaves it to you: one line;
+   I recommend it.
 
 ## 6. Proposed text for TODO.md / features.md
 
@@ -154,4 +204,14 @@ designed.
 
 ## 7. Not checked
 
-(in progress)
+- Nothing was heard tonight: the samples are for your ears. Whether the reclaim explains every
+  slow first line after a break is not proven; a game on the card explains Dec 12 evening.
+- The real time from a speak tag to sound at your speakers: `heard` in `voice.log` comes from a
+  recorder of the speakers' output that delivers in bursts of about 170 ms, so it includes up to
+  that much of its own delay. The speakers' link is put to sleep after 5 s of silence
+  (`module-suspend-on-idle` on WSL's sound server) and woken by each line; I could not time
+  that waking without sound.
+- The warm-up's real effect after a real break: my test forces the reclaim; tomorrow's
+  `voice.log` after the hub's call is added will say.
+- Processor timings tonight ran with a load average of 18 to 27 (other sessions' tests): the
+  ratios hold, the absolute numbers are high.
