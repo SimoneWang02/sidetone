@@ -341,3 +341,43 @@ both mended 2026-12-13.
   Details): pictured for five sessions only.
 - **`tests/keys_check.py`** was not run, so as not to press keys on the machine while the
   author's overlay is live. The hotkey mend is in the hub's settings, which the tests cover.
+
+## 8. Cross-review of the voice session's commits (asked by the orchestrator, 02:25)
+
+Read only, with runs in a scratch copy of `swarm/voice` (fb1170c), since deleted. The full
+note is in `inbox/voice.md`. In short: nothing blocks a merge.
+
+- **521bea6, the first pass on silence while the key is held: sound.** Its test fails
+  without the change. A key let go before the pass ends waits for it and then takes a quick
+  pass, never worse than the slow first pass it replaces; a second recording and the unload
+  timer queue behind it, no two passes at once, nothing hangs (timed with a stand-in model,
+  `swarm-notes/voice-review/order.py`).
+- **1e5410f, memory given back after Whisper is let go: sound**, no test (a memory change
+  with its numbers). At most 0.07 s in which another thread may wait, once per unload, not
+  heard.
+- **49408c1 and 8cb8289, the voice warmed up at a prompt: it cannot be heard and cannot lose
+  or reorder a line**; a line arriving while it runs waits for one short sentence at most.
+  All four tests fail without the changes. Two small things for the voice session: a line in
+  a copied, Piper or Chinese voice, or a recording played in the settings window, also
+  counts as "a sentence made" and holds the warm-up off for five minutes though Kokoro was
+  not used; and two prompts at the same moment warm twice (harmless).
+- **76b500a, the test_clone mend: right.** The scout's repro fails before it and passes
+  three times of three after.
+- **Met on the way, older than tonight** (`hub/stt.py`, the voice session's file): a
+  recording with nothing in it forgets the last language spoken, so the next short, unsure
+  recording is not leaned to it. Shown with the real model
+  (`swarm-notes/voice-review/empty.py`): last language Italian, two seconds of silence, then
+  none. One condition mends it; sent to the voice session.
+
+## 9. The voice session's review of this branch (02:27, in `inbox/overlay.md`)
+
+No bug found; it ran the hotkey tests and the placed-again check against the code before
+each fix (they fail there) and read the rest. Two limits it named, both left as they are:
+
+- **A key spelled two ways.** The refusal compares spellings; Windows knows "Back" and
+  "Backspace", "Esc" and "Escape", "Return" and "Enter" as one key each. The settings
+  window writes one spelling only, so this needs a `config.json` edited by hand.
+- **Three monitors** (older than tonight, in `WorkArea()`): unplugging the first of two
+  second monitors while the bar is on it puts the bar on the other second monitor, not the
+  main one. Before tonight that showed at the next session; now at once. Not tried by
+  either of us (one and two monitors here).
