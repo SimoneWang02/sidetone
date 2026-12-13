@@ -55,6 +55,7 @@ Ranked by how much it would hurt a user.
 | 8 | A resumed session (`claude --resume`, `claude -c`) shows every earlier spoken line as a raw `<speak title="...">...</speak>` tag in its history: Claude Code replays the history without running the MessageDisplay hook. Seen on 2.1.346. No hook runs then, so the hooks cannot change it. | Claude Code | no: cannot be, from a hook; text for `facts.md` in section 6 |
 | 11 | **Morning.** With the hub running, `claude -p` never returned: no answer, still running when killed at 45, 60 and 120 s. `claude -p` waits for its hooks before it answers and before it exits, and `listen.sh` (on `SessionStart`, `UserPromptSubmit` and `Stop`) waits on the hub for up to 24 hours. Without a hub it waited the listener's 10 s for one, but the session's own `report.sh --start` starts one. Anyone who scripts `claude -p` (a commit message, a summary) with Sidetone installed. Reproduce: `claude -p "What is 2+3?"` with the hooks on and the hub up. From before tonight. | `hooks/listen.sh:13` | B13 |
 | 12 | **Morning.** `claude -p` output carries the spoken line: `claude -p "What is 2+3?"` prints "🔊 The answer is 5. Nothing else is needed from you.", a blank line, then "5". A script that reads the answer gets the line too. The hub's own `claude -p` calls turn hooks off for this (`hub/usage.py:49`). Unseen until B13, because the call never ended. | `hooks/voice-reminder.sh`, `hooks/display.sh` | no: whether a print-mode call is a Sidetone session at all is yours to decide (section 5, M1) |
+| 13 | **Morning.** `sidetone` with no hub running: `settings list` printed nothing and exited 0; `allow`/`deny` said "no permission prompt is waiting", `answer` "no question is waiting", `follow-up` "no such session", `sound` "no such sound", `overlay layout bar` "layouts: bar, island". The hub's empty answer went straight into `jq`, whose success hid the failure. Someone whose hub has stopped retypes a session's name, or thinks a prompt was answered. | `bin/sidetone:175,183,206,217,254,280` | B14 |
 
 **Cross-review of the hub's commits** (`85899a1..swarm/hub`, read only; also in
 `inbox/hub.md`): nothing broken found. Each fix's hub change was taken back on a copy and its
@@ -94,6 +95,7 @@ table without `column` counted a Chinese character as one column (`column` count
 | B12 | 3b50cab "sidetone status without column kept an empty cell's place" | the status test has a muted session with no voice; the line expected is what `column` prints; fails before |
 | B9 | 9f51557 "Install tests never fetch: a curl that fetches nothing for every one" | my wrong-code test stood in only `uv`; run against the old `install.sh` (to see it fail), the real `curl` fetched the 338 MB voice into `/tmp`, twice tonight (the voice session saw it) and the test still passed. Now every install test has a `curl` that fetches nothing: on the old script both B4 tests fail and nothing is fetched; on the new they pass |
 | B13 | 07a81fa "claude -p never returned while the hub ran: its listener held it" | `APrintModeSession.test_its_listener_leaves_at_once`: a stand-in hub that never answers; a typed session's listener asks it, a print-mode one (`CLAUDE_CODE_ENTRYPOINT=sdk-cli`) leaves at once. Without the fix it times out. Lab: `claude -p` with every real hook and a silent hub, before: never returned (four runs, killed at 45 to 120 s); after: 2.0, 2.5, 2.4 s, exit 0, the line spoken, the session ended in the hub, no listener left |
+| B14 | bf0253b "sidetone without a hub: settings list printed nothing, others a wrong reason" | `TheCommandWithoutAHub.test_each_says_the_hub_is_not_running` (fails before, on the first command). With a silent hub up, the old and the new command print the same for `settings list`, `allow`, `deny`, `answer 1`, `follow-up` (a session that is there and one that is not), `sound` (a sound and no sound) and `overlay layout`. `overlay hover` left as it was: a running overlay answers a wrong value with an HTTP error, which would then read as "no overlay" |
 
 How each works, in a line:
 
@@ -182,6 +184,23 @@ environment so nothing reaches the live hub):
 | A permission prompt, Esc in the terminal | hub: "no answer (hook ended)", session idle, no hook left running |
 | A permission prompt, the cancel key (`sidetone talk cancel`) | hub: "deny (the cancel key)", "stopped 2.8 s after the key"; the command was not run |
 | `/exit` | no listener or hook of mine left |
+
+**Morning, checked and nothing wrong:**
+
+- `claude -p` that needs a permission (`--permission-mode default`, "run `date > made.txt`"):
+  refused at once, no `permission.sh` left waiting, 14.5 s in all (the model). So only the
+  listener held print mode.
+- A listener whose session ends while the hub is down (lab: hub stopped, then `/exit`): Claude
+  Code ends the hook with the session; nothing left running, its reply file removed.
+- `sidetone hub stop` with a run folder that has no hub says "hub stopped" and touches nothing
+  else (it only asks the socket of its own run folder); the live hub was not affected.
+- `permission.sh` and `listen.sh` on one session at once (lab, `--permission-mode default`): a
+  follow-up sent while the permission prompt was open. The hub declined the prompt ("the user is
+  answering by voice with more details"), the turn's own line was not spoken, and the words then
+  woke the session, which answered them. No hook left waiting after `/exit`.
+- A session started in the same folder after one ended while the hub was stopped is named
+  "p2 2": the hub keeps the ended one's place, and lets it go after `KEPT_FOR` (`hub/state.py:294`).
+  By design, and only after a hub stop.
 
 **Morning lab: what reaches a session started with its task** (2.1.346, haiku, a project of its
 own whose hooks only print a marker word, so no hub is reached; `--setting-sources project`):
