@@ -8,6 +8,13 @@ the queue fell back to the system voice (espeak-ng), which may have said "A one.
 B two." a few times through your speakers. Nothing else played. The harness now refuses any real
 voice (`swarm-notes/meet.py`).
 
+**For the orchestrator, urgent (02:20):** `/tmp`, which is memory, holds 43,026 `cs-test-*`
+folders from tonight's test runs, 2.9 GB of its 7.8 GB. Each full suite run adds about 680
+folders and 35 MB, and twice a test downloaded the real 338 MB model into it (01:17, 01:46).
+The one-line fix in `.githooks/check.sh` and the details are in `inbox/hooks.md`. Clearing what
+is there now, if you agree: `find /tmp -maxdepth 1 -name 'cs-test-*' -mmin +30 -exec rm -rf {} +`
+(folders over 30 minutes old belong to finished runs). I did not delete them: they are not mine.
+
 The point: three things got faster or lighter, each measured before and after.
 - Your first recording after a pause is written down about 0.4 s sooner on the graphics card.
 - The first line after a long break comes sooner, about 150 ms in my test and up to 900 ms in
