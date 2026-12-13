@@ -148,6 +148,7 @@ class KokoroEngine:
         # When the line's last word will have played (time.monotonic()); infinity until it is
         # with the player. A cut after it was heard, so it is not said again.
         self.heard_at = math.inf
+        self.made_at = -math.inf  # when a sentence was last made, for warm()
 
     def _session(self, path: str):
         """An onnxruntime session for the model at `path`, on the graphics card when wanted and
@@ -404,12 +405,16 @@ class KokoroEngine:
         except Exception:  # noqa: BLE001  nothing to say aloud: speak() leaves that part out in its turn
             pass
 
+    # warm() does nothing this soon after a sentence was made: after pauses under 5 minutes 2 % of
+    # first lines were late, after 30 minutes or more 27 % (voice.log, Nov 29 to Dec 13).
+    QUIET = 300
+
     def warm(self) -> None:
         """Make a short sentence and throw it away. After a break WSL takes back the pages of the
         libraries the voice runs on: the next line read them from disk, 200 ms on the card in
         place of 50. In a voice of Kokoro's own: a copied voice would load Pocket TTS."""
         voice = self.fallback_voice if self.fallback_voice in self.voices else min(self.voices, default="")
-        if self.kokoro is None or not voice:
+        if self.kokoro is None or not voice or time.monotonic() - self.made_at < self.QUIET:
             return
         try:
             with self._making:
@@ -427,6 +432,7 @@ class KokoroEngine:
     def _make(self, text: str, voice: str) -> bytes:
         import numpy as np
 
+        self.made_at = time.monotonic()
         if voice.startswith(("sample:", "rec:")):  # the recording, whatever the text
             import sndfile
 

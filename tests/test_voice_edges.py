@@ -101,6 +101,15 @@ class WarmingTheVoice(unittest.TestCase):
         e._ready = ("Next.", "am_adam", b"\1\1")
         return e
 
+    def test_not_within_five_minutes_of_a_sentence_made(self):  # the voice's pages are still there
+        e = self.engine()
+        e.made_at = time.monotonic() - e.QUIET + 5
+        e.warm()
+        self.assertEqual(e.made, [])
+        e.made_at -= 10
+        e.warm()
+        self.assertEqual(e.made, [("Ready.", "af_heart")])
+
     def test_the_engine_makes_a_short_sentence_and_keeps_what_was_made_ahead(self):
         e = self.engine()
         e.warm()
