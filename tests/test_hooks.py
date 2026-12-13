@@ -295,11 +295,13 @@ class WithoutAHub(unittest.TestCase):
         self.assertEqual(self.heard(), "One.Two.")
 
 class TheCommand(unittest.TestCase):
-    """bin/sidetone with a stand-in hub that writes down what it is sent and answers {}."""
+    """bin/sidetone with a stand-in hub that writes down what it is sent and answers {}, or
+    self.answer."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="cs-test-")
         self.asked = []
+        self.answer = b"{}"
         server = socket.socket(socket.AF_UNIX)
         server.bind(os.path.join(self.tmp, "hub.sock"))
         server.listen(4)
@@ -315,7 +317,7 @@ class TheCommand(unittest.TestCase):
                 while b"\r\n\r\n" not in request or not request.endswith(b"\n"):  # a body here ends with a newline
                     request += client.recv(65536)
                 self.asked.append((request.split()[1].decode(), request.partition(b"\r\n\r\n")[2].decode()))
-                client.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                client.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s" % (len(self.answer), self.answer))
                 client.close()
 
         threading.Thread(target=serve, daemon=True).start()
@@ -332,6 +334,24 @@ class TheCommand(unittest.TestCase):
             self.assertEqual(self.asked, [], said)
         self.assertEqual(self.sidetone("overlay", "monitor", "1").returncode, 0)
         self.assertEqual(self.asked, [("/overlay", '{"monitor":1}\n')])
+
+    def test_status_lines_up_its_sessions_without_column(self):
+        # column comes in bsdextrautils, which a small Debian lacks: the session list came out
+        # empty, with "column: command not found".
+        missing = os.path.join(self.tmp, "bin", "column")
+        os.makedirs(os.path.dirname(missing))
+        with open(missing, "w") as f:
+            f.write('#!/bin/sh\necho "column: command not found" >&2\nexit 127\n')
+        os.chmod(missing, 0o755)
+        self.env["PATH"] = os.path.dirname(missing) + os.pathsep + os.environ["PATH"]
+        session = {"activity": "", "tasks_total": 0, "tasks_done": 0, "muted": False}
+        self.answer = json.dumps({"muted": False, "queued": [], "sessions": [
+            {**session, "name": "sidetone", "state": "working", "activity": "Bash", "tasks_total": 5, "tasks_done": 3, "voice": "af_heart"},
+            {**session, "name": "caffè-grades", "state": "idle", "voice": "am_adam", "muted": True}]}).encode()
+        done = self.sidetone("status")
+        self.assertEqual(done.stdout.splitlines(), ["voice: on",
+                                                    "sidetone      working  Bash  3/5  af_heart",
+                                                    "caffè-grades  idle     -     -    am_adam   muted"], done.stderr)
 
 
 class TheReminder(unittest.TestCase):

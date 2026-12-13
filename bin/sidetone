@@ -67,6 +67,24 @@ EOF
 
 hub_get() { [ -S "$CS_SOCK" ] && curl -sf -m 2 --unix-socket "$CS_SOCK" "http://hub$1"; }
 
+# Lines of tab-separated fields in columns, as column -t lines them up; column is not on every
+# system (Debian has it in bsdextrautils). ${#x} counts characters, not bytes.
+table() {
+  local rows=() width=() row cell i out pad
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    rows+=("$row")
+    IFS=$'\t' read -r -a cell <<<"$row"
+    for i in "${!cell[@]}"; do [ "${#cell[i]}" -le "${width[i]:-0}" ] || width[i]=${#cell[i]}; done
+  done
+  for row in "${rows[@]}"; do
+    IFS=$'\t' read -r -a cell <<<"$row"
+    out=
+    for i in "${!cell[@]}"; do printf -v pad '%*s' $(( width[i] - ${#cell[i]} + 2 )) ''; out+=${cell[i]}$pad; done
+    printf '%s\n' "${out%"${out##*[! ]}"}"
+  done
+}
+
 hub_wait() {  # wait until the hub answers, up to 10 s
   for _ in $(seq 100); do hub_get /health >/dev/null 2>&1 && return 0; sleep 0.1; done
   echo "hub did not start; see $CS_STATE/hub.log" >&2; return 1
@@ -88,7 +106,7 @@ case ${1:-} in
     jq -r 'if (.sessions | length) == 0 then "no sessions" else
         (.sessions[] | [.name, .state, (.activity | if . == "" then "-" else . end),
           (if .tasks_total > 0 then "\(.tasks_done)/\(.tasks_total)" else "-" end), .voice, (if .muted then "muted" else "" end)] | @tsv) end' <<<"$state" |
-      column -t -s $'\t'
+      table
     jq -r '.queued[] | "queued: [\(.kind)] \(.text)"' <<<"$state"
     ;;
   say)
@@ -104,7 +122,7 @@ case ${1:-} in
   voices)
     v=$(hub_get /voices) || { echo "hub is not running"; exit 1; }
     [ "$(jq -r .choosable <<<"$v")" = true ] || { echo "This machine's voice engine has one voice for everything."; exit 0; }
-    echo "Projects:"; jq -r '.projects | to_entries[] | "  \(.key)\t\(.value)"' <<<"$v" | column -t -s $'\t' | sed 's/^/  /'
+    echo "Projects:"; jq -r '.projects | to_entries[] | "  \(.key)\t\(.value)"' <<<"$v" | table | sed 's/^/  /'
     echo "Given to new projects:"; jq -r '"  " + (.pool | join(" "))' <<<"$v"
     echo "All built-in voices:"; jq -r '.builtin | join(" ")' <<<"$v" | fold -s -w 96 | sed 's/^/  /'
     echo "Your own voices:"; jq -r '"  " + (if (.custom | length) > 0 then (.custom | join(" ")) else "(none yet; see: voice add, voice mix)" end)' <<<"$v"
@@ -290,7 +308,7 @@ case ${1:-} in
       found=$(jq -r '.found // empty' <<<"$reply")
       [ -n "$found" ] && echo "lit up: $found" || { echo "no such session, or it has no terminal of its own"; exit 1; }
     else
-      jq -r '.terminal | to_entries[] | "\(.key)\t\(.value)"' <<<"$reply" | column -t -s $'\t'
+      jq -r '.terminal | to_entries[] | "\(.key)\t\(.value)"' <<<"$reply" | table
     fi
     ;;
   vscode)
