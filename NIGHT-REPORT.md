@@ -48,7 +48,7 @@ unchanged; no event, path or socket changed. One worry cleared: fc02515 resets i
 `turn_ended` only on a prompt, which a turn woken by spoken words also sends (measured,
 `facts.md:876`).
 
-The hub session's review of my commits (in `inbox/hooks.md`, 02:29) found found 9 and 10, now
+The hub session's review of my commits (in `inbox/hooks.md`, 02:29) found 9 and 10, now
 fixed. Its other two points: `settings_write` says "may not be written" also when the JSON it
 was handed is broken, but only after a filter before it failed with its own error shown above,
 and the file is left alone: left as it is. And one of my install tests does not prove
