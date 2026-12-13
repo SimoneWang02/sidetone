@@ -14,6 +14,15 @@ One speed fault fixed (Reduce Motion with the lively arc redrew 59 times a secon
 still picture). And the PowerShell fallback, used where Windows' C# compiler is missing,
 had not started since at least November 17; one flag, fixed.
 
+**Morning (after the 06:00 reset).** Built on the orchestrator's word: **Seen Done**, a
+setting for the check of a session you have seen. Thin Green is the default and is today's
+look, the same pixels as main in five pictures. Firmer is design's proposal: a white check
+on a stronger ring. On the opaque bar the check goes from 5.2 to 12.9 to 1 and the ring from
+2.5 to 4.3 to 1. **Not pictured on the real glass over white or dark**: the display is
+asleep, and then the picture tool's test card never reaches the screen (Found 12). Design's
+mock and its numbers for glass over white stand in for that until the screen is awake. The
+hunt where Firmer meets the other looks found nothing wrong (section 10).
+
 Everything in `Overlay.cs` needs `sidetone overlay restart`; the hotkey mend needs
 `sidetone hub restart`. Nothing here was tried by the author.
 
@@ -80,6 +89,13 @@ Ranked by how much it would hurt a user.
    breathes** (`waiting_mark: clock` or `dot`, both only in `config.json`), and the dots of
    "working out what you said" still move. Not fixed: what they should look like still is a
    look, for the author (Decide 2).
+12. **The picture tool kept glass pictures of the author's own screen and called them "over
+   the test card".** Fixed in the tool (`4bed43d`). `tests/overlay_check.py --glass`: with
+   the display asleep the card says it is drawn and never reaches the screen, so the copy
+   of the screen held the windows that were really behind the overlay (VS Code here).
+   Three times of three at 06:15; design's glass pictures of 00:40, with the screen still
+   on, are right. A test tool's fault, not the overlay's. The pictures were deleted; they
+   never left the machine (pictures are outside git).
 
 Checked and found sound:
 
@@ -159,6 +175,24 @@ One commit per change, each pushed.
   by the check. A wallpaper that changes by itself also counts as news of the desktop: the
   bar is then drawn and placed again where it already is (about 3 ms). **Not proved:** a real taskbar being moved; that needs the author's hand
   (see Not checked).
+- `c55db82` **Seen Done: Thin Green (today) or Firmer** (the morning's job; design's
+  proposal 2). `hub/overlay.py` `seen_done: thin`; a line in `settings.SECTIONS` under
+  Settle Done Once Seen, faint with "With Settle Done Once Seen on." while that is off; two
+  pens in `Orb` (`Ui.SeenFirm`). Firmer: the ring in Done's color at 80 % and 1.5 px, the
+  check in white at 80 % and 1.7 px, still at 85 % of a new check's size and with no fill.
+  Proof: `tests/overlay_check.py --only=done-seen` run on main's code and on this branch:
+  `done-seen`, `-open`, `-off`, `-off-open` and `-island` hold the same pixels
+  (`pictures/overlay/seen/main/` and `branch/`); the new `done-seen-firmer.png` differs
+  from `done-seen.png` only in the two seen lights (and the two lights that move). Test:
+  `tests/test_settings.py` `test_seen_done_keeps_the_thin_check_and_is_faint_while_checks_do_not_settle`.
+  Contrast on the opaque bar (`#282D36`), brightest dot of each against the bar: check 5.2
+  to 1 thin and 12.9 firmer, ring 2.5 and 4.3. With a dark Done color of one's own
+  (`#1B5E20`) the thin check is 2.3 to 1 and the firmer one 17.8.
+- `4bed43d` **The picture tool keeps no glass picture without its test card** (Found 12).
+  `glass_shot` counts the card's own color in the copy of the screen (296 dots at least in
+  every good picture of design's, 20 at most in the wrong ones; the line is at 100) and
+  drops the picture with "the test card is not in the copy of the screen (is the display
+  asleep?)". Tried: both of this morning's glass pictures are refused.
 
 ## 3. Measured
 
@@ -272,6 +306,22 @@ both mended 2026-12-13.
 
 **TODO.md, step 2, to decide**: the five points of "For the author to decide" above.
 
+**TODO.md, step 2, built and not tried**: Seen Done (Overlay, Marks): Thin Green as today,
+or Firmer, a white check on a stronger ring for light windows behind the glass. Built
+2026-12-13, **not tried by the author**, not yet pictured on the real glass (the display
+was asleep). Design recommends Firmer as the default once seen.
+
+**features.md**, at Settle Done Once Seen (`overlay.settle_seen`):
+
+- Seen Done (2026-12-13, `overlay.seen_done`: thin | firmer, `Ui.SeenFirm`): thin is the
+  outline as built (ring at 50 % and 1.2 px, check in Done's color at 75 % and 1.5 px);
+  firmer the ring at 80 % and 1.5 px and the check in white at 80 % and 1.7 px, for a light
+  window behind the glass, where design measured the thin check at 1.57 to 1 and the firmer
+  at 3.38. Faint in the window while Settle Done Once Seen is off.
+- `tests/overlay_check.py --glass` drops a picture that does not hold the test card's own
+  color: with the display asleep the card never reaches the screen and the copy held the
+  windows really behind the overlay.
+
 **features.md**, at the settings window's Keys:
 
 - A key another has (2026-12-13, `settings._taken_by`): `apply` refuses a combination that
@@ -347,6 +397,11 @@ both mended 2026-12-13.
 - **`tests/keys_check.py`** was not run, so as not to press keys on the machine while the
   author's overlay is live. The hotkey mend is in the hub's settings, which the tests cover.
 
+- **Seen Done = Firmer on the real glass, over a white and over a dark window.** The
+  display was asleep (Found 12). To see it: Settings, Overlay, Marks, Seen Done = Firmer,
+  with a browser behind the bar; or, with the screen awake, `tests/overlay_check.py OUT
+  --glass --behind=white --only=glass-blur-done-seen` and the same with `dark`.
+
 ## 8. Cross-review of the voice session's commits (asked by the orchestrator, 02:25)
 
 Read only, with runs in a scratch copy of `swarm/voice` (fb1170c), since deleted. The full
@@ -390,3 +445,26 @@ each fix (they fail there) and read the rest. Two limits it named, both left as 
 Design's second look at the branch (02:45, `pictures/design/check2/`): the character fix, the
 placed-again fix and the key's name are right in its pictures; it found the silent Reset
 above, since mended.
+
+
+## 10. The morning's hunt where Seen Done and the Keys page meet other things
+
+Pictures: `pictures/overlay/seen/probe/` (`swarm-notes/probe.py OUT seen`; `sheet-a.png`
+and `sheet-twenty.png` put thin and firmer side by side). Nothing wrong found.
+
+- **Firmer with Reduce Motion, the island, Selected Session, Size 75 and 150, twenty
+  sessions**: the ring and check are drawn the same in each; a new done stays the brightest
+  light; at twenty sessions (lights at about 60 %) the firmer check still reads, the thin
+  one is close to gone.
+- **Firmer with the number of waiting words and a muted session's mark** on a seen light:
+  both sit at their corners as with thin. **With the context arc**: the arc is 3.5 px
+  outside the ring, as before.
+- **Firmer with Done colors of one's own**: a pale one (`#F2F2F2`) and a dark one
+  (`#1B5E20`) both read; the check is white in either.
+- **Changing the setting** redraws the lights at once, with no new word from the hub
+  (`done-seen-firmer.png` is taken that way).
+- **The Keys page with a key left empty**, read in the code and covered by last night's
+  tests: an empty key is never "already the key for" another, two empty keys do not clash
+  (so the hub's Roll Call key, empty at first, is safe), Reset of Keys puts an emptied key
+  back unless another key now has its combination (then the refusal of last night), the
+  window shows "No key", and "the mute key" in a description gets no brackets.
