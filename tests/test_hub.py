@@ -633,6 +633,26 @@ class OverlayFeed(HubCase):
         hub.on_event(ev("Stop", transcript_path=os.path.join(self.tmp, "gone.jsonl"), last_assistant_message=tag("Done.")))
         self.assertEqual(row()["context"], 62.0, "a record that cannot be read leaves the last figure")
 
+    def test_the_arc_is_held_against_the_window_the_hook_names_when_that_is_smaller(self):
+        hub = self.make()
+        hub.cfg.context_window = 400_000  # as installed
+        record = os.path.join(self.tmp, "record.jsonl")
+        with open(record, "w") as f:
+            json.dump({"type": "assistant", "isSidechain": False, "message": {"usage": {
+                "input_tokens": 2, "cache_creation_input_tokens": 50000, "cache_read_input_tokens": 49998, "output_tokens": 14}}}, f)
+        share = lambda sid: hub.sessions.by_id[sid].context
+        stop = lambda sid, **more: hub.on_event(ev("Stop", sid=sid, transcript_path=record, last_assistant_message=tag("Done."), **more))
+        stop("old")  # a Claude Code from before 2.1.345 names no window
+        stop("million", context_window={"context_window_size": 1_000_000})  # it compacts near 400K all the same
+        stop("small", context_window={"context_window_size": 200_000})
+        self.assertEqual((share("old"), share("million"), share("small")), (25.0, 25.0, 50.0))
+        hub.on_event(ev("UserPromptSubmit", sid="small", transcript_path=record))  # an event that does not name it
+        self.assertEqual(share("small"), 50.0)
+        stop("small", context_window="?")  # not what was expected: as if not named
+        hub.on_event(ev("PostToolUse", sid="small", transcript_path=record, tool_name="Bash", agent_id="a1",
+                        context_window={"context_window_size": 1_000_000}))  # its agent's model is not the session's
+        self.assertEqual(share("small"), 50.0)
+
     def test_two_updates_at_once_cannot_leave_the_overlay_on_the_older_one(self):
         """Whatever changes something sends the overlay the sessions as they are, each from a
         thread of its own. Two at once worked the rows out one after the other and sent them

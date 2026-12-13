@@ -389,9 +389,10 @@ class Config:
     # How full each session's context is, counted from its transcript, and where it shows: arc
     # = a thin arc around the session's light, filling clockwise from the top | text =
     # "context 56%" at the end of its row of the details | both | off. true and false are
-    # still read as arc and off. `context_window`: the size it is held against, in tokens (the
-    # transcript does not say it). Not the models' million: Claude Code compacts near 400K on
-    # them since 2.1.334, so full means about to compact.
+    # still read as arc and off. `context_window`: the size it is held against, in tokens. Not
+    # the models' million: Claude Code compacts near 400K on them since 2.1.334, so full means
+    # about to compact. A session whose hooks name a smaller window (`context_window_size`,
+    # Claude Code 2.1.345 on; the transcript does not say it) is held against that one.
     context_shown: str | bool = "arc"
     context_window: int = 400_000
     # What a turn used in tokens, at the right end of the session's row from the turn's end

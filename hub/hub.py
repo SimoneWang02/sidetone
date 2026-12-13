@@ -197,8 +197,15 @@ class Hub(Permissions, Talk):
         path = ev.get("transcript_path")
         if not (context_mode(self.cfg) != "off" and path and ev.get("hook_event_name") in ("Stop", "PostToolUse", "UserPromptSubmit", "SessionStart")):
             return
+        named = ev.get("context_window")
+        named = named.get("context_window_size") if isinstance(named, dict) else None
+        with self.lock:
+            s = self.sessions.by_id.get(ev["session_id"])
+            if s and isinstance(named, int) and named > 0 and not ev.get("agent_id"):  # an agent's model may have another window
+                s.window = named
+            window = min(filter(None, (s.window if s else 0, int(self.cfg.context_window))))  # a model with less than the setting is full sooner
         try:
-            read = usage.context(str(path), int(self.cfg.context_window))
+            read = usage.context(str(path), window)
         except Exception:  # an odd transcript is no reason to lose the event
             read = None
         if read:
