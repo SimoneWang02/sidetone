@@ -20,7 +20,9 @@ run_tests() {
     exec 9>"$lock"
     flock 9
     logs="$dir.logs"
-    mkdir -p "$logs"
+    # The tests' temporary folders (they make them and leave them, about 680 a full run) go in
+    # $dir.tmp, which the hook deletes with the tree: /tmp is memory here, and it filled.
+    mkdir -p "$logs" "$dir.tmp"
     if [ "$kind" = quick ]; then
         # test_hub.py takes 40 of the 52 seconds; it waits for the push.
         for file in "$dir"/tests/test_*.py; do
@@ -28,7 +30,7 @@ run_tests() {
             [ "$file" = test_hub.py ] && continue
             (
                 clean_git_env
-                cd "$dir" && "$PYTHON" -I -W ignore -m unittest discover -s tests -p "$file" \
+                cd "$dir" && TMPDIR="$dir.tmp" "$PYTHON" -I -W ignore -m unittest discover -s tests -p "$file" \
                     </dev/null >"$logs/$file" 2>&1 9>&- || touch "$logs/$file.failed"
             ) &
         done
@@ -36,7 +38,7 @@ run_tests() {
     else
         (
             clean_git_env
-            cd "$dir" && "$PYTHON" -I -W ignore -m unittest discover -s tests \
+            cd "$dir" && TMPDIR="$dir.tmp" "$PYTHON" -I -W ignore -m unittest discover -s tests \
                 </dev/null >"$logs/all" 2>&1 9>&- || touch "$logs/all.failed"
         )
     fi

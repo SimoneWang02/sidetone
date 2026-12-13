@@ -10,6 +10,7 @@ main() {
         if git cat-file -e "$remote_sha^{commit}" 2>/dev/null \
             && git diff --name-only "$remote_sha" "$sha" | only_documentation; then continue; fi
         tmp=$(mktemp -d) || return 1
+        trap "rm -rf '$tmp'" EXIT  # also when the push is stopped half way
         mkdir "$tmp/tree"
         if ! git archive "$sha" | tar -x -C "$tmp/tree" || ! run_tests all "$tmp/tree"; then
             rm -rf "$tmp"
