@@ -4281,20 +4281,6 @@ namespace ClaudeSpeaks
                 quietBox.Visibility = Visibility.Visible;
             }
             else quietBox.Visibility = Visibility.Collapsed;
-            // Nor does a section that stands between the rows and the card (a key's notice, the
-            // muted line, a request): only the hairline next to the rows goes.
-            bool nearest = true;
-            foreach (StackPanel box in Low ? new[] { quietBox, mutedBox, requestBox, bannerBox } : new[] { mutedBox, quietBox, requestBox, bannerBox })
-            {
-                Hairline(box).Visibility = cardOut && nearest ? Visibility.Collapsed : Visibility.Visible;
-                if (box.Visibility == Visibility.Visible) nearest = false;
-            }
-            bool linesFollow = historyLines.Children.Count > 0;
-            // Beside another section the card's edge stands where the hairline it hides would, so
-            // that section's line has the same room on both sides (its body's 8 and 9 px).
-            bool beside = mutedBox.Visibility == Visibility.Visible || quietBox.Visibility == Visibility.Visible || hasRequest || hasBanner;
-            metricsCard.Margin = Low ? new Thickness(-3, -1, -3, linesFollow ? 6 : beside ? -9 : 1)
-                                     : new Thickness(-3, beside ? -8 : 2, -3, linesFollow ? 6 : -3);
             bool talking = talkState.Length > 0;
             foreach (Row row in order)
                 if (talking && row.Name == talkName) row.SetTalk(TalkKind(), TalkWords(), TalkInk(), talkState == "listening" ? mic : null);
@@ -4316,6 +4302,7 @@ namespace ClaudeSpeaks
                 row.Text.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             }
             if (stacked != (LevelRow() != null ? levelUp : Low)) Stack();  // into Selected Session's order, or out of it
+            Edges();
             double goal = open && show ? panel.Natural() : 0;
             if (goal > 0 && panel.Goal == 0) openedAt = Ui.Now;  // the rows come in one after another from now
             panel.Goal = goal;
@@ -4332,6 +4319,27 @@ namespace ClaudeSpeaks
             PlaceSides();
             Fade();
             Run(true);
+        }
+
+        // The hairlines and the card's room go by the order the details are stacked in (`stacked`),
+        // which in Selected Session is not always the one of the bar's end of the screen.
+        void Edges()
+        {
+            bool cardOut = metricsCard.Visibility == Visibility.Visible;
+            // Nor does a section that stands between the rows and the card (a key's notice, the
+            // muted line, a request): only the hairline next to the rows goes.
+            bool nearest = true;
+            foreach (StackPanel box in stacked ? new[] { quietBox, mutedBox, requestBox, bannerBox } : new[] { mutedBox, quietBox, requestBox, bannerBox })
+            {
+                Hairline(box).Visibility = cardOut && nearest ? Visibility.Collapsed : Visibility.Visible;
+                if (box.Visibility == Visibility.Visible) nearest = false;
+            }
+            bool linesFollow = historyLines.Children.Count > 0;
+            // Beside another section the card's edge stands where the hairline it hides would, so
+            // that section's line has the same room on both sides (its body's 8 and 9 px).
+            bool beside = mutedBox.Visibility == Visibility.Visible || quietBox.Visibility == Visibility.Visible || hasRequest || hasBanner;
+            metricsCard.Margin = stacked ? new Thickness(-3, -1, -3, linesFollow ? 6 : beside ? -9 : 1)
+                                         : new Thickness(-3, beside ? -8 : 2, -3, linesFollow ? 6 : -3);
         }
 
         // Keeps one row per session, in the hub's order, without rebuilding the ones that stay.
@@ -6173,8 +6181,10 @@ namespace ClaudeSpeaks
                     double light = rail.Top;
                     try { light += level.Light.TransformToAncestor(rail).Transform(new Point(0, 0)).Y - order[0].Light.TransformToAncestor(rail).Transform(new Point(0, 0)).Y; }
                     catch (InvalidOperationException) { }  // its light is not on screen yet
-                    bool up = light + panel.Goal > work.Bottom - 4;
-                    if (up != levelUp) { levelUp = up; Stack(); panel.Body.UpdateLayout(); }
+                    // The two orders differ by a few pixels of room (`Edges`): once over the row it
+                    // stays there until the other fits with those to spare, not back and forth.
+                    bool up = light + panel.Goal > work.Bottom - 4 - (levelUp ? 12 : 0);
+                    if (up != levelUp) { levelUp = up; Stack(); Edges(); panel.Goal = panel.Natural(); }
                     top = light;
                     if (up)
                     {
