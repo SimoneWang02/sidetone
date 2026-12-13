@@ -492,21 +492,26 @@ def context(path: str, window: int = WINDOW, tail: int = 1_000_000) -> Context |
     bytes are read (2 ms for a megabyte), so a record that ends in more than that without a
     reply, such as one very large pasted picture, gives None until the next reply."""
     try:
+        size = os.path.getsize(path)
         with open(path, "rb") as f:
-            f.seek(max(0, os.path.getsize(path) - tail))
-            lines = f.read().decode("utf-8", "replace").splitlines()
+            # The last reply is in the last 64 KB after five steps in six, read in 0.1 ms
+            # where the megabyte takes 2 to 4 (measured on real records, 2026-12-13).
+            for part in sorted({min(tail, 65_536), tail}):
+                f.seek(max(0, size - part))
+                for line in reversed(f.read().decode("utf-8", "replace").splitlines()):
+                    if '"assistant"' not in line and '"compact_boundary"' not in line:
+                        continue
+                    try:
+                        entry = json.loads(line)
+                    except ValueError:  # the first line of the part that was read is cut
+                        continue
+                    tokens = _tokens(entry) if isinstance(entry, dict) else 0
+                    if tokens:
+                        return Context(tokens, window, min(100.0, 100.0 * tokens / window) if window > 0 else 0.0)
+                if part >= size:
+                    break
     except OSError:
         return None
-    for line in reversed(lines):
-        if '"assistant"' not in line and '"compact_boundary"' not in line:
-            continue
-        try:
-            entry = json.loads(line)
-        except ValueError:  # the first line of the part that was read is cut
-            continue
-        tokens = _tokens(entry) if isinstance(entry, dict) else 0
-        if tokens:
-            return Context(tokens, window, min(100.0, 100.0 * tokens / window) if window > 0 else 0.0)
     return None
 
 

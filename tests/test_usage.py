@@ -486,6 +486,9 @@ class HowFull(unittest.TestCase):
             f.write(json.dumps({"type": "user", "text": "z" * 3000}) + "\n")
         self.assertIsNone(usage.context(path, tail=600))  # the reply is further back than was read
         self.assertEqual(usage.context(path).tokens, 52750)
+        with open(path, "a") as f:
+            f.write(json.dumps({"type": "user", "text": "z" * 100_000}) + "\n")
+        self.assertEqual(usage.context(path).tokens, 52750)  # behind a large result: past the first, short look
 
     def test_finding_the_record_of_a_session(self):
         projects = tempfile.mkdtemp(prefix="cs-test-")
