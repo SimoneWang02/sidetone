@@ -157,6 +157,35 @@ class Queue(HubCase):
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B.")))
         self.assertEqual(self.spoken(), ["A.", "B."])
 
+    def test_a_waiting_ask_answered_in_the_terminal_is_not_said_after_the_line_in_front(self):
+        note = ev("Notification", sid="b", cwd="/w/b", notification_type="permission_prompt")
+        ran = ev("PostToolUse", sid="b", cwd="/w/b", tool_name="Bash", tool_input={"command": "npm test", "description": "Run tests"})
+        for asks, then in (((lambda hub: hub.on_event(note)), ran),  # Claude Code's notice; the hub holds no request
+                           ((lambda hub: hub.request_permission(ask(sid="b", cwd="/w/b"))), ran),  # said at once; its command ran
+                           ((lambda hub: hub.on_event(note)), ev("Stop", sid="b", cwd="/w/b"))):  # refused there: the turn ends without a line
+            hub = self.make(duration=0.2, label="never", ask_at_once="always", unspoken_end="off")
+            hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))
+            time.sleep(0.05)
+            asks(hub)
+            hub.on_event(then)  # b says nothing more for now
+            self.assertEqual(self.spoken(), ["A."])
+        hub = self.make(duration=0.2, label="never", ask_at_once="always")
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))
+        time.sleep(0.05)
+        hub.abandon(hub.request_permission(ask(sid="b", cwd="/w/b")), "hook ended", interrupted=True)  # Esc at the prompt: no event follows
+        self.assertEqual(self.spoken(), ["A."])
+
+    def test_a_waiting_ask_of_a_muted_session_goes_once_it_was_answered(self):
+        hub = self.make(duration=0.2, label="never")
+        hub.on_event(ev("SessionStart", sid="b", cwd="/w/b"))
+        hub.mute_session("b", True)
+        hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))
+        time.sleep(0.05)
+        hub.on_event(ev("Notification", sid="b", cwd="/w/b", notification_type="permission_prompt"))  # a muted session still asks aloud
+        hub.on_event(ev("PostToolUse", sid="b", cwd="/w/b", tool_name="Bash"))  # answered in the terminal
+        hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B.")))  # shown, not said: it replaces nothing in the queue
+        self.assertEqual(self.spoken(), ["A."])
+
     def test_line_that_waited_too_long_is_dropped(self):
         hub = self.make(duration=0.3, label="never", max_age=0.1)
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A.")))

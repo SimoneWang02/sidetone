@@ -32,7 +32,7 @@ import stt  # noqa: E402
 import terminal as terminal_mod  # noqa: E402
 from state import (FORGET_AFTER, Agent, Sessions, describe, short_title,  # noqa: E402
                    lang_from_message, speech_from_message, split_display, title_from_message)
-from tts import LANG_LETTER, PREFERRED_VOICE, Meter, NullEngine, SpeechQueue, Utterance, make_engine  # noqa: E402
+from tts import LANG_LETTER, PREFERRED_VOICE, PRIORITY, Meter, NullEngine, SpeechQueue, Utterance, make_engine  # noqa: E402
 
 import base  # noqa: E402
 import usage  # noqa: E402
@@ -452,6 +452,8 @@ class Hub(Permissions, Talk):
                 self._say(s, line, "failed", "stop-failure", shown=known)
             if sid in self._prompt_open:
                 self._prompt_stays(s)
+            if moved_on or (step and not asker):
+                self._ask_over(s)
 
     def _prompt_stays(self, s) -> None:
         """A permission prompt is open in the session's terminal (`_prompt_open`): it needs
@@ -652,6 +654,7 @@ class Hub(Permissions, Talk):
                             self._prompt_open.discard(s.id)
                             if s.state == "needs_you" and not any(r.session == s.id for r in self.requests):
                                 s.state, s.note = "working", ""
+                                self._ask_over(s)
                                 changed = True
                     if s.id in self._prompt_open and s.state != "needs_you":
                         self._prompt_stays(s)
@@ -661,6 +664,7 @@ class Hub(Permissions, Talk):
                             and not any(r.session == s.id and r.agent for r in self.requests)):  # a subagent still asks
                         self._settle(s.id, "interrupted")
                         s.state, s.activity, s.note, s.turn_started = "idle", "", "interrupted", None
+                        self._ask_over(s)
                         changed = True
                     elif s.state == "background" and info["status"] == "idle" and at_prompt:  # its work ended without waking it
                         s.state, s.note = "done", "done"
@@ -1395,6 +1399,15 @@ class Hub(Permissions, Talk):
             # one of its agents is still open.
             self.speech.put(Utterance(text=text, voice=voice or s.voice, session=s.id, kind=kind, src=src, entry=entry, label=label),
                             keep_asks=self._asks(s))
+
+    def _ask_over(self, s) -> None:
+        """Its prompt was answered or its turn ended: what it asked is not said any more, waiting
+        behind another line or half said. Its next line would replace the one waiting
+        (`SpeechQueue.put`), but after a yes in the terminal none comes for a while, and a
+        session muted alone queues none. Not on a step of one of its agents, which says nothing
+        about the session's own dialog. Call with the lock held."""
+        if not self._asks(s):
+            self.speech.drop_session(s.id, spare=tuple(k for k in PRIORITY if k != "needs_you"))
 
     def _asks(self, s) -> bool:
         """The session needs you: by its state, or a request of one of its agents is open while

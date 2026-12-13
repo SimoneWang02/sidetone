@@ -71,6 +71,28 @@ class AnAgentsPromptThatStaysOpen(PromptCase):
         self.prompt_open()  # a second later, a minute later: the file says the same
         self.assertEqual((self.light(), self.session()["note"]), ("needs_you", "needs your input"))
 
+    def another_session_speaks(self):
+        hub = self.make(duration=0.3, label="never", ask_at_once="always")
+        hub.on_event(ev("UserPromptSubmit", prompt="go"))
+        hub.on_display(ev("MessageDisplay", sid="other", cwd="/w/other", delta=tag("A long line.")))
+        time.sleep(0.05)
+        return hub
+
+    def test_its_ask_still_waiting_behind_another_line_is_not_said_once_it_was_answered(self):
+        hub = self.another_session_speaks()
+        hub.let_go(hub.request_permission(ask(**AGENT)))  # said at once: it waits behind the other's line
+        self.prompt_open()
+        self.record("busy")  # "Yes" in the terminal
+        self.assertEqual(self.spoken(), ["A long line."])
+
+    def test_an_ask_still_waiting_is_not_said_once_escape_left_its_prompt(self):
+        hub = self.another_session_speaks()
+        hub.on_event(ev("Notification", notification_type="permission_prompt"))  # a prompt the hub holds no request for
+        hub.sessions.by_id["s1"].updated -= 10
+        self.record("idle", statusUpdatedAt=(time.time() - 10) * 1000)
+        self.assertEqual((self.light(), self.session()["note"]), ("idle", "interrupted"))
+        self.assertEqual(self.spoken(), ["A long line."])
+
     def test_it_ends_when_the_file_no_longer_says_so(self):
         hub = self.agent_asks_and_the_hub_lets_go()
         self.prompt_open()

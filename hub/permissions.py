@@ -233,6 +233,8 @@ class Permissions:
         if (s and s.state == "needs_you" and req.session not in self._prompt_open
                 and not any(r.session == req.session for r in self.requests)):
             s.state, s.note = "working", ""
+        if s:
+            self._ask_over(s)
         log(self.cfg, "hub.log", f"permission [{req.session[:8]}] {req.tool}: {decision or 'no answer'} ({why})")
         self._show_request()
 
