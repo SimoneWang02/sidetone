@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # sidetone: control the voice hub from a terminal.
 set -u
-. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../hooks/lib.sh"
+CS_ROOT=$(readlink -f "${BASH_SOURCE[0]}"); CS_ROOT=${CS_ROOT%/bin/*}   # through the link in ~/.local/bin
+. "$CS_ROOT/hooks/lib.sh"
 
 usage() {
   cat <<'EOF'
