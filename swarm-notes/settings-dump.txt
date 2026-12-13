@@ -1,0 +1,197 @@
+== Hearing
+  - Volume [number] 0..100 
+      The voice and the short sounds together.
+  - Speed [number] 0.7..1.6 x
+      How fast the voice talks.
+  - Language of the Summary [pick] Match My Language / English / Italian / Chinese
+      The spoken line in the language you wrote or spoke in, or always in one language.
+  - Say the Session Name [choice] Always / Never
+      Its name as the overlay shows it, from its folder, said before each of its lines so you know who talks without looking.
+  - Say the Name When Asking [switch] 
+      What a session asks starts with its title, so you hear which one needs you. Its other lines stay as they are. Off: only its voice tells.
+  - Mute [switch] 
+      No voice for any session. The mute key does the same.
+  - Say a Request at Once [choice] When I Am Elsewhere / Always / Never
+      A permission, a question or a plan is said the moment it comes up when you are not at its terminal. At its terminal you may be answering already, so it is said only if it still waits after about six seconds, as in a terminal Sidetone cannot see (it sees those of VS Code, with its extension from 0.10.0 on).
+  - Turn Ends Without a Line [choice] Sound and Title / Sound Only / Off
+      When a reply has no spoken line (often one that waits on background work): a short sound, then its title, "Login page is done"; or the sound alone; or it is only shown.
+  - Other Sound While Speaking [number] 0..100 
+      How loud music, videos and calls stay while a line is spoken. 100 leaves them alone.
+  - Muted Sessions Still Ask [switch] 
+      A session you muted by itself still says when it needs your answer. Off: it only shows it.
+  - Say the Usage Limit Once [switch] 
+      At the usage limit only the first session says so. The others show it, unless you had just typed or spoken to them. Off: every session says it every time.
+  - Voice Made On [choice] Automatic / Processor / Graphics Card
+      Where the voice is made. The graphics card (NVIDIA) starts each line sooner; Automatic uses it when there is one.
+== Talking
+  - Talking to a Busy Session [choice] Next Step / End of Reply
+      Your words reach a session that is working at its next step, as typed ones do, or at the end of its reply.
+  - Side Questions [switch] 
+      Start with "by the way" while a session works: the answer is spoken at once, and the session neither sees the question nor changes course.
+  - Confirm Before Sending [switch] 
+      Your words wait on the light until you tap the talk key again.
+  - Cancel Key Interrupts Claude [switch] 
+      Like Ctrl+C: with nothing else to cancel, the cancel key stops the work of the session in focus. The session stays open.
+  - Cancel Key Refuses Requests [switch] 
+      While the session in focus asks for permission, the cancel key refuses the request and stops its work, as Esc does in its terminal. Off: the key leaves a session that asks alone.
+  - After Approving a Plan [choice] Auto / Edits / Manual
+      The mode a plan you approve from the overlay, by key or by voice, is carried out in.
+  - Your Words in the Terminal [switch] 
+      What you said is written above the reply.
+  - Clear the Chat by Voice [switch] 
+      Say "clear the chat" and /clear is typed into that session's terminal once it is at its prompt. Needs the VS Code extension.
+  - Show Clearing Progress [switch] 
+      While a chat is being cleared, the overlay says so until it is done. With the editor's window hidden it can take up to a minute.
+  - Mixed Languages [switch] 
+      When one message goes from one of your languages to another, each part is written in its own. It splits where you pause.
+  - Mixed Languages on the Processor [number] 0..300 s
+      Messages longer than this are taken in one language when written down on the processor, where splitting a minute's message takes about 12 seconds. The graphics card splits every length. 0 splits every length here too.
+  - Mark Unsure Words [number] 0..0.9 
+      Words the speech model was less sure of than this reach Claude marked (?), so it works out what you meant from the conversation. Higher marks more words; 0 marks none.
+  - Transcribe On [choice] Automatic / Processor / Graphics Card
+      Where your words are written down. The graphics card (NVIDIA) is faster and uses a larger model that gets more words right; Automatic uses it when there is one.
+  - Keep My Recordings [switch] 
+      Every recording is saved with the words it was heard as, to train a model of your own voice later. They stay on this computer.
+  - Recordings Folder [button] 
+      Where your recordings and their words are kept.
+  - Release Delay [number] 0..1 s
+      After you let go of the talk key, it keeps listening this long, so your last word is not cut off.
+== Voices
+== Overlay
+  ## Look
+  - Layout [choice] Bar / Island
+      A bar of lights at the side, or an island at the top. The layout key switches them.
+  - Details [choice] Bar Only / All Sessions / Selected Session
+      What the overlay shows beside the lights. The details key goes through them.
+  - Selected Session Row [choice] Level With Its Light / At the Foot
+      In the Selected Session view, where the session's name sits: level with its own light, or at the foot of the details.
+  - Glass Effect [number] 0..100 %
+      How much of what is behind shows through, blurred. 0 is plain dark glass.
+  - Size [number] 75..150 %
+      How big the bar, the details and the bubble are drawn. Windows' own display scale comes on top of this.
+  ## Motion
+  - Reduce Motion [switch] 
+      The overlay opens and changes at once, with no springs, slides or glints, and the lights hold still. It is on by itself while Windows' animation effects are off.
+  - Details Closing [choice] Swift / Soft Spring
+      How the details and the bubble fold away: swiftly, in a fifth of a second, or on a soft spring, which takes about twice as long.
+  ## Characters
+  - Character [pick] None / Familiars / Operators / Sketch
+      A small figure beside the bubble that acts what its session is doing: speaking, needing you, done, failed. Each session keeps its own.
+  - Character Place [choice] On the Edge / Inside
+      On the bubble's edge, so the bubble keeps its size, or inside it beside the words, smaller.
+  - Character Pick [choice] By Session Color / At Random
+      Which figure a session gets: by its color, so the same project keeps the same one, or at random, kept for as long as the session lasts.
+  - Character Color Strength [number] 0..100 %
+      How strong a pixel figure's color is: 100 is its session's color as it is, 0 a pastel of it. The Sketch keeps the session's color.
+  - Character in the Details [switch] 
+      With the details out too: on their edge in Selected Session, small beside each session in All Sessions. Only a session with news moves.
+  - Companions for Subagents [switch] 
+      While a session's subagents run, half-size copies of its character stand beside it on the edge, one for each, up to three and then a count. Each cheers and goes when its subagent finishes. Rest the mouse on one to read its task.
+  ## Marks
+  - Session Color on the Bar [switch] 
+      A small tick of each session's color beside its light: the color of its name in the details and of its terminal.
+  - Settle Done Once Seen [switch] 
+      A finished session keeps its full check until you have seen it: chosen it, gone to its terminal, or been at it as it finished. Then its check settles to a thin outline.
+  - Permission Mode by the Name [switch] 
+      A small tag after a session's name in the details and the bubble when it is not in the default mode: Plan, Edits, Auto or Bypass. It changes with the session's next step or prompt.
+  - Muted Sessions on the Bar [switch] 
+      A small struck-out speaker on the light of a session you muted by itself. The one beside its name in the details stays.
+  - Your Waiting Words [choice] Inside the Light / Badge at the Corner
+      How many of your messages wait for a busy session: the number inside its light, in place of the dot, or on a badge at its corner.
+  ## History and Usage
+  - History Shows [choice] This Session / All Sessions
+      What was said last, when the mouse rests on the details: by this session, or by all of them.
+  - History in Selected Session [choice] Always / When the Mouse Rests
+      In the Selected Session view, what it said last: always in its card, or only when the mouse rests on the details.
+  - Time in the History [switch] 
+      How long ago each line was said.
+  - Plan Usage [switch] 
+      The five-hour window and the week, at the foot of the details.
+  - When Usage Resets [switch] 
+      The time the five hours start again and the day the week does, beside each bar.
+== Colors
+  - Working [color] 
+      The light of a session at work.
+  - Needs You [color] 
+      A session waiting for an answer, and the edge and keys of its request.
+  - Done [color] 
+      A session that has finished its turn.
+  - Failed [color] 
+      A session whose turn ended in an error.
+  - Idle [color] 
+      A session with nothing going on.
+  - Glass [color] 
+      The color of the glass. Dark ones keep the words readable.
+  - Microphone [color] 
+      The light, bars and wave of the session you are talking to.
+== Terminal
+  - Terminal Color [choice] In Focus / All / Off
+      A little of its session's color in a terminal's background.
+  - Color Strength [number] 0..100 %
+      How much of the color goes into the background.
+  - Flash When the Focus Moves [switch] 
+      The terminal lights up for a moment when you move the focus to it.
+  - Clicking a Terminal Selects It [switch] 
+      Going to a terminal in the editor selects its session in the overlay.
+  - Switching Moves the Keyboard [switch] 
+      Moving between sessions with the keys or the wheel puts the keyboard in its terminal.
+  - Switching Brings Its Window [switch] 
+      With a VS Code window in front, moving to a session whose project is open in another one brings that one up.
+  - New Session Opens [choice] Side by Side / In a New Tab
+      Where the new-session key puts the terminal: split next to the session in focus, or in a tab of its own, one in sight at a time.
+  - New Session Brings Up VS Code [switch] 
+      The new-session key brings VS Code to the front: behind other windows it can take up to a minute to start the session.
+  - Ending With Background Work [choice] Ask Again / End Anyway / In the Terminal
+      Claude Code asks in the terminal before it ends a session that has work in the background. The overlay can ask in its place, where the end key once more says yes; or it is ended without asking; or the question stays in the terminal.
+  - Show Ending Progress [switch] 
+      After the end key's second press, the overlay says the session is ending until it is gone.
+== Keys
+  ## Speaking
+  - Talk [key] 
+      Hold it and speak to the session in focus.
+  - Cancel or Stop [key] 
+      Drops a recording, takes back words not yet sent, cuts the line being spoken, or stops the turn.
+  - Mute [key] 
+      Turns the voice off for every session, and on again.
+  - Mute One Session [key] 
+      Turns the voice off for the session in focus only, and on again. The others go on speaking.
+  - Say It Again [key] 
+      Repeats the last line of the session in focus.
+  ## Answering
+  - Allow [key] 
+      Allows what a session asks to do. With answers to tick, it confirms them.
+  - Deny [key] 
+      Refuses what a session asks to do.
+  - Answer 1 [key] 
+      Picks an answer when a session asks a question.
+  - Answer 2 [key] 
+      
+  - Answer 3 [key] 
+      
+  - Answer 4 [key] 
+      
+  ## Moving Between Sessions
+  - Previous Session (Bar) [key] 
+      Moves the focus up the bar.
+  - Next Session (Bar) [key] 
+      Moves the focus down the bar.
+  - Previous Session (Island) [key] 
+      Moves the focus left in the island.
+  - Next Session (Island) [key] 
+      Moves the focus right in the island.
+  ## Window
+  - Details [key] 
+      Steps through: the bar only, every session, the session in focus.
+  - Switch Layout [key] 
+      Swaps the bar and the island.
+  - Settings [key] 
+      Opens and closes this window.
+  ## Sessions
+  - New Session [key] 
+      Opens a terminal in the folder of the session in focus and starts Claude Code in it. Beside it or in a tab of its own: New Session Opens, under Terminal.
+  - End Session [key] 
+      Press it twice: the editor types /exit for the session in focus and closes its terminal. With work in the background: Ending With Background Work, under Terminal.
+  - Clear the Chat [key] 
+      Press it twice: the editor types /clear for the session in focus, at its prompt.
+  - Switch Permission Mode [key] 
+      Moves the session in focus to its next permission mode, as Shift+Tab in its terminal does. Not while it is asking you something. Needs the VS Code extension.

@@ -1,0 +1,229 @@
+  starting sidetone-overlay-14a8194dc7.exe
+  closed.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  proof: a #FF00FF window lay over the overlay (100% of proof-screen.png is that color); proof-window.png, asked from the overlay itself, holds 0 dots of it
+  speaking-closed.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74]]  open: False  monitor 0  catches mouse: False
+  speaking-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  mode-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  mode-key-refused.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  background-closed.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  background-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  question.png  pieces [[2088, 952, 52, 228], [1702, 718, 380, 462]]  open: True  monitor 0  catches mouse: False
+  question-caps.png  pieces [[2088, 952, 52, 228], [1702, 706, 380, 474]]  open: True  monitor 0  catches mouse: False
+  question-one-of-two.png  pieces [[2088, 952, 52, 228], [1702, 718, 380, 462]]  open: True  monitor 0  catches mouse: False
+  question-tick-none.png  pieces [[2088, 952, 52, 228], [1702, 709, 380, 471]]  open: True  monitor 0  catches mouse: False
+  question-tick-some.png  pieces [[2088, 952, 52, 228], [1702, 693, 380, 487]]  open: True  monitor 0  catches mouse: False
+  permission.png  pieces [[2088, 952, 52, 228], [1702, 783, 380, 397]]  open: True  monitor 0  catches mouse: False
+  permission-more.png  pieces [[2088, 952, 52, 228], [1702, 768, 380, 412]]  open: True  monitor 0  catches mouse: False
+  plan.png  pieces [[2088, 952, 52, 228], [1702, 747, 380, 433]]  open: True  monitor 0  catches mouse: False
+  talk-listening.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  talk-while-another-speaks.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  talk-after-the-other-was-cut.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  talk-handed-over-while-another-speaks.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  talk-sent.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  talk-sent-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  talk-failed.png  pieces [[2088, 952, 52, 228], [1702, 1038, 380, 57]]  open: False  monitor 0  catches mouse: False
+  talk-transcribing.png  pieces [[2088, 952, 52, 228], [1702, 1038, 380, 57]]  open: False  monitor 0  catches mouse: False
+  talk-transcribing-mode.png  pieces [[2088, 952, 52, 228], [1702, 1038, 380, 57]]  open: False  monitor 0  catches mouse: False
+  talk-aside.png  pieces [[2088, 952, 52, 228], [1702, 1029, 380, 74]]  open: False  monitor 0  catches mouse: False
+  talk-queued.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74]]  open: False  monitor 0  catches mouse: False
+  talk-queued-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  stopping.png  pieces [[2088, 952, 52, 228], [1702, 994, 380, 57]]  open: False  monitor 0  catches mouse: False
+  stopping-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  waiting.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  waiting-corner.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-nine-plus.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-small-pink.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-clock.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-clock-nine-plus.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-dot.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  waiting-covers-the-light.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  reduce-motion.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  reduce-motion-context.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  size-75.png  pieces [[2101, 1009, 40, 172]]  open: False  monitor 0  catches mouse: False
+  size-75-open.png  pieces [[2101, 1009, 40, 172], [1810, 939, 285, 241]]  open: True  monitor 0  catches mouse: False
+  size-75-speaking.png  pieces [[2101, 1009, 40, 172], [1810, 1033, 285, 56]]  open: False  monitor 0  catches mouse: False
+  size-150.png  pieces [[2063, 839, 77, 341], [1487, 889, 570, 110]]  open: False  monitor 0  catches mouse: False
+  size-150-open.png  pieces [[2063, 839, 77, 341], [1487, 706, 570, 474]]  open: True  monitor 0  catches mouse: False
+  size-150-speaking.png  pieces [[2063, 839, 77, 341], [1487, 889, 570, 110]]  open: False  monitor 0  catches mouse: False
+  many-11: 11 lights, bar 52 x 492 px at 2088,132, drawn at 100.0%: every light on the screen
+  many-12: 12 lights, bar 51 x 520 px at 2090,105, drawn at 97.0%: every light on the screen
+  many-20.png  pieces [[2107, 68, 34, 556]]  open: False  monitor 0  catches mouse: False
+  many-20: 20 lights, bar 34 x 556 px at 2107,68, drawn at 62.6%: every light on the screen
+  many-20-open.png  pieces [[2107, 68, 34, 556], [1863, 7, 238, 617]]  open: True  monitor 0  catches mouse: False
+  many-20-open: 20 lights, bar 34 x 556 px at 2107,68, drawn at 62.6%: every light on the screen
+  many-20-open: the details are 617 px tall and end 0 px from the bar's end: rows level with their lights
+  many-20-speaking.png  pieces [[2107, 68, 34, 556], [1721, 75, 380, 74]]  open: False  monitor 0  catches mouse: False
+  many-20-speaking: 20 lights, bar 34 x 556 px at 2107,68, drawn at 62.6%: every light on the screen
+  many-20-request.png  pieces [[2109, 102, 32, 523], [1723, 8, 380, 616]]  open: True  monitor 0  catches mouse: False
+  many-20-request: 20 lights, bar 32 x 523 px at 2109,102, drawn at 58.9%: every light on the screen
+  many-20-request: the details are 616 px tall and end -1 px from the bar's end: rows level with their lights
+  many-island-63.png  pieces [[4, 10, 2553, 48]]  open: False  monitor 0  catches mouse: False
+  many-island-63: 63 lights, bar 2553 x 48 px at 4,10, drawn at 91.8%: every light on the screen
+  own-colors.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  own-colors-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  context.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  context-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  context-waiting.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  done-seen-off.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  done-seen-off-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  done-seen.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  done-seen-open.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  done-seen-island.png  pieces [[1166, 10, 228, 52]]  open: False  monitor 0  catches mouse: False
+  metrics.png  pieces [[2088, 952, 52, 228], [1702, 809, 380, 371]]  open: True  monitor 0  catches mouse: False
+  metrics-other.png  pieces [[2088, 952, 52, 228], [1702, 809, 380, 371]]  open: True  monitor 0  catches mouse: False
+  metrics-usage-line.png  pieces [[2088, 952, 52, 228], [1702, 829, 380, 351]]  open: True  monitor 0  catches mouse: False
+  metrics-model.png  pieces [[2088, 952, 52, 228], [1702, 788, 380, 392]]  open: True  monitor 0  catches mouse: False
+  metrics-unknown.png  pieces [[2088, 952, 52, 228], [1702, 809, 380, 371]]  open: True  monitor 0  catches mouse: False
+  metrics-follows-focus.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  metrics-under.png  pieces [[2088, 260, 52, 228], [1702, 260, 380, 318]]  open: True  monitor 0  catches mouse: False
+  metrics-line.png  pieces [[2088, 952, 52, 228], [1702, 914, 380, 266]]  open: True  monitor 0  catches mouse: False
+  context-island.png  pieces [[1166, 10, 228, 52]]  open: False  monitor 0  catches mouse: False
+  metrics-island.png  pieces [[1166, 10, 228, 52], [1090, 68, 380, 318]]  open: True  monitor 0  catches mouse: False
+  logo.png: saved
+  logo-icon.png: saved
+  logo-icon-32.png: saved
+  logo-icon-24.png: saved
+  settings-hearing.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-talking.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-voices.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-overlay.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-colors.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-terminal.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-keys.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-overlay-character.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-colors-open.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560], [1476, 568, 162, 72]]  open: False  monitor 0  catches mouse: False
+  settings-colors-picker.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560], [1476, 568, 162, 153]]  open: False  monitor 0  catches mouse: False
+  settings-voices-tall.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-voices-open.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-voices-italian.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-pack-missing.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-pack-listen.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-pack-installing.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-pack-failed.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-pack-off.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-pack-installed.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-pack-remove.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-new.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-making.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-heard.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-yours.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-voices.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-folded.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-none.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-opened.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-clone-install.png  pieces [[2088, 952, 52, 228], [0, 0, 2560, 1440]]  open: False  monitor 0  catches mouse: False
+  settings-voice-changed.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  click in Overlay at 716,137: ('overlay.layout', 'island')
+  click in Talking at 735,117: ('followup_when', 'end')
+  Reset clicked at 0, 1, 2 and 4.6 s: [('reset', 'Colors'), ('reset', 'Colors')]
+  settings-clicked-keys.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  settings-typing-key.png  pieces [[2088, 952, 52, 228], [885, 440, 790, 560]]  open: False  monitor 0  catches mouse: False
+  the settings window answers to clicks: yes
+  talk-sent-line.png  pieces [[2088, 952, 52, 228], [1702, 1037, 380, 58]]  open: False  monitor 0  catches mouse: False
+  list-history.png  pieces [[2088, 952, 52, 228], [1702, 820, 380, 360]]  open: True  monitor 0  catches mouse: False
+  list-history-other.png  pieces [[2088, 952, 52, 228], [1702, 732, 380, 448]]  open: True  monitor 0  catches mouse: False
+  list-history-timed.png  pieces [[2088, 952, 52, 228], [1702, 732, 380, 448]]  open: True  monitor 0  catches mouse: False
+  list-history-all.png  pieces [[2088, 952, 52, 228], [1702, 696, 380, 484]]  open: True  monitor 0  catches mouse: False
+  focus-only.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 178]]  open: True  monitor 0  catches mouse: False
+  focus-banner-mute.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 203]]  open: True  monitor 0  catches mouse: False
+  focus-banner-end.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 203]]  open: True  monitor 0  catches mouse: False
+  focus-banner-top.png  pieces [[2088, 260, 52, 228], [1702, 304, 380, 202]]  open: True  monitor 0  catches mouse: False
+  focus-banner-list.png  pieces [[2088, 260, 52, 228], [1702, 260, 380, 343]]  open: True  monitor 0  catches mouse: False
+  focus-top.png  pieces [[2088, 260, 52, 228], [1702, 304, 380, 177]]  open: True  monitor 0  catches mouse: False
+  focus-low.png  pieces [[2088, 1204, 52, 228], [1702, 1266, 380, 166]]  open: True  monitor 0  catches mouse: False
+  focus-foot.png  pieces [[2088, 952, 52, 228], [1702, 1018, 380, 162]]  open: True  monitor 0  catches mouse: False
+  second-monitor-left.png  pieces [[-1410, 1699, 52, 228], [-1352, 1732, 380, 74]]  open: False  monitor 1  catches mouse: False
+  mute-off.png  pieces [[2088, 952, 52, 228], [1702, 836, 380, 344]]  open: True  monitor 0  catches mouse: False
+  mute-on.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  clear-ask.png  pieces [[2088, 952, 52, 228], [1702, 836, 380, 344]]  open: True  monitor 0  catches mouse: False
+  clear-under-way.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  clear-slow.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  clear-done.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  end-ask.png  pieces [[2088, 952, 52, 228], [1702, 836, 380, 344]]  open: True  monitor 0  catches mouse: False
+  end-under-way.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  end-done.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  end-background.png  pieces [[2088, 952, 52, 228], [1702, 819, 380, 361]]  open: True  monitor 0  catches mouse: False
+  end-terminal.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  mute-line.png  pieces [[2088, 952, 52, 228], [1702, 837, 380, 343]]  open: True  monitor 0  catches mouse: False
+  mute-none.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  mute-icon.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  mute-bubble.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74]]  open: False  monitor 0  catches mouse: False
+  mute-one-bar.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  mute-one-list.png  pieces [[2088, 952, 52, 228], [1702, 861, 380, 319]]  open: True  monitor 0  catches mouse: False
+  mute-one-notice.png  pieces [[2088, 952, 52, 228], [1702, 836, 380, 344]]  open: True  monitor 0  catches mouse: False
+  mute-one-bubble.png  pieces [[2088, 952, 52, 228], [1702, 941, 380, 74]]  open: False  monitor 0  catches mouse: False
+  mute-one-unmarked.png  pieces [[2088, 952, 52, 228]]  open: False  monitor 0  catches mouse: False
+  mute-stays-focus.png  pieces [[2088, 952, 52, 228], [1702, 836, 380, 344]]  open: True  monitor 0  catches mouse: False
+  mute-stays-other.png  pieces [[2088, 952, 52, 228], [1702, 821, 380, 359]]  open: True  monitor 0  catches mouse: False
+  mute-stays-several.png  pieces [[2088, 952, 52, 228], [1702, 821, 380, 359]]  open: True  monitor 0  catches mouse: False
+  mute-stays-both.png  pieces [[2088, 952, 52, 228], [1702, 785, 380, 395]]  open: True  monitor 0  catches mouse: False
+  mute-stays-both-top.png  pieces [[2088, 260, 52, 228], [1702, 260, 380, 394]]  open: True  monitor 0  catches mouse: False
+  move.png  pieces [[2088, 952, 52, 228], [1702, 896, 380, 284]]  open: True  monitor 0  catches mouse: True
+  island-rest.png  pieces [[1166, 10, 228, 52]]  open: False  monitor 0  catches mouse: False
+  island-speaking.png  pieces [[1166, 10, 228, 52], [1090, 68, 380, 74]]  open: False  monitor 0  catches mouse: False
+  island-open.png  pieces [[1166, 10, 228, 52], [1090, 68, 380, 318]]  open: True  monitor 0  catches mouse: False
+  island-moved-open.png  pieces [[0, 1200, 228, 52], [4, 875, 380, 319]]  open: True  monitor 0  catches mouse: False
+  character-familiars-edge-speaking.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74], [1708, 902, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-familiars-edge-needs.png  pieces [[2088, 952, 52, 228], [1702, 1038, 380, 57], [1708, 955, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-familiars-edge-done.png  pieces [[2088, 952, 52, 228], [1702, 950, 380, 57], [1708, 867, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-familiars-edge-failed.png  pieces [[2088, 952, 52, 228], [1702, 1082, 380, 57], [1708, 999, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-familiars-inside-speaking.png  pieces [[2088, 952, 52, 228], [1646, 985, 436, 74]]  open: False  monitor 0  catches mouse: False
+  character-familiars-inside-needs.png  pieces [[2088, 952, 52, 228], [1646, 1036, 436, 60]]  open: False  monitor 0  catches mouse: False
+  character-familiars-inside-done.png  pieces [[2088, 952, 52, 228], [1646, 950, 436, 57]]  open: False  monitor 0  catches mouse: False
+  character-familiars-inside-failed.png  pieces [[2088, 952, 52, 228], [1646, 1082, 436, 57]]  open: False  monitor 0  catches mouse: False
+  character-operators-edge-speaking.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74], [1708, 902, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-operators-edge-needs.png  pieces [[2088, 952, 52, 228], [1702, 1038, 380, 57], [1708, 955, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-operators-edge-done.png  pieces [[2088, 952, 52, 228], [1702, 950, 380, 57], [1708, 867, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-operators-edge-failed.png  pieces [[2088, 952, 52, 228], [1702, 1082, 380, 57], [1708, 999, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-operators-inside-speaking.png  pieces [[2088, 952, 52, 228], [1646, 985, 436, 74]]  open: False  monitor 0  catches mouse: False
+  character-operators-inside-needs.png  pieces [[2088, 952, 52, 228], [1646, 1036, 436, 60]]  open: False  monitor 0  catches mouse: False
+  character-operators-inside-done.png  pieces [[2088, 952, 52, 228], [1646, 950, 436, 57]]  open: False  monitor 0  catches mouse: False
+  character-operators-inside-failed.png  pieces [[2088, 952, 52, 228], [1646, 1082, 436, 57]]  open: False  monitor 0  catches mouse: False
+  character-sketch-edge-speaking.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74], [1708, 902, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-sketch-edge-needs.png  pieces [[2088, 952, 52, 228], [1702, 1038, 380, 57], [1708, 955, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-sketch-edge-done.png  pieces [[2088, 952, 52, 228], [1702, 950, 380, 57], [1708, 867, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-sketch-edge-failed.png  pieces [[2088, 952, 52, 228], [1702, 1082, 380, 57], [1708, 999, 88, 88]]  open: False  monitor 0  catches mouse: False
+  character-sketch-inside-speaking.png  pieces [[2088, 952, 52, 228], [1646, 985, 436, 74]]  open: False  monitor 0  catches mouse: False
+  character-sketch-inside-needs.png  pieces [[2088, 952, 52, 228], [1646, 1036, 436, 60]]  open: False  monitor 0  catches mouse: False
+  character-sketch-inside-done.png  pieces [[2088, 952, 52, 228], [1646, 950, 436, 57]]  open: False  monitor 0  catches mouse: False
+  character-sketch-inside-failed.png  pieces [[2088, 952, 52, 228], [1646, 1082, 436, 57]]  open: False  monitor 0  catches mouse: False
+  character-familiars-focus-edge.png  pieces [[2088, 952, 52, 228], [1702, 1040, 380, 250], [1708, 957, 88, 88]]  open: True  monitor 0  catches mouse: False
+  character-familiars-focus-inside.png  pieces [[2088, 952, 52, 228], [1702, 1040, 380, 250]]  open: True  monitor 0  catches mouse: False
+  character-familiars-list-edge.png  pieces [[2088, 952, 52, 228], [1702, 732, 380, 448]]  open: True  monitor 0  catches mouse: False
+  character-operators-focus-edge.png  pieces [[2088, 952, 52, 228], [1702, 1040, 380, 250], [1708, 957, 88, 88]]  open: True  monitor 0  catches mouse: False
+  character-operators-focus-inside.png  pieces [[2088, 952, 52, 228], [1702, 1040, 380, 250]]  open: True  monitor 0  catches mouse: False
+  character-operators-list-edge.png  pieces [[2088, 952, 52, 228], [1702, 732, 380, 448]]  open: True  monitor 0  catches mouse: False
+  character-sketch-focus-edge.png  pieces [[2088, 952, 52, 228], [1702, 1040, 380, 250], [1708, 957, 88, 88]]  open: True  monitor 0  catches mouse: False
+  character-sketch-focus-inside.png  pieces [[2088, 952, 52, 228], [1702, 1040, 380, 250]]  open: True  monitor 0  catches mouse: False
+  character-sketch-list-edge.png  pieces [[2088, 952, 52, 228], [1702, 732, 380, 448]]  open: True  monitor 0  catches mouse: False
+  character-agents-familiars-one.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 123, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-familiars-three.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-familiars-five.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 246, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-familiars-cheer.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-familiars-task.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88], [1787, 927, 138, 27]]  open: True  monitor 0  catches mouse: False
+  character-agents-operators-one.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 123, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-operators-three.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-operators-five.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 246, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-operators-cheer.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-operators-task.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88], [1787, 927, 138, 27]]  open: True  monitor 0  catches mouse: False
+  character-agents-sketch-one.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 123, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-sketch-three.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-sketch-five.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 246, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-sketch-cheer.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-sketch-task.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88], [1787, 927, 138, 27]]  open: True  monitor 0  catches mouse: False
+  character-agents-bubble.png  pieces [[2088, 952, 52, 228], [1702, 985, 380, 74], [1708, 902, 211, 88]]  open: False  monitor 0  catches mouse: False
+  character-agents-left.png  pieces [[420, 952, 52, 228], [478, 996, 380, 162], [598, 913, 254, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-left-task.png  pieces [[420, 952, 52, 228], [478, 996, 380, 162], [598, 913, 254, 88], [658, 927, 111, 27]]  open: True  monitor 0  catches mouse: False
+  character-agents-moving-1-two.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 167, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-moving-2-joins.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-moving-3-cheers.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-moving-4-goes.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 211, 88]]  open: True  monitor 0  catches mouse: False
+  character-agents-moving-5-closed-up.png  pieces [[2088, 952, 52, 228], [1702, 996, 380, 162], [1708, 913, 167, 88]]  open: True  monitor 0  catches mouse: False
+  exited with 0 when its input closed
+  pictures hold only the overlay under test: proved
+
+real	4m9.874s
+user	0m13.737s
+sys	0m0.272s

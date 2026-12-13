@@ -1,0 +1,126 @@
+== glass over white, top row (24,50): #75787F
+   white                               4.42
+   Dim (second lines)                  3.41
+   Faint (labels, times)               2.48
+   sidetone #8AB4FF                    2.12
+   api-server #FFA24D                  2.22
+   web-app #B07CFF                     1.51
+   data-pipeline #7FDBCA               2.71
+   notes #FF8FA3                       2.04
+   done ring, seen (#66BB6A 50 %)      1.38
+   done check, seen (#66BB6A 75 %)     1.60
+   done ring, new (#66BB6A 95 %)       1.82
+   idle ring (#B0B6C0)                 2.10
+   failed ring (#EF5350)               1.24
+== glass over white, middle (24,155): #686A71
+   white                               5.40
+   Dim (second lines)                  4.05
+   Faint (labels, times)               2.84
+   sidetone #8AB4FF                    2.59
+   api-server #FFA24D                  2.71
+   web-app #B07CFF                     1.84
+   data-pipeline #7FDBCA               3.31
+   notes #FF8FA3                       2.50
+   done ring, seen (#66BB6A 50 %)      1.52
+   done check, seen (#66BB6A 75 %)     1.88
+   done ring, new (#66BB6A 95 %)       2.20
+   idle ring (#B0B6C0)                 2.53
+   failed ring (#EF5350)               1.50
+== glass over white, bottom row (24,235): #5E6066
+   white                               6.29
+   Dim (second lines)                  4.62
+   Faint (labels, times)               3.13
+   sidetone #8AB4FF                    3.01
+   api-server #FFA24D                  3.15
+   web-app #B07CFF                     2.15
+   data-pipeline #7FDBCA               3.86
+   notes #FF8FA3                       2.91
+   done ring, seen (#66BB6A 50 %)      1.67
+   done check, seen (#66BB6A 75 %)     2.11
+   done ring, new (#66BB6A 95 %)       2.53
+   idle ring (#B0B6C0)                 2.95
+   failed ring (#EF5350)               1.74
+== glass over dark, top row (24,50): #34383F
+   white                              11.77
+   Dim (second lines)                  7.94
+   Faint (labels, times)               4.77
+   sidetone #8AB4FF                    5.64
+   api-server #FFA24D                  5.90
+   web-app #B07CFF                     4.02
+   data-pipeline #7FDBCA               7.23
+   notes #FF8FA3                       5.44
+   done ring, seen (#66BB6A 50 %)      2.37
+   done check, seen (#66BB6A 75 %)     3.49
+   done ring, new (#66BB6A 95 %)       4.64
+   idle ring (#B0B6C0)                 5.40
+   failed ring (#EF5350)               3.19
+== glass over dark, bottom row (24,235): #26292E
+   white                              14.59
+   Dim (second lines)                  9.54
+   Faint (labels, times)               5.45
+   sidetone #8AB4FF                    6.99
+   api-server #FFA24D                  7.32
+   web-app #B07CFF                     4.98
+   data-pipeline #7FDBCA               8.96
+   notes #FF8FA3                       6.75
+   done ring, seen (#66BB6A 50 %)      2.62
+   done check, seen (#66BB6A 75 %)     4.11
+   done ring, new (#66BB6A 95 %)       5.74
+   idle ring (#B0B6C0)                 6.62
+   failed ring (#EF5350)               3.90
+== bar glass over white (beside 1st light): #777A82
+   white                               4.29
+   Dim (second lines)                  3.32
+   Faint (labels, times)               2.44
+   sidetone #8AB4FF                    2.06
+   api-server #FFA24D                  2.15
+   web-app #B07CFF                     1.47
+   data-pipeline #7FDBCA               2.64
+   notes #FF8FA3                       1.99
+   done ring, seen (#66BB6A 50 %)      1.34
+   done check, seen (#66BB6A 75 %)     1.57
+   done ring, new (#66BB6A 95 %)       1.77
+   idle ring (#B0B6C0)                 2.04
+   failed ring (#EF5350)               1.20
+== bar glass over dark (beside 1st light): #353A42
+   white                              11.44
+   Dim (second lines)                  7.77
+   Faint (labels, times)               4.69
+   sidetone #8AB4FF                    5.48
+   api-server #FFA24D                  5.74
+   web-app #B07CFF                     3.91
+   data-pipeline #7FDBCA               7.02
+   notes #FF8FA3                       5.29
+   done ring, seen (#66BB6A 50 %)      2.31
+   done check, seen (#66BB6A 75 %)     3.43
+   done ring, new (#66BB6A 95 %)       4.55
+   idle ring (#B0B6C0)                 5.25
+   failed ring (#EF5350)               3.10
+== opaque panel (run1/open.png 200,138): #2E3239
+   white                              12.87
+   Dim (second lines)                  8.59
+   Faint (labels, times)               5.09
+   sidetone #8AB4FF                    6.16
+   api-server #FFA24D                  6.45
+   web-app #B07CFF                     4.40
+   data-pipeline #7FDBCA               7.90
+   notes #FF8FA3                       5.95
+   done ring, seen (#66BB6A 50 %)      2.45
+   done check, seen (#66BB6A 75 %)     3.76
+   done ring, new (#66BB6A 95 %)       5.06
+   idle ring (#B0B6C0)                 5.85
+   failed ring (#EF5350)               3.45
+== opaque bar (run1/closed.png 3,60): #252932
+   white                              14.56
+   Dim (second lines)                  9.53
+   Faint (labels, times)               5.45
+   sidetone #8AB4FF                    6.97
+   api-server #FFA24D                  7.30
+   web-app #B07CFF                     4.97
+   data-pipeline #7FDBCA               8.94
+   notes #FF8FA3                       6.73
+   done ring, seen (#66BB6A 50 %)      2.62
+   done check, seen (#66BB6A 75 %)     4.10
+   done ring, new (#66BB6A 95 %)       5.73
+   idle ring (#B0B6C0)                 6.60
+   failed ring (#EF5350)               3.90

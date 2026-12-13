@@ -1,0 +1,21 @@
+  starting sidetone-overlay-14a8194dc7.exe
+  click in Overlay at 716,137: ('overlay.layout', 'island')
+  click in Talking at 735,117: ('followup_when', 'end')
+  Reset clicked at 0, 1, 2 and 4.6 s: [('reset', 'Colors'), ('reset', 'Colors')]
+  the settings window answers to clicks: yes
+  glass-blur-closed.png  (over the test card)
+  glass-blur-open.png  (over the test card)
+  glass-blur-history.png  (over the test card)
+  glass-blur-permission.png  (over the test card)
+  glass-blur-focus-banner.png  (over the test card)
+  glass-blur-focus.png  (over the test card)
+  glass-blur-done-seen.png  (over the test card)
+  glass-acrylic-closed.png  (over the test card)
+  glass-acrylic-open.png  (over the test card)
+  glass-acrylic-history.png  (over the test card)
+  glass-acrylic-permission.png  (over the test card)
+  glass-acrylic-focus-banner.png  (over the test card)
+  glass-acrylic-focus.png  (over the test card)
+  glass-acrylic-done-seen.png  (over the test card)
+  exited with 0 when its input closed
+  pictures hold only the overlay under test: not checked (--only)
