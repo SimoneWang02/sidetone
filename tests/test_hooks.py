@@ -86,6 +86,16 @@ class SomeoneElsesRunFolder(unittest.TestCase):
         self.assertEqual(asked, [])  # nor was it told what Claude wanted to run
 
 
+    def test_the_command_says_in_a_sentence_why_no_hub_starts(self):
+        # It said only "mkdir: Not a directory".
+        done = subprocess.run([os.path.join(ROOT, "bin", "sidetone"), "hub", "start"], capture_output=True, text=True,
+                              env={**self.env, "SIDETONE_OVERLAY": "off", "SIDETONE_TTS": "null"}, timeout=20)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(done.stderr, f"The run folder {self.theirs} is not yours (another user made it, or it is a link),"
+                                      " so no hub can start there. Set XDG_RUNTIME_DIR to a folder of your own, or have it removed.\n")
+        self.assertFalse(os.path.exists(os.path.join(self.theirs, "hub.lock")))
+
+
 class ARunFolderThroughALink(unittest.TestCase):
     def test_what_is_in_it_is_not_believed(self):
         # /tmp/sidetone-UID as a link someone else made, to a folder that is ours but that

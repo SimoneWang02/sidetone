@@ -295,6 +295,23 @@ class Installing(unittest.TestCase):
             self.assertEqual(f.read(), '{"model": "opus"}')
         self.assertEqual([name for name in os.listdir(os.path.dirname(self.settings)) if name.endswith(".tmp")], [])
 
+    def test_a_settings_file_that_may_not_be_written_is_named_in_a_plain_sentence(self):
+        # The shell's own words were all it said: "settings-lib.sh: line 16:
+        # .../settings.json.tmp: Permission denied", about a file the person never made.
+        self.read_only(self.settings, '{"model": "opus"}')
+        for command in (("install.sh", "--hooks-only"), ("uninstall.sh", "--keep-vscode"), ("bin/sidetone", "mode-events", "on")):
+            done = self.run_it(*command)
+            self.assertNotEqual(done.returncode, 0, command)
+            self.assertEqual(done.stderr, f"Could not change {self.settings}: it, or the folder it is in, may not be written."
+                                          " It is left as it was.\n", command)
+        os.chmod(self.settings, 0o644)  # its folder, then: not even a backup can be made beside it
+        os.chmod(os.path.dirname(self.settings), 0o555)
+        self.addCleanup(os.chmod, os.path.dirname(self.settings), 0o755)
+        done = self.run_it("install.sh", "--hooks-only")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(done.stderr, f"Could not make a backup of {self.settings}: the folder it is in may not be written."
+                                      " Nothing was changed.\n")
+
     def read_only(self, path, text="{}"):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:

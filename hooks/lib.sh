@@ -14,7 +14,7 @@ fi
 # One not there yet is made here, so that nobody can take the name between this line and its use.
 # Nor a link, which they can point at a folder of ours that others may write in.
 [ -e "$CS_RUN" ] || mkdir -p -m 700 "$CS_RUN" 2>/dev/null
-[ ! -L "$CS_RUN" ] && [ -O "$CS_RUN" ] || CS_RUN=/dev/null/sidetone
+[ ! -L "$CS_RUN" ] && [ -O "$CS_RUN" ] || { CS_RUN_REFUSED=$CS_RUN; CS_RUN=/dev/null/sidetone; }
 CS_STATE=${CS_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/sidetone}
 CS_SOCK=$CS_RUN/hub.sock
 KOKORO_DIR=${KOKORO_DIR:-$HOME/.local/share/kokoro}
@@ -39,6 +39,10 @@ hub_start() {
   local py=$KOKORO_DIR/venv/bin/python
   [ -x "$py" ] || py=$(command -v python3) || return 1   # no Kokoro: the hub uses a system voice
   [ -f "$CS_ROOT/hub/hub.py" ] || return 1
+  if [ -n "${CS_RUN_REFUSED:-}" ]; then
+    echo "The run folder $CS_RUN_REFUSED is not yours (another user made it, or it is a link), so no hub can start there. Set XDG_RUNTIME_DIR to a folder of your own, or have it removed." >&2
+    return 1
+  fi
   mkdir -p "$CS_RUN" "$CS_STATE" && chmod 700 "$CS_RUN" || return 1
   CS_RUN=$CS_RUN CS_STATE=$CS_STATE KOKORO_DIR=$KOKORO_DIR \
     setsid nohup "$py" -I "$CS_ROOT/hub/hub.py" </dev/null >>"$CS_STATE/hub.log" 2>&1 &
