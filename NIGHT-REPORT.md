@@ -54,6 +54,14 @@ Ranked by how much it would hurt a user.
    2.5 s (`hub/talk.py:62`). Fixed by the hub session on `swarm/hub` (`Talk._unload_later`).
 5. **A test that fails on a busy machine** (`tests/test_clone.py:265`, found by the scout
    session): a race in the test, not the product. **Fixed.**
+6. **Cross-review of the overlay's commits** (asked by the orchestrator at 02:25; details in
+   `inbox/overlay.md`): no bug. The refused-hotkey tests fail on the code before (1 fail, 3
+   errors) and pass after; the "placed again" picture check fails before (the bar stays where
+   it was pushed) and passes after, run under the shared picture lock. The still lights cannot
+   miss a change: lively and calm now draw and redraw alike under Reduce Motion, as calm already
+   did. Two small notes there: a key spelled another way by hand in config.json ("Esc" for
+   "Escape") is not seen as a clash; and, older, with three monitors the bar follows the
+   monitors' order, not the one it was on, when one is unplugged (not tried).
 
 ## 2. Built
 
