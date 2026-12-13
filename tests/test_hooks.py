@@ -395,6 +395,22 @@ class TheCommand(unittest.TestCase):
                                                     "quiet         idle     -     -              muted"], done.stderr)
 
 
+class TheCommandWithoutAHub(unittest.TestCase):
+    def test_each_says_the_hub_is_not_running(self):
+        # A missing hub's empty answer went into jq: "settings list" printed nothing and succeeded,
+        # the others gave a wrong reason ("no such session", "layouts: bar, island (or: next)").
+        tmp = tempfile.mkdtemp(prefix="cs-test-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        env = {**os.environ, "CS_RUN": tmp, "CS_STATE": tmp, "HOME": tmp}
+        no_hub, no_overlay = "hub is not running\n", "no overlay (hub not running, or not on Windows/WSL)\n"
+        for args, said in [(["allow"], no_hub), (["deny"], no_hub), (["answer", "1"], no_hub),
+                           (["follow-up", "-s", "api", "run the tests"], no_hub), (["sound", "sent"], no_hub),
+                           (["settings", "list"], no_hub), (["overlay", "layout", "bar"], no_overlay)]:
+            done = subprocess.run([os.path.join(ROOT, "bin", "sidetone"), *args], capture_output=True, text=True,
+                                  env=env, timeout=10)
+            self.assertEqual((done.stdout, done.returncode), (said, 1), args)
+
+
 class ALargePayload(unittest.TestCase):
     def test_a_payload_over_16_mb_is_read_whole(self):
         # A step's result can be that large (a big file read); cut, the hub cannot parse it.

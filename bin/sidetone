@@ -172,16 +172,16 @@ case ${1:-} in
     echo "$(jq -r .session <<<"$reply"): voice $([ "$1" = mute ] && echo off || echo on)"
     ;;
   allow|deny)
-    answered=$(jq -nc --arg d "$1" '{decision: $d}' | hub_post /decide | jq -r .answered)
-    [ "$answered" = true ] && echo "$1 sent" || { echo "no permission prompt is waiting"; exit 1; }
+    reply=$(jq -nc --arg d "$1" '{decision: $d}' | hub_post /decide) || { echo "hub is not running"; exit 1; }
+    [ "$(jq -r .answered <<<"$reply")" = true ] && echo "$1 sent" || { echo "no permission prompt is waiting"; exit 1; }
     ;;
   follow-up)
     shift; project=
     [ "${1:-}" = -s ] && { [ $# -ge 2 ] || { usage; exit 2; }; project=$2; shift 2; }
     [ $# -gt 0 ] || { usage; exit 2; }
-    queued=$(jq -nc --arg t "$*" --arg p "$project" '{text: $t} + (if $p == "" then {} else {session: $p} end)' |
-      hub_post /follow-up | jq -r .queued)
-    [ "$queued" = true ] && echo "queued" || { echo "no such session"; exit 1; }
+    reply=$(jq -nc --arg t "$*" --arg p "$project" '{text: $t} + (if $p == "" then {} else {session: $p} end)' |
+      hub_post /follow-up) || { echo "hub is not running"; exit 1; }
+    [ "$(jq -r .queued <<<"$reply")" = true ] && echo "queued" || { echo "no such session"; exit 1; }
     ;;
   new-session)
     shift
@@ -203,8 +203,8 @@ case ${1:-} in
     esac
     ;;
   answer)
-    answered=$(jq -nc --arg n "${2:-0}" '{option: ($n | tonumber? // 0)}' | hub_post /answer | jq -r .answered)
-    [ "$answered" = true ] && echo "answered" || { echo "no question is waiting, or it has no option ${2:-}"; exit 1; }
+    reply=$(jq -nc --arg n "${2:-0}" '{option: ($n | tonumber? // 0)}' | hub_post /answer) || { echo "hub is not running"; exit 1; }
+    [ "$(jq -r .answered <<<"$reply")" = true ] && echo "answered" || { echo "no question is waiting, or it has no option ${2:-}"; exit 1; }
     ;;
   discord-key)
     echo "In Discord: Settings, Keybinds, Add a Keybind, Action: Push to Mute, then click Record Keybind."
@@ -214,8 +214,8 @@ case ${1:-} in
     echo "pressed $(echo "$reply" | jq -r .key). Click Stop Recording in Discord."
     ;;
   sound)
-    played=$(jq -nc --arg n "${2:-sent}" '{name: $n}' | hub_post /sound | jq -r .played) || { echo "hub is not running"; exit 1; }
-    [ "$played" = true ] || { echo "no such sound, or sounds cannot be played here: ${2:-sent}"; exit 1; }
+    reply=$(jq -nc --arg n "${2:-sent}" '{name: $n}' | hub_post /sound) || { echo "hub is not running"; exit 1; }
+    [ "$(jq -r .played <<<"$reply")" = true ] || { echo "no such sound, or sounds cannot be played here: ${2:-sent}"; exit 1; }
     ;;
   languages)
     # English alone uses the English-only model (fastest); anything else the multilingual one.
@@ -251,8 +251,8 @@ case ${1:-} in
         error=$(jq -r '.error // empty' <<<"$reply"); [ -z "$error" ] || { echo "$error"; exit 1; }
         ;;
       list)
-        echo '{"list": true}' | hub_post /settings |
-          jq -r '.sections[] | "\(.name)", (.items[] | "  \(.key) = \(.value | tojson)" + (if .kind == "choice" then "   (" + ([.options[][0] | tostring] | join(", ")) + ")" elif .kind == "pick" then "   (see: sidetone voices)" elif .kind == "number" then "   (\(.min) to \(.max))" else "" end))' ||
+        reply=$(echo '{"list": true}' | hub_post /settings) || { echo "hub is not running"; exit 1; }
+        jq -r '.sections[] | "\(.name)", (.items[] | "  \(.key) = \(.value | tojson)" + (if .kind == "choice" then "   (" + ([.options[][0] | tostring] | join(", ")) + ")" elif .kind == "pick" then "   (see: sidetone voices)" elif .kind == "number" then "   (\(.min) to \(.max))" else "" end))' <<<"$reply" ||
           { echo "hub is not running"; exit 1; }
         ;;
       *)
@@ -277,8 +277,8 @@ case ${1:-} in
         got=$(jq -nc --arg h "${3:-}" '{hover: $h}' | hub_post /overlay | jq -r '.hover // empty')
         [ -n "$got" ] && echo "hover: $got" || { echo "hover: always or keys (needs a hub that knows it: sidetone hub restart)"; exit 2; } ;;
       layout)
-        got=$(jq -nc --arg l "${3:-next}" '{layout: $l}' | hub_post /overlay | jq -r '.layout // empty')
-        [ -n "$got" ] && echo "layout: $got" || { echo "layouts: bar, island (or: next)"; exit 2; } ;;
+        got=$(jq -nc --arg l "${3:-next}" '{layout: $l}' | hub_post /overlay) && got=$(jq -r '.layout // empty' <<<"$got") &&
+        { [ -n "$got" ] && echo "layout: $got" || { echo "layouts: bar, island (or: next)"; exit 2; }; } ;;
       corner)
         case ${3:-} in top-right|top-left|bottom-right|bottom-left) ;; *) usage; exit 2 ;; esac
         jq -nc --arg c "$3" '{corner: $c}' | hub_post /overlay >/dev/null ;;
