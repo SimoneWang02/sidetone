@@ -20,6 +20,9 @@ Contrast is the WCAG ratio: 4.5 to 1 is the floor for text this small, 3 to 1 fo
 Status: list done 00:58 (items 1 to 5 of the brief), claims rechecked against the code.
 01:40: the orchestrator's check of `swarm/overlay` done (section "Check of swarm/overlay"
 below; sent to `inbox/overlay.md`).
+02:45: the orchestrator's second check (7f3a5c5, 9090fa2, aa279ed) done: all three right; one
+small gap found beside aa279ed (D11). Section "Second check of swarm/overlay"; sent to
+`inbox/overlay.md`.
 
 ## The point, in four lines
 
@@ -215,6 +218,39 @@ Sent to `inbox/overlay.md`.
 - Not pictured: Selected Session with the bar shrunk for many sessions (the same zoom factor
   in the code). Both full runs at about 01:25 could not lay their proof cover over the overlay
   (the screen likely locked); the window pictures themselves came out whole.
+
+## Second check of swarm/overlay (asked by the orchestrator, 02:25)
+
+Commits 7f3a5c5 (the bar placed again when the work area or the display changes), 9090fa2
+(Character inside the row: the details at full height at once), aa279ed (the refused hotkey
+names Go to the Terminal). Pictures in `~/personal/sidetone-swarm/pictures/design/check2/`:
+`branch/` at aa279ed, `main/` at 85899a1 with the branch's `tests/overlay_check.py` and
+`overlay_capture.ps1`. Sent to `inbox/overlay.md`.
+
+- **9090fa2, right, all three figures.** Main: "250 px tall, 258 when drawn again: !! THE DETAILS
+  WERE CUT SHORT"; branch: 257 and 257. Room round the card with the figure inside: main 7 above
+  and 5 below, branch **10 / 9**, as with the figure on the edge (10-11 / 9-10). This closes
+  D10 of the first check. Every other Character picture differs from main only by motion or by
+  d5e5b22's 3 px move of the card (checked at 01:40).
+- **7f3a5c5, right.** `--only=placed-again`: main "!! THE BAR STAYED WHERE IT WAS PUSHED" for both
+  pieces of news, branch "placed again". Nothing to picture. The voice session read the code for
+  dragging and loops (none). Not checked live: a wallpaper slideshow sends the same news, so the
+  bar is drawn and placed again at each new wallpaper; it should not show.
+- **aa279ed, reads well and fits.** The sentence for Go to the Terminal (109 letters) and the
+  longest the hub can make (116, "... the key for Previous Session (Island). ...", worked out over
+  all 23 hotkeys) each take two lines under the key, nothing cut
+  (`check2/keys/settings-key-refused-jump.png`, `-longest.png`). It settles the first check's
+  "the key for jump".
+- **D11. Reset on the Keys page refused with no word in the window** (found, not fixed;
+  `hub/settings.py` `reset()`, `hub/permissions.py:433`). `reset()` takes the sentence from
+  `_taken_by` itself and never sets `hub._key_refused`, which is what the window draws in red;
+  `set_setting` only logs it. So the Reset seems to do nothing. Proved with the tests' own hub:
+  `swarm-notes/reset_probe.py` (jump at Ctrl+Alt+R in config.json, Say It Again changed, Reset
+  Keys: the hub returns the sentence, the window is told nothing). Only `jump`, which is in
+  config.json alone, can cause it: rare. And its words do not fit there: "Change that one first"
+  cannot be done in the window for Go to the Terminal, and after a Reset "or choose another" has
+  nothing to answer. Proposed to the overlay session: "Not reset: Ctrl+Alt+R, Say It Again's own
+  key, is Go to the Terminal's in config.json (jump)." under Say It Again's line.
 
 ## 2. Built
 
