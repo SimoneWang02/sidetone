@@ -286,7 +286,7 @@ class WhereTalkingMeetsTheRest(HubCase):
         hub.sounds = FakeSounds()
         listener = hub.listen("a")
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
-        time.sleep(0.05)
+        self.assertTrue(wait_for(lambda: hub.speech.current is not None))
         hub.talk_target = "a"
         self.assertTrue(hub.talk_start())  # cuts A's line
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
@@ -303,7 +303,7 @@ class WhereTalkingMeetsTheRest(HubCase):
     def test_the_cancel_key_while_you_talk_brings_back_every_line_that_waited(self):
         hub = self.make(duration=0.2)
         hub.on_display(ev("MessageDisplay", sid="a", cwd="/w/a", delta=tag("A is talking.")))
-        time.sleep(0.05)
+        self.assertTrue(wait_for(lambda: hub.speech.current is not None))
         hub.talk_target = "b"
         self.assertTrue(hub.talk_start())
         hub.on_display(ev("MessageDisplay", sid="b", cwd="/w/b", delta=tag("B finished.")))
@@ -325,7 +325,9 @@ class WhereTalkingMeetsTheRest(HubCase):
         self.assertTrue(listener.wake.wait(3))
         self.assertEqual(hub.collect(listener), "Now the docs.")
         self.assertEqual(hub.followups.get("a", []), [])
-        self.assertEqual(self.spoken(), ["A is done.", "Sent."])
+        # Each once. Their order is the queue's: "A is done." first if it was already being said
+        # when the words were sent, as with a real transcription; "Sent." first if both waited.
+        self.assertCountEqual(self.spoken(), ["A is done.", "Sent."])
 
     def test_words_for_a_session_whose_turn_ends_while_they_are_written_down_reach_it_once(self):
         hub = self.make()
