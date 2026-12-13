@@ -67,9 +67,10 @@ EOF
 
 hub_get() { [ -S "$CS_SOCK" ] && curl -sf -m 2 --unix-socket "$CS_SOCK" "http://hub$1"; }
 
-# Lines of tab-separated fields in columns, as column -t lines them up; column is not on every
-# system (Debian has it in bsdextrautils). ${#x} counts characters, not bytes.
+# Lines of tab-separated fields in columns. column is not on every system (Debian has it in
+# bsdextrautils); without it they are lined up here, counting characters (a wide one as one).
 table() {
+  command -v column >/dev/null && { column -t -s $'\t'; return; }
   local rows=() width=() row cell i out pad
   while IFS= read -r row; do
     [ -n "$row" ] || continue

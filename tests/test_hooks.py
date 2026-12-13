@@ -348,12 +348,13 @@ class TheCommand(unittest.TestCase):
     def test_status_lines_up_its_sessions_without_column(self):
         # column comes in bsdextrautils, which a small Debian lacks: the session list came out
         # empty, with "column: command not found".
-        missing = os.path.join(self.tmp, "bin", "column")
-        os.makedirs(os.path.dirname(missing))
-        with open(missing, "w") as f:
-            f.write('#!/bin/sh\necho "column: command not found" >&2\nexit 127\n')
-        os.chmod(missing, 0o755)
-        self.env["PATH"] = os.path.dirname(missing) + os.pathsep + os.environ["PATH"]
+        without = os.path.join(self.tmp, "bin")  # every command on the PATH but column
+        os.makedirs(without)
+        for folder in os.environ["PATH"].split(os.pathsep):
+            for name in os.listdir(folder) if os.path.isdir(folder) else ():
+                if name != "column" and not os.path.lexists(os.path.join(without, name)):
+                    os.symlink(os.path.join(folder, name), os.path.join(without, name))
+        self.env["PATH"] = without
         session = {"activity": "", "tasks_total": 0, "tasks_done": 0, "muted": False}
         self.answer = json.dumps({"muted": False, "queued": [], "sessions": [
             {**session, "name": "sidetone", "state": "working", "activity": "Bash", "tasks_total": 5, "tasks_done": 3, "voice": "af_heart"},

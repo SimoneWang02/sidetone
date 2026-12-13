@@ -54,11 +54,14 @@ stt() { local code=$1; shift; "$py" -I -c "import sys; sys.path.insert(0, sys.ar
 # Each language's voices are fetched when it is turned on (Chinese about 430 MB), with the
 # downloads below; here a code is only checked. Python may not be set up yet: any python3 can check.
 languages_known() {
-  local py=$py
+  local py=$py said
   [ -x "$py" ] || py=$(command -v python3) || return 0
-  stt "
+  said=$(stt "
 try: stt.setup(sys.argv[2])
-except ValueError as e: sys.exit(str(e))" "$1"
+except ValueError as e: print(e); sys.exit(3)" "$1" 2>/dev/null) && return 0
+  [ $? = 3 ] || return 0   # a python3 too old to read stt.py: turning the languages on checks again
+  echo "$said" >&2
+  return 1
 }
 if [ -n "$languages" ]; then
   languages_known "$languages" || exit 2
