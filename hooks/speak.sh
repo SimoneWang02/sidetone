@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stop hook: tells the hub the turn ended; the hub speaks the <speak> line unless it was
 # already spoken while streaming. Without a hub, does the same job itself.
-input=$(cat)
 . "${BASH_SOURCE[0]%/*}/lib.sh"
+read_input
 hub_post /event <<<"$input" >/dev/null 2>&1 && exit 0
 voice_off && exit 0
 mkdir -p "$CS_STATE"

@@ -14,6 +14,12 @@ CS_STATE=${CS_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/sidetone}
 CS_SOCK=$CS_RUN/hub.sock
 KOKORO_DIR=${KOKORO_DIR:-$HOME/.local/share/kokoro}
 
+# The hook's input into $input. Not $(cat): starting cat is 1.4 ms (uutils' on Ubuntu 26.04, measured).
+# bash 5 reads a pipe in blocks itself; an older one does it byte by byte or has no -N, and keeps cat.
+read_input() {
+  if [ "${BASH_VERSINFO[0]}" -ge 5 ]; then IFS= read -r -N 16777216 input || :; else input=$(cat); fi
+}
+
 voice_off() { [ -e "$HOME/.claude/voice-off" ]; }
 
 # POST stdin to the hub and print its reply. $1 = path, $2 = max seconds (default 1).
