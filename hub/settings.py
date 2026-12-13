@@ -1365,7 +1365,7 @@ def _taken_by(hub, name: str, combo: str, leaving=()) -> str | None:
         if {name, other} & BAR_KEYS and {name, other} & ISLAND_KEYS:
             continue
         label = next((i["name"] for _, s in SECTIONS for i in s if i["key"] == f"overlay.hotkeys.{other}"),
-                     "Go to the Terminal" if other == "jump" else other)  # jump: only in config.json, under the name it had here
+                     "Go to the Terminal (jump in config.json)" if other == "jump" else other)  # the one key with no line in the window
         return f"{has} is already the key for {label}. Change that one first, or choose another."
     return None
 
@@ -1381,10 +1381,12 @@ def reset(hub, section: str) -> str | None:
     # Keys that were swapped each go back to what the other has now; a key that stays as it is
     # and has a default's combination stops the reset before anything is changed.
     leaving = {item["key"][16:] for item in changed if item["key"].startswith("overlay.hotkeys.")}
+    hub._key_refused = None
     for name in leaving:
         error = _taken_by(hub, name, default(f"overlay.hotkeys.{name}"), leaving)
         if error:
-            return error
+            hub._key_refused = (f"overlay.hotkeys.{name}", "Not reset: " + error, time.monotonic())
+            return hub._key_refused[1]
     for item in changed:
         error = apply(hub, item["key"], default(item["key"]), leaving)
         if error:

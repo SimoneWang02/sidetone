@@ -970,10 +970,14 @@ send(type="settings", open=True, quiet=True, sections=SETTINGS, click=[700, 259]
 shot("settings-typing-key", 0.5)
 # A combination another key already has, typed for Say It Again: the old key stays, and under
 # its name the window says why (what `settings.apply` gives; the same click ends the typing).
-send(type="settings", open=True, quiet=True, click=[700, 259], sections=[
-    {**s, "items": [{**i, "help": "Ctrl+Alt+M is already the key for Mute. Change that one first, or choose another.", "warn": True}
-                    if i["key"] == "overlay.hotkeys.repeat" else i for i in s["items"]]} for s in SETTINGS])
-shot("settings-key-refused", 0.5)
+# Then the longest such sentence there is, from a Reset that a key in config.json alone stops.
+for name, why in (("settings-key-refused", "Ctrl+Alt+M is already the key for Mute. Change that one first, or choose another."),
+                  ("settings-key-refused-reset", "Not reset: Ctrl+Alt+R is already the key for Go to the Terminal (jump in config.json). "
+                                                 "Change that one first, or choose another.")):
+    send(type="settings", open=True, quiet=True, click=[700, 259] if name == "settings-key-refused" else None, sections=[
+        {**s, "items": [{**i, "help": why, "warn": True} if i["key"] == "overlay.hotkeys.repeat" else i for i in s["items"]]}
+        for s in SETTINGS])
+    shot(name, 0.5)
 print("  the settings window answers to clicks:", "yes" if all(clicks) else "NO (see above)")
 send(type="settings", open=False)
 time.sleep(0.3)
