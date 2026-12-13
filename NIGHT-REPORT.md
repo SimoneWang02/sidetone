@@ -18,7 +18,7 @@ Later, from the inbox: **a commit or a push now leaves nothing in `/tmp`** (it w
 fetched the 338 MB voice into `/tmp` twice; it cannot now. The hub's commits are cross-read:
 nothing broken found.
 
-Status: done at 02:45 (usage 51% at 02:19). Every commit is pushed through the full tests.
+Status: done at 03:00 (usage 51% at 02:19). Every commit is pushed through the full tests.
 Nothing half done.
 
 ## 1. Found
@@ -34,6 +34,8 @@ Ranked by how much it would hurt a user.
 | 5 | `cat` is uutils too (1.4 ms): `speak.sh`, `notify.sh`, `report.sh` read their input with it. | `hooks/speak.sh:4`, `notify.sh:4`, `report.sh:4` | B2 |
 | 6 | Every hook forked a subshell to find its own folder (0.33 ms). | `hooks/lib.sh:3` | B3 |
 | 7 | `sidetone hub start` (and `say`, `demo`) in a run folder another user made said only "mkdir: Not a directory". A read-only `settings.json` made `install.sh`, `uninstall.sh` and `mode-events` say "settings-lib.sh: line 16: .../settings.json.tmp: Permission denied", about a file the person never made; a read-only folder, a bare `cp` line. | `hooks/lib.sh:31`, `hooks/settings-lib.sh:8,16` (before) | B6 |
+| 9 | **Mine, found by the hub session's review:** `read_input` (B2) stopped at 16 MB where `$(cat)` had no limit, so a step whose result is larger (a big file read) reached the hub cut and was lost. | `hooks/lib.sh:25` | B11 |
+| 10 | **Mine, found by the hub session's review:** `sidetone status` without `column` (B5) dropped an empty cell in the middle of a row: a muted session with no voice name showed "muted" under the voice. | `bin/sidetone:79,83` | B12 |
 | 8 | A resumed session (`claude --resume`, `claude -c`) shows every earlier spoken line as a raw `<speak title="...">...</speak>` tag in its history: Claude Code replays the history without running the MessageDisplay hook. Seen on 2.1.346. No hook runs then, so the hooks cannot change it. | Claude Code | no: cannot be, from a hook; text for `facts.md` in section 6 |
 
 **Cross-review of the hub's commits** (`85899a1..swarm/hub`, read only; also in
@@ -45,6 +47,12 @@ should. Where they meet the hooks: the new reads (`agent_id` on steps, requests 
 unchanged; no event, path or socket changed. One worry cleared: fc02515 resets its new
 `turn_ended` only on a prompt, which a turn woken by spoken words also sends (measured,
 `facts.md:876`).
+
+The hub session's review of my commits (in `inbox/hooks.md`, 02:29) found found 9 and 10, now
+fixed. Its other two points: `settings_write` says "may not be written" also when the JSON it
+was handed is broken, but only after a filter before it failed with its own error shown above,
+and the file is left alone: left as it is. And one of my install tests does not prove
+`ltrimstr("bash ")` by itself; three other tests do: no change.
 
 Found in my own changes on a second look, and fixed the same night (B7, B8): the language
 check could refuse every answer on a system whose `python3` is too old to read `stt.py`; the
@@ -64,6 +72,8 @@ table without `column` counted a Chinese character as one column (`column` count
 | B7 | 65e4657 "Two corrections to tonight's install.sh and status changes" | the status test now runs with a PATH that has no `column` at all, and fails on the old command; an old `python3` (a stand-in that fails as one does) no longer blocks the question |
 | B8 | 3714291 "sidetone: its own folder without bin/.. in it, and one dirname fewer" | the hub's command line, started through a link as `~/.local/bin/sidetone` is |
 | B10 | af8c834 "A commit or push leaves nothing in /tmp: the tests' folders go in the hook's own" | one quick run, as `pre-commit` makes it: left behind, before 355 folders, 30 MB; after nothing (section 3). Every test passes with a longer path than a real run has (sockets stay under 108 characters). Takes effect once on `main`: git runs the hooks of the main checkout |
+| B11 | ebd81dd "A hook's input over 16 MB was cut: read_input reads it whole" | `ALargePayload.test_a_payload_over_16_mb_is_read_whole` (17 MB: fails before, read whole after). A small payload: the same 3.5 MB and 0.00 s with either count; 20 MB in 0.21 s. `display.sh:14` keeps 16 MB: a streamed batch is never that large, so there is nothing to prove |
+| B12 | 3b50cab "sidetone status without column kept an empty cell's place" | the status test has a muted session with no voice; the line expected is what `column` prints; fails before |
 | B9 | 9f51557 "Install tests never fetch: a curl that fetches nothing for every one" | my wrong-code test stood in only `uv`; run against the old `install.sh` (to see it fail), the real `curl` fetched the 338 MB voice into `/tmp`, twice tonight (the voice session saw it) and the test still passed. Now every install test has a `curl` that fetches nothing: on the old script both B4 tests fail and nothing is fetched; on the new they pass |
 
 How each works, in a line:
