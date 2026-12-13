@@ -377,7 +377,7 @@ namespace ClaudeSpeaks
         public bool Speaking;
         public int Waiting;  // how many messages of yours are held for this session until it can take them
         public bool Muted;  // its own voice is off: a struck-out speaker in the lower right corner
-        public bool Seen;  // done, and you have seen how it ended: the check settles to a thin outline
+        public bool Seen;  // done, and you have seen how it ended: the check settles to an outline (`seen_done`: how firm)
         public double WaitingSince = -10;  // when the last of them joined
         public bool Covers = true;  // that one shows itself across the whole light before it goes to the corner
         bool inside;  // this frame, the waiting words are said inside the light (or held back), not at its corner

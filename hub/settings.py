@@ -274,7 +274,7 @@ SECTIONS = [
         switch("overlay.session_tick", "Session Color on the Bar", "A small tick of each session's color beside its light: "
                "the color of its name in the details and of its terminal."),
         switch("overlay.settle_seen", "Settle Done Once Seen", "A finished session keeps its full check until you have seen it: "
-               "chosen it, gone to its terminal, or been at it as it finished. Then its check settles to a thin outline."),
+               "chosen it, gone to its terminal, or been at it as it finished. Then its check settles to an outline."),
         {**choice("overlay.seen_done", "Seen Done", "The check of a session you have seen: a thin green outline, or a firmer "
                "ring with a white check, which reads better over a light window.",
                ("thin", "Thin Green"), ("firmer", "Firmer")),

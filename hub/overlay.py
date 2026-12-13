@@ -56,7 +56,7 @@ DEFAULTS = {
     # A session's permission mode as a small tag after its name in the details (Plan, Edits, Auto,
     # Bypass), only when it is not the default.
     "mode_label": True,
-    # A session's check of "done" settles to a thin outline once you have seen how its turn ended
+    # A session's check of "done" settles to an outline once you have seen how its turn ended
     # (Hub._at), so that the result you have not seen is the brightest. False = every check full.
     "settle_seen": True,
     # How a seen check is drawn: thin (a green outline, faint over a light window behind the
