@@ -447,6 +447,7 @@ class State(HubCase):
         self.assertEqual((self.session()["tasks_done"], self.session()["tasks_total"]), (1, 2))
         hub.on_event(ev("Notification", notification_type="permission_prompt"))
         self.assertEqual(self.session()["state"], "needs_you")
+        self.assertEqual(self.spoken(), ["I need your input"])  # said before the turn's last line can take its place in the queue
         hub.on_event(ev("Notification", notification_type="idle_prompt"))  # not worth a word
         hub.on_event(ev("PostToolUse", tool_name="Bash"))
         self.assertEqual(self.session()["state"], "working")
