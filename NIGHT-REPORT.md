@@ -1,0 +1,223 @@
+# Night report: hooks (branch `swarm/hooks`), 2026-12-13
+
+Owner of: `hooks/*` (not `kokoro-say.py`), `bin/sidetone`, `install.sh`, `uninstall.sh`,
+`vscode/`, `.githooks/`; tests `test_hooks.py`, `test_install.py`, `test_vscode_extension.py`.
+
+**In one breath.** The hooks Claude Code waits for now take about half as long: `stop.sh`, on
+every tool call, from 2.9 ms to 1.2 ms; `display.sh`, on every streamed batch, from 2.3 ms to
+1.1 ms. Most of the time went to starting two small programs, `env` and `cat`, which on this
+Ubuntu are the slow Rust versions (1.2 to 1.4 ms each). **To get it, run `./install.sh
+--hooks-only` once after the merge**: the hook lines in `settings.json` change. The three
+step-2 mends are built: `install.sh` asks all its questions before it downloads anything,
+`sidetone status` works without `column`, and two errors now say what is wrong in a plain
+sentence. In a lab session I found one case where spoken words wait: a session open in two
+terminals, after one of them closes. That is the hub's code; it is in section 5 for you.
+
+Status: done at 02:10 (usage 45%). Every commit is pushed through the full tests. Nothing half
+done. The brief's four items are done; the list is finished.
+
+## 1. Found
+
+Ranked by how much it would hurt a user.
+
+| # | What goes wrong | Where | Fixed |
+|---|---|---|---|
+| 1 | `install.sh` set up Python and fetched the voice (350 MB) before asking which languages you speak, and fetched the speech model before asking about the graphics card. Someone who walks away comes back to a question, with the rest not begun. A wrong `--languages` code stopped the install only after the downloads. | `install.sh:45-123` (before) | B4 |
+| 2 | `sidetone status`, `voices` and `terminal` need `column` (in `bsdextrautils`, not checked by `install.sh`): without it the session list is empty, with "column: command not found". | `bin/sidetone:91,107,293` (before) | B5 |
+| 3 | A session open in two terminals (`claude --resume` of one still open): when one of them exits, the other gets no spoken words until someone types into it. The hub says "queued", then "waiting for the session to stop" while the session sits at its prompt. Measured in a lab (section 3). Nothing is lost, only late. | `hub/talk.py:1446-1460` (`listen` releases the other terminal's listener), `hub/hub.py:291-298` | no: the hub's code, in `inbox/hub.md`; the hub session declined it for tonight; section 5 |
+| 4 | **Every hook spends 1.2 ms starting `env`.** The scripts start with `#!/usr/bin/env bash`; on Ubuntu 26.04 `env` is the Rust rewrite (uutils), 1.2 ms to start against 0.35 ms for `true`. It was half of `stop.sh`, which runs before and after every tool call. | `hooks/*.sh:1` | B1 |
+| 5 | `cat` is uutils too (1.4 ms): `speak.sh`, `notify.sh`, `report.sh` read their input with it. | `hooks/speak.sh:4`, `notify.sh:4`, `report.sh:4` | B2 |
+| 6 | Every hook forked a subshell to find its own folder (0.33 ms). | `hooks/lib.sh:3` | B3 |
+| 7 | `sidetone hub start` (and `say`, `demo`) in a run folder another user made said only "mkdir: Not a directory". A read-only `settings.json` made `install.sh`, `uninstall.sh` and `mode-events` say "settings-lib.sh: line 16: .../settings.json.tmp: Permission denied", about a file the person never made; a read-only folder, a bare `cp` line. | `hooks/lib.sh:31`, `hooks/settings-lib.sh:8,16` (before) | B6 |
+| 8 | A resumed session (`claude --resume`, `claude -c`) shows every earlier spoken line as a raw `<speak title="...">...</speak>` tag in its history: Claude Code replays the history without running the MessageDisplay hook. Seen on 2.1.346. No hook runs then, so the hooks cannot change it. | Claude Code | no: cannot be, from a hook; text for `facts.md` in section 6 |
+
+Found in my own changes on a second look, and fixed the same night (B7, B8): the language
+check could refuse every answer on a system whose `python3` is too old to read `stt.py`; the
+table without `column` counted a Chinese character as one column (`column` counts two), so
+`column` is used again wherever it is; and a hub started by `sidetone` showed `bin/..` in its path.
+
+## 2. Built
+
+| | Commit | Proof |
+|---|---|---|
+| B1 | 238da2d "Hooks 1.3 ms faster each: bash in front of every command, not env" | numbers in section 3; `test_install.py`: every command of the snippet starts with `bash`; new `test_hooks_of_an_install_from_before_bash_was_written_in_front_are_replaced`; without the `install.sh` half three install tests fail (checked) |
+| B2 | 918eedb "speak.sh, notify.sh, report.sh 1.8 ms faster: their input read without cat" | numbers in section 3 |
+| B3 | 7cbe329 "Every hook 0.35 ms faster: lib.sh finds its folder without a subshell" | numbers in section 3; five forms of the path checked by hand; a hub started from a hook and from `sidetone` in a fresh run folder |
+| B4 | f9c9e0e "install.sh asks every question first, then downloads" | `test_every_question_comes_before_the_first_download`, `test_a_wrong_language_code_stops_the_install_before_anything_is_fetched`: both fail on the old script, pass on the new |
+| B5 | 8996aef "sidetone status lines up its sessions without column" | `TheCommand.test_status_lines_up_its_sessions_without_column` (fails before); `status`, `voices`, `terminal` print the same before and after on a silent hub |
+| B6 | 93f1475 "Plain sentences for a run folder that is not yours and a settings.json that cannot be written" | `SomeoneElsesRunFolder.test_the_command_says_in_a_sentence_why_no_hub_starts`, `test_a_settings_file_that_may_not_be_written_is_named_in_a_plain_sentence` (both fail before) |
+| B7 | 65e4657 "Two corrections to tonight's install.sh and status changes" | the status test now runs with a PATH that has no `column` at all, and fails on the old command; an old `python3` (a stand-in that fails as one does) no longer blocks the question |
+| B8 | 3714291 "sidetone: its own folder without bin/.. in it, and one dirname fewer" | the hub's command line, started through a link as `~/.local/bin/sidetone` is |
+
+How each works, in a line:
+
+- **B1** The hook commands in `hooks/settings-snippet.json` are now `bash $HOME/.../hooks/x.sh`.
+  Claude Code runs each with `/bin/sh -c`; `sh` then finds `bash` itself, with no `env`. The
+  scripts keep their `#!/usr/bin/env bash`, so they still run by themselves (tests, by hand).
+  `install.sh` and `uninstall.sh` know both forms as theirs: an install from before is
+  replaced, not doubled. **What you will notice:** nothing until `./install.sh --hooks-only`
+  is run once in `~/personal/sidetone` after the merge; then the hook lines in
+  `~/.claude/settings.json` start with `bash `. Same need as before: `bash` on the PATH.
+  Tried in a real session (lab): spoken lines, listeners, permission prompts all work.
+- **B2** `lib.sh` has `read_input`: bash's own `read -N`, as `display.sh` already did; an
+  older bash than 5 keeps `cat`.
+- **B3** `CS_ROOT` is cut from the absolute path Claude Code gives, in place; only a relative
+  path (a hook run by hand) takes the subshell.
+- **B4** The order is now: the checks, the three questions (languages, graphics card, VS
+  Code), then Python, the voice, the language packs, the speech model, the graphics card's
+  libraries, the hooks. Every question and answer is word for word as before. A language code
+  is only checked at the question (by any `python3`, since the environment may not exist
+  yet); it is turned on, and Chinese's voices fetched, with the downloads, as before.
+  Not built: the design report's "opening screen" (what it will download and change) and a
+  longer last line. Those are new text, so they stay proposals (section 4).
+- **B5** Chose "print without it" over a check in `install.sh`: no new dependency, and it
+  also holds for `--hooks-only`, which checks nothing. `column` is used where it is there
+  (B7), so nothing changes on this machine; without it a small `table` function lines the
+  columns up.
+- **B6** The sentences are mine (the item only asked for plain ones):
+  - "The run folder /tmp/sidetone-1000 is not yours (another user made it, or it is a link),
+    so no hub can start there. Set XDG_RUNTIME_DIR to a folder of your own, or have it removed."
+  - "Could not change ~/.claude/settings.json: it, or the folder it is in, may not be written.
+    It is left as it was."
+  - "Could not make a backup of ~/.claude/settings.json: the folder it is in may not be
+    written. Nothing was changed." (`mode-events` now stops there too, instead of going on
+    with no backup and failing a line later.)
+
+## 3. Measured
+
+How: `bench.py` (15 lines, in my scratch folder; it runs a command N times with the same input
+and prints the median wall time) ran each hook as Claude Code runs it: `/bin/sh -c "<command>"`.
+That is how Claude Code runs them: in `/proc`, a live `listen.sh` is the child of `/bin/sh -c
+$HOME/personal/sidetone/hooks/listen.sh`, itself the child of `claude`. A silent hub of my own
+(`CS_RUN=/tmp/sw-hooks-run`, `SIDETONE_TTS=null`, `SIDETONE_OVERLAY=off`). Before and after were
+run in turn, two or three rounds of 300 to 400 runs; the rounds agree within 0.1 to 0.3 ms.
+Load average 0.2 to 10 (other sessions' tests). Same input, same output, before and after.
+
+How long the small programs the hooks use take to start (300 runs each):
+
+| Program | Start |
+|---|---|
+| `/bin/true` (GNU) | 0.35 ms |
+| `bash -c :` | 0.66 ms |
+| `env`, `cat`, `mkdir`, `mktemp`, `seq`, `date`, `tail` (uutils, Rust) | 1.33 to 1.47 ms |
+| `jq` | 0.56 ms |
+| `curl` | 3.44 ms |
+
+The hooks Claude Code waits for (median, ms):
+
+| Hook | Before tonight | After B1 | After B2 | After B3 |
+|---|---|---|---|---|
+| `stop.sh` (before and after every tool call) | 2.84 | 1.56 | (no `cat` in it) | **1.23** |
+| `display.sh`, a batch without a tag | 2.34 | **1.05** | | (no `lib.sh` on this path) |
+| `display.sh`, a batch with a tag | 6.88 | 5.40 | | **5.0 to 5.4** |
+| `voice-reminder.sh` (no `config.json`) | 2.18 | **1.02** | | |
+| `speak.sh` (Stop) | 8.81 | 7.19 | 5.96 | **5.1 to 5.3** |
+| `notify.sh` | 8.43 | 7.21 | **5.77** | |
+| `report.sh` (SessionEnd waits for it; the others are async) | about 8.4 | 7.18 | **5.42** | |
+
+(The B2 "before" column was measured again at the time of B2: `speak.sh` 7.80, `notify.sh` 7.66.)
+
+`sidetone` itself, typed by a person (100 runs): `status` 19.3 ms, `target` 14.5 ms, `settings
+list` 11.9 ms. About 4.5 ms of each was starting (`env`, `readlink`, `dirname`, all uutils); B8
+removed `dirname`. Not taken further: nobody feels 3 ms after typing a command.
+
+**Lab sessions** (Claude Code 2.1.346, haiku, this worktree's hooks written as `HOME=<stand-in>
+bash <path>` because `~/.claude/voice-off` is on, my silent hub, a script that empties the
+environment so nothing reaches the live hub):
+
+| Step | Result |
+|---|---|
+| A turn with a spoken line, hooks in the new `bash` form | "🔊 Hello, I'm here and ready to help..." |
+| `claude --resume <id>` in a second terminal while the first is open | the same session id (`SessionStart` with `source: resume`); the first terminal's listener released, the second's waiting |
+| `sidetone follow-up` then | answered in the second terminal ("Two plus two is four.") |
+| `/exit` in the second terminal | hub: "ended in one terminal, still open in another"; **no listener left** |
+| `sidetone follow-up` to the first terminal, at its prompt | "queued"; hub: "waiting for the session to stop"; not delivered until I typed a prompt there (found 3) |
+| The second terminal's history | every earlier spoken line as a raw `<speak title=...>` tag (found 8) |
+| A permission prompt, Esc in the terminal | hub: "no answer (hook ended)", session idle, no hook left running |
+| A permission prompt, the cancel key (`sidetone talk cancel`) | hub: "deny (the cancel key)", "stopped 2.8 s after the key"; the command was not run |
+| `/exit` | no listener or hook of mine left |
+
+Also seen: every hook has `CLAUDE_PID` (its terminal's Claude process) and
+`CLAUDE_CODE_MESSAGING_SOCKET` in its environment (read from `/proc/<pid>/environ`).
+
+## 4. Proposed
+
+1. **One listener per terminal** (the fix for found 3). Who: anyone who resumes a session in
+   a second terminal while the first is open, then closes one. Rare; the words arrive late,
+   none are lost. How: `listen.sh` sends `CLAUDE_PID` with its request (2 lines, mine); the hub
+   keeps one listener per session and terminal, a newer one from the same terminal replaces
+   the older (as now, for `/clear`), and a terminal's end releases only its own (about 40
+   lines in the hub with tests, the hub session's estimate; an older hook without the pid
+   still works). Not a setting: a fix. The two halves must be merged together.
+2. **The rest of the design report's F15 for `install.sh`**: one opening screen saying what it
+   will download (about 1 GB on the processor, 4.5 GB more with the graphics card) and what it
+   changes (`~/.claude/settings.json`, with a backup), and a last line that adds the talk key,
+   `sidetone off`, and that sessions already open need a restart. Who: every new user, once.
+   New text, so not built. Small (about 10 lines).
+3. **A lead, not a plan:** Claude Code hands each hook `CLAUDE_CODE_MESSAGING_SOCKET`, a socket
+   per Claude process (what lets one local session send another a message). If it can deliver a
+   message to an idle session, spoken words would not need a listener hook at all (found 3 and
+   the `/clear` races would go). Undocumented and internal; worth an hour of the scout's time
+   before the first public version, not more.
+4. **Not taken: the scout's proposal for `.githooks/pre-push`** (a new branch with only
+   documentation still runs every test on its first push). Correct as proposed, but it saves
+   one test run per new branch, for developers only, and needs a test with a bare repository
+   to be safe. I left it; yours if the swarm nights go on.
+
+## 5. For the author to decide
+
+1. **Run `./install.sh --hooks-only` after the merge** (in `~/personal/sidetone`). That is what
+   turns B1 on: the hook lines in `settings.json` become `bash /home/.../hooks/x.sh`. Without
+   it nothing breaks; you just keep the old speed. Recommendation: yes. Rollback: the backup it
+   writes beside `settings.json`.
+2. **Found 3, the session open in two terminals.** Recommendation: build it with the hub, after
+   the first public version; it is rare and loses nothing. The hub session's report has it too.
+3. **Found 8, raw tags on resume.** Nothing to do in the hooks; say if you want it raised with
+   Claude Code (a MessageDisplay run for replayed history).
+
+## 6. Proposed text for TODO.md / features.md
+
+**TODO.md, step 2:** tick "`install.sh` downloads before it asks", "`sidetone status` needs
+`column`" and "Plain sentences for two errors", each with "**Built 2026-12-13** (night swarm,
+hooks); tests only, not tried by the author".
+
+**TODO.md, step 5 or later:** "A session open in two terminals: after one exits, spoken words
+wait until the other is typed into (found 2026-12-13 in a lab). One listener per terminal,
+from `CLAUDE_PID` (hooks and hub together, about 40 lines)."
+
+**CLAUDE.md** (the hook table, and "Keep `hooks/display.sh` fast"): `stop.sh` "About 1.2 ms when
+nobody asked" (was 2.5); `display.sh` "about 1 ms without a tag, 5 ms with one" (was 5 and 10).
+Status: "`hooks/settings-snippet.json` is that block" holds again once `install.sh --hooks-only`
+has been run after the merge.
+
+**features.md, the hooks:** "Claude Code runs each hook's command with `/bin/sh -c`. The
+commands start with `bash ` (2026-12-13): the scripts' own `#!/usr/bin/env bash` cost 1.2 ms
+a hook where `env` is uutils' (Ubuntu 26.04), as does every `cat`, `mkdir`, `date`, `seq`,
+`mktemp` (1.3 to 1.5 ms each, against 0.4 for GNU's), so the hooks read their input with
+`read -N` (`read_input` in `lib.sh`) and find their folder without a subshell. Measured:
+`stop.sh` 2.84 to 1.23 ms, `display.sh` 2.34 to 1.05 ms without a tag. `install.sh` asks its
+three questions before any download; a language code is checked at the question and turned on
+with the downloads. `sidetone status`, `voices` and `terminal` line their columns up
+themselves where `column` is missing."
+
+**facts.md, Claude Code:** "`claude --resume <id>` of a session open in another terminal keeps
+its id (`SessionStart` `source: resume`; 2.1.346). A resumed session's history is replayed
+without MessageDisplay: earlier speak lines show as raw tags. Every hook's environment has
+`CLAUDE_PID` and `CLAUDE_CODE_MESSAGING_SOCKET`."
+
+## 7. Not checked
+
+- Nothing on a Mac, nor with bash older than 5 (the `cat` path is kept for it, not run tonight).
+- A real old `python3` (B7 was tried with a stand-in that fails as one does).
+- `sidetone vscode install` from a WSL terminal outside VS Code, where `code` is the Windows
+  one: whether it puts the extension on the WSL side, where it must run. Trying it would
+  change the author's VS Code.
+- The VS Code extension in a real VS Code: read and its four tests only. On reading, with no
+  hub it asks again every 5 s and says nothing; a run folder not ours is never asked; I found
+  nothing to prove.
+- Sound: every hub tonight was silent (`SIDETONE_TTS=null`).
+
+Cleaned up: my silent hub is stopped, and its folders and the lab's in `/tmp` are deleted. Left:
+the lab's transcripts under `~/.claude/projects/-tmp-swhk-lab`. Accepting the lab folder's trust dialog wrote a line for
+`/tmp/swhk-lab` into `~/.claude.json`. Five empty `/tmp/tmp.*` folders from a slip of mine at
+about 01:03 (a `mktemp -d` in a loop); I could not tell them from other sessions', so I left them.
