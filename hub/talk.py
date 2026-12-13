@@ -61,6 +61,7 @@ class Talk:
                 self._cancel_pending()
                 self._talk("listening", s)
         self.speech.pause()
+        self.speech.drop_src("roll_call")  # it belongs to no session, so it would come back after your words, which may have changed what it says
         self._push_to_mute(True)  # first, so the call hears none of the first word
         mic.start()
         if self.transcriber:  # load the model while the user is still speaking

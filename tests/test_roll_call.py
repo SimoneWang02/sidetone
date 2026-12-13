@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "hub"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import base  # noqa: E402
 import overlay  # noqa: E402
-from test_hub import FakeOverlay, HubCase, ask, ev  # noqa: E402
+from test_hub import FakeOverlay, FakeRecorder, FakeTranscriber, HubCase, ask, ev, tag  # noqa: E402
 
 
 def works(sid="s1", cwd="/work/alpha"):
@@ -99,6 +99,17 @@ class TheKey(HubCase):
         time.sleep(0.1)
         self.assertEqual(len(hub.speech.queued), 0)  # nothing waits behind it
         self.assertEqual(hub.speech.current.src, "roll_call")
+
+    def test_one_that_waits_is_not_said_after_you_took_the_floor(self):
+        hub = self.make(duration=0.3, followup_delay=0.0, talk_tail=0, label="never")
+        hub.recorder, hub.transcriber = FakeRecorder(), FakeTranscriber()
+        hub.on_display(ev("MessageDisplay", delta=tag("A long line.")))
+        time.sleep(0.05)
+        hub.on_overlay({"type": "hotkey", "name": "roll_call"})  # it waits behind that line
+        self.assertTrue(hub.talk_start())
+        hub.transcriber.text = ""  # nothing was said after all
+        hub.talk_end()
+        self.assertEqual(self.spoken()[1:], ["A long line."])  # the line you cut comes back; the roll call may no longer hold
 
 
 if __name__ == "__main__":
