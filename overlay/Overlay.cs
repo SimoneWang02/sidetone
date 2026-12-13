@@ -3843,6 +3843,14 @@ namespace ClaudeSpeaks
             topTimer.Tick += delegate { rail.Raise(); panel.Raise(); bubble.Raise(); muteChip.Raise(); perch.Raise(); tag.Raise(); };
 
             HwndSource.FromHwnd(hwnd).AddHook(WndProc);
+            // The room Windows leaves for windows changed (a taskbar moved, hidden or shown; another
+            // resolution; a monitor gone): the bar goes to its place in the new room. Once Windows'
+            // other listeners have heard it too, as `WorkArea` reads what one of them keeps.
+            Action again = delegate { Render(); Place(); };
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += delegate(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) {
+                if (e.Category == Microsoft.Win32.UserPreferenceCategory.Desktop) rail.Dispatcher.BeginInvoke(DispatcherPriority.Background, again);
+            };
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += delegate { rail.Dispatcher.BeginInvoke(DispatcherPriority.Background, again); };
             SetGlass();
             topTimer.Start();
             hoverTimer.Start();

@@ -12,6 +12,11 @@
 #   {"do":"others","pieces":[...],"pad":N,"ours":[...]}
 #       Only that list, without a picture: is this place on the screen free of other programs' windows?
 #   {"do":"count","path":P,"color":"#RRGGBB"}   how many dots of a picture have exactly that color
+#   {"do":"push","piece":[x,y,w,h],"process":N,"to":[x,y]}   moves that window of the overlay, as nothing of its own would
+#   {"do":"tell","process":N,"message":M,"w":W}
+#       Sends a message to the hidden window through which .NET hears Windows' news in process N
+#       (0x1A with 0x2F: the work area changed; 0x7E: the display changed), so only the overlay
+#       under test hears it and nothing on the screen changes. Answers with "told": how many it reached.
 #   {"do":"quit"}
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -34,6 +39,8 @@ public static class Shots
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int which, out int value, int size);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int w, int h, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr w, IntPtr l, uint flags, uint wait, out IntPtr result);
 
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
 
@@ -60,6 +67,26 @@ public static class Shots
             return true;
         }, IntPtr.Zero);
         return found;
+    }
+
+    public static bool Move(IntPtr window, int x, int y) { return SetWindowPos(window, IntPtr.Zero, x, y, 0, 0, 0x15); }  // not resized, raised or made active
+
+    public static int Tell(uint process, uint message, int w)
+    {
+        int told = 0;
+        EnumWindows(delegate(IntPtr window, IntPtr unused)
+        {
+            uint owner;
+            IntPtr result;
+            var name = new StringBuilder(200);
+            GetWindowThreadProcessId(window, out owner);
+            GetClassName(window, name, 200);
+            // Sent, not posted: Windows refuses to post a message that can carry a pointer, as 0x1A does.
+            if (owner == process && name.ToString().StartsWith(".NET-BroadcastEventWindow")
+                && SendMessageTimeout(window, message, (IntPtr)w, IntPtr.Zero, 2, 2000, out result) != IntPtr.Zero) told++;
+            return true;
+        }, IntPtr.Zero);
+        return told;
     }
 
     // What a window itself draws, whatever covers it on the screen. Null if Windows will not say.
@@ -126,6 +153,17 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       $size = $picture.Width * $picture.Height
       $picture.Dispose()
       Reply @{ ok = $true; count = $n; of = $size }
+      continue
+    }
+    if ($ask.do -eq 'tell') {
+      Reply @{ ok = $true; told = [Shots]::Tell([uint32]$ask.process, [uint32]$ask.message, [int]$ask.w) }
+      continue
+    }
+    if ($ask.do -eq 'push') {
+      $p = @([int]$ask.piece[0], [int]$ask.piece[1], [int]$ask.piece[2], [int]$ask.piece[3])
+      $found = @([Shots]::Windows() | Where-Object { (Same $_ $p) -and $_.Process -eq [uint32]$ask.process })
+      if ($found.Count -ne 1) { Reply @{ ok = $false; error = "$($found.Count) windows are exactly at $($p -join ',')" }; continue }
+      Reply @{ ok = [Shots]::Move($found[0].Handle, [int]$ask.to[0], [int]$ask.to[1]) }
       continue
     }
     $pieces = @($ask.pieces | ForEach-Object { ,@([int]$_[0], [int]$_[1], [int]$_[2], [int]$_[3]) })

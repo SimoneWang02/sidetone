@@ -1125,6 +1125,24 @@ send(type="state", sessions=sessions(), history=HISTORY, muted=False)
 send(type="move")
 shot("move")
 send(type="move", on=False)
+# The room Windows leaves for windows changes (a taskbar moved, hidden or shown; another
+# resolution): Windows tells every program, and the bar goes to its place in the new room.
+# Checked without changing the screen: the bar's window is pushed 200 px aside from outside,
+# then the overlay alone is told what Windows would tell it (overlay_capture.ps1, "tell").
+if not ONLY or "placed-again".startswith(ONLY):
+    time.sleep(0.8)
+    home = bounds()
+    for news, message, w in (("the work area changed", 0x1A, 0x2F), ("the display changed", 0x7E, 32)):
+        pushed = ask(do="push", piece=home["pieces"][0], process=home["process"], to=[home["x"] - 200, home["y"]]).get("ok")
+        time.sleep(0.4)
+        aside = bounds()
+        told = ask(do="tell", process=home["process"], message=message, w=w).get("told")
+        time.sleep(0.8)
+        back = bounds()
+        good = pushed and aside["x"] == home["x"] - 200 and (back["x"], back["y"]) == (home["x"], home["y"])
+        print(f"  placed-again, {news}: pushed from {home['x']},{home['y']} to {aside['x']},{aside['y']}, {told} told, then at {back['x']},{back['y']}: "
+              + ("placed again" if good else "!! THE BAR STAYED WHERE IT WAS PUSHED"))
+    send(type="config", opaque=True, still=True, mode="dots", hotkeys=KEYS, **HERE)  # in its place again either way
 
 # The island layout: at rest, with a session speaking, and with the details out.
 send(type="move", on=False)
