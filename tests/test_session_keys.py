@@ -354,6 +354,11 @@ class SessionKeys(HubCase):
         self.assertEqual((asked["icon"], asked["text"], asked["hint"], asked["below"], asked["seconds"]),
                          ("end", "a has background work", "Ctrl+Alt+Minus to end anyway", True, base.END_ANYWAY))
         self.assertEqual(self.spoken(), ["a is still running something. Press again to end it."])  # said, not a sound
+        hub.sessions.by_id["a"].title = "\u767b\u5f55\u9875\u9762"  # a title the English voice cannot read: the name is said
+        hub._end_held("a")
+        self.assertEqual(self.spoken()[-1], "a is still running something. Press again to end it.")
+        self.engine.spoken.pop()
+        hub.sessions.by_id["a"].title = ""
         self.assertEqual(hub.sounds.played, [])
         self.assertFalse(editor.wake.is_set(), "nothing is answered before you say so")
         hub.reconcile()

@@ -1343,7 +1343,7 @@ class Hub(Permissions, Talk):
         if mode in ("title", "sound") and self.sounds and not (self._quiet(s, "done") or s.id in self._stopping):
             self.sounds.play("done")
         if mode == "title":
-            self._say(s, f"{base.name_to_say(s)} is {s.note}", "done", "stop")
+            self._say(s, f"{self._who(s)} is {s.note}", "done", "stop")
         else:
             self._flash(s, s.note)
 
@@ -1376,8 +1376,8 @@ class Hub(Permissions, Talk):
                             keep_asks=asks)
 
     def _who(self, s) -> str:
-        """Who asks, said before a line in English in the session's own voice: its title,
-        or its name when the title is in a script that voice does not read (Chinese)."""
+        """Who a session is, in a line said in English in its own voice: its title, or its
+        name when the title is in a script that voice does not read (Chinese)."""
         who = base.name_to_say(s)
         return _spoken_name(s.name) if language.guess(who) in ("zh", "ja", "hi") else who
 

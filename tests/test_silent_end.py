@@ -79,6 +79,14 @@ class TurnWithoutALine(HubCase):
         self.assertEqual((self.session()["state"], self.session()["note"]), ("done", "done"))
         self.assertEqual(self.spoken(), ["Nightly export is waiting on background work"])
 
+    def test_a_title_its_english_voice_cannot_read_gives_way_to_the_name(self):
+        hub = self.make()
+        hub.on_event(ev("Stop", last_assistant_message='<speak title="\u767b\u5f55\u9875\u9762\u91cd\u8bbe\u8ba1" lang="zh">\u597d\u4e86\u3002</speak>'))
+        self.spoken()
+        self.engine.spoken.clear()
+        hub.on_event(ev("Stop", last_assistant_message="x"))
+        self.assertEqual(self.spoken(), ["alpha is done"])
+
     def test_sound_only_and_off(self):
         for setting, played in (("sound", ["done"]), ("off", [])):
             hub = self.make(unspoken_end=setting)
