@@ -966,8 +966,14 @@ clicks.append(told == [("reset", "Colors")] * 2)
 KEYS_AT = 70 + 35 * [s["name"] for s in SETTINGS if not s.get("under")].index("Keys")  # the sections at the left, 35 apart
 send(type="settings", open=True, quiet=True, sections=SETTINGS, section="Hearing", click=[46, KEYS_AT])  # "Keys" at the left
 shot("settings-clicked-keys", 0.5)
-send(type="settings", open=True, quiet=True, sections=SETTINGS, click=[690, 230])  # the hotkey of "Details"
+send(type="settings", open=True, quiet=True, sections=SETTINGS, click=[700, 259])  # the hotkey of "Mute"
 shot("settings-typing-key", 0.5)
+# A combination another key already has, typed for Say It Again: the old key stays, and under
+# its name the window says why (what `settings.apply` gives; the same click ends the typing).
+send(type="settings", open=True, quiet=True, click=[700, 259], sections=[
+    {**s, "items": [{**i, "help": "Ctrl+Alt+M is already the key for Mute. Change that one first, or choose another.", "warn": True}
+                    if i["key"] == "overlay.hotkeys.repeat" else i for i in s["items"]]} for s in SETTINGS])
+shot("settings-key-refused", 0.5)
 print("  the settings window answers to clicks:", "yes" if all(clicks) else "NO (see above)")
 send(type="settings", open=False)
 time.sleep(0.3)
@@ -1021,7 +1027,7 @@ shot("focus-low", 0.8)
 for size in (75, 150):
     send(type="config", opaque=True, still=True, mode="focus", hotkeys=KEYS, size=size, **{**HERE, "offset_y": 40})
     b = shot(f"focus-low-{size}", 0.8)
-    if b and len(b.get("pieces", [])) > 1:
+    if b and len(b.get("pieces", [])) > 1 and f"focus-low-{size}".startswith(ONLY):  # skipped by --only, it was not left to settle
         apart = b["pieces"][1][1] + b["pieces"][1][3] - (b["y"] + b["h"])
         print(f"  focus-low-{size}: the details end {apart} px from the bar's end: "
               + ("the row level with its light" if abs(apart) <= 3 else "!! THE ROW IS NOT LEVEL WITH ITS LIGHT"))
