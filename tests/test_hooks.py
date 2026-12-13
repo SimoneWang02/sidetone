@@ -365,6 +365,15 @@ class TheCommand(unittest.TestCase):
                                                     "caffè-grades  idle     -     -    am_adam   muted"], done.stderr)
 
 
+class ALargePayload(unittest.TestCase):
+    def test_a_payload_over_16_mb_is_read_whole(self):
+        # A step's result can be that large (a big file read); cut, the hub cannot parse it.
+        payload = json.dumps({"tool_response": "y" * 17_000_000})
+        done = subprocess.run(["bash", "-c", '. "$1/hooks/lib.sh"; read_input; printf %s "${#input}"', "-", ROOT], input=payload,
+                              capture_output=True, text=True, env={**os.environ, "CS_RUN": "/dev/null/none"}, timeout=10)
+        self.assertEqual(done.stdout, str(len(payload)), done.stderr)
+
+
 class TheReminder(unittest.TestCase):
     def test_a_config_file_that_cannot_be_read_means_a_new_install(self):
         # jq then printed nothing, the three settings were read as empty words, and an empty

@@ -22,7 +22,7 @@ KOKORO_DIR=${KOKORO_DIR:-$HOME/.local/share/kokoro}
 # The hook's input into $input. Not $(cat): starting cat is 1.4 ms (uutils' on Ubuntu 26.04, measured).
 # bash 5 reads a pipe in blocks itself; an older one does it byte by byte or has no -N, and keeps cat.
 read_input() {
-  if [ "${BASH_VERSINFO[0]}" -ge 5 ]; then IFS= read -r -N 16777216 input || :; else input=$(cat); fi
+  if [ "${BASH_VERSINFO[0]}" -ge 5 ]; then IFS= read -r -N 2147483647 input || :; else input=$(cat); fi
 }
 
 voice_off() { [ -e "$HOME/.claude/voice-off" ]; }
