@@ -6,7 +6,7 @@ try {
                   'System.Windows.Forms', 'System.Drawing'
     Add-Type -AssemblyName $assemblies
     $source = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'Overlay.cs')
-    Add-Type -TypeDefinition $source -ReferencedAssemblies $assemblies
+    Add-Type -TypeDefinition $source -ReferencedAssemblies $assemblies -IgnoreWarnings
     [ClaudeSpeaks.Overlay]::Run()
 } catch {
     $message = (($_ | Out-String) -replace '\s+', ' ' -replace '["\\]', "'").Trim()

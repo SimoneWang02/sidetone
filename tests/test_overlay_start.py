@@ -121,6 +121,17 @@ class CompilingTheWindow(unittest.TestCase):
             program = overlay.build(os.path.join(ROOT, "overlay", "Overlay.cs"), said.append, folder)
             self.assertTrue(program and os.path.isfile(program), said)
 
+    def test_the_script_used_where_that_compiler_is_missing_compiles_it_too(self):
+        # PowerShell's Add-Type takes a compiler warning for an error unless told otherwise; the
+        # compiler above does not. With no input the window says it is ready and ends.
+        import json
+        import subprocess
+        with mock.patch.dict(os.environ, {"SIDETONE_OVERLAY": "script"}):
+            command = overlay.command(os.path.join(ROOT, "overlay", "overlay.ps1"))
+        self.assertEqual(command[0], "powershell.exe")
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, cwd="/mnt/c/Windows", timeout=300)
+        self.assertEqual(json.loads(done.stdout.splitlines()[0]), {"type": "ready"})
+
 
 if __name__ == "__main__":
     unittest.main()
