@@ -266,6 +266,9 @@ CARD = {"white": "@('#FFFFFF')", "dark": "@('#1E1E1E')"}.get(
     BEHIND, "'#FFFFFF','#F4F4F4','#1E88E5','#FFFFFF','#E53935','#FDD835','#FFFFFF','#43A047','#111111','#FFFFFF'")
 
 
+GROUND = "#1E1E1E" if BEHIND == "dark" else "#FFFFFF"  # the card's own color, round the overlay in every picture over it
+
+
 def glass_shot(name, seconds=12):
     """Capture the see-through overlay over our own test card (never over the user's screen)."""
     if ONLY and not name.startswith(ONLY):
@@ -295,6 +298,10 @@ def glass_shot(name, seconds=12):
         elif others:
             print(f"  {name}: no picture kept, on the screen there was in the way: "
                   + "; ".join(sorted({f"{o.get('process') or o.get('kind')} at {o.get('area')}" for o in others})))
+        elif ask(do="count", path=f"{win(out)}\\{name}.png", color=GROUND).get("count", 0) < 100:
+            # Seen with the display asleep: the card says it is drawn and the screen never shows it.
+            drop(name)
+            print(f"  {name}: the test card is not in the copy of the screen (is the display asleep?), no picture kept")
         elif card.poll() is None:
             print(f"  {name}.png  (over the test card)")
         else:  # the card left while the picture was being taken
@@ -779,6 +786,15 @@ _from = next(i for i, item in enumerate(_page["items"]) if item["key"] == "overl
 send(type="settings", open=True, quiet=True, section="Overlay",
      sections=[{**s, "items": s["items"][_from:]} if s is _page else s for s in SETTINGS])
 shot("settings-overlay-character", 0.7)
+# The same page from Marks on: Seen Done under Settle Done Once Seen, then faint with its note
+# while checks do not settle.
+_from = next(i for i, item in enumerate(_page["items"]) if item["key"] == "heading.overlay.marks")
+for name, settle in (("settings-overlay-marks", True), ("settings-overlay-marks-unsettled", False)):
+    FakeHub.cfg.overlay["settle_seen"] = settle
+    send(type="settings", open=True, quiet=True, section="Overlay",
+         sections=[{**s, "items": s["items"][_from:]} if s["name"] == "Overlay" else s for s in settings_mod.describe(FakeHub())])
+    shot(name, 0.7)
+FakeHub.cfg.overlay["settle_seen"] = True
 # A color's list of ready colors, dropped down by a click on the Working dot: a window of its
 # own, whose place is reported with the settings window's.
 if not ONLY or "settings-colors-open".startswith(ONLY) or ONLY.startswith("settings-colors"):

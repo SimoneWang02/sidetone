@@ -191,6 +191,50 @@ if "edges" in WHAT:
     print(f"  edges: card over the row at {sum(sides)} of {len(sides)} places, changed sides {changes} time(s) on the way, "
           f"unsteady at {flips} place(s): " + ("steady" if flips == 0 and changes <= 1 else "!! THE CARD GOES BACK AND FORTH"))
 
+if "seen" in WHAT:  # Seen Done = Firmer where it meets the other looks (2026-12-13, the morning)
+    def seen(rows, context=None):
+        for row in rows:
+            row["seen"] = row["state"] == "done" and row["name"] != "data-pipeline"  # one done stays new
+            row["context"] = (context or {}).get(row["name"], row.get("context"))
+        return rows
+
+    def five(**more):
+        rows = sessions(**more)
+        for row, doing in zip(rows, ("done", "done", "working", "done", "needs_you")):
+            row["state"] = doing
+        return seen(rows)
+
+    HERE5 = dict(monitor=0, corner="bottom-right", offset_x=420, offset_y=200)
+    for firm in ("thin", "firmer"):
+        base = dict(seen_done=firm, **BASE)
+        send(type="config", mode="dots", size=100, still_lights=False, layout="bar", **HERE5, **base)
+        send(type="state", sessions=five(), history=HISTORY)
+        shot(f"s-{firm}", 0.8)
+        send(type="state", sessions=five(waiting={"sidetone": 2, "api-server": 12}, muted=("sidetone", "api-server")), history=HISTORY)
+        shot(f"s-{firm}-waiting-muted", 3.0)
+        send(type="state", sessions=seen(five(), {"sidetone": 45, "api-server": 92}), history=HISTORY)
+        shot(f"s-{firm}-context", 1.2)
+        send(type="config", mode="dots", still_lights=True, **HERE5, **base)
+        send(type="state", sessions=five(), history=HISTORY)
+        shot(f"s-{firm}-reduce-motion", 0.8)
+        send(type="config", mode="dots", still_lights=False, done_color="#F2F2F2", glass_color="#3A2E48", **HERE5, **base)
+        shot(f"s-{firm}-pale-done-color", 0.8)
+        send(type="config", mode="dots", done_color="#1B5E20", glass_color="#101418", **HERE5, **base)
+        shot(f"s-{firm}-dark-done-color", 0.8)
+        send(type="config", mode="dots", done_color=overlay.DEFAULTS["done_color"], glass_color=overlay.DEFAULTS["glass_color"], **HERE5, **base)
+        for size in (75, 150):
+            send(type="config", mode="dots", size=size, **HERE5, **base)
+            shot(f"s-{firm}-size-{size}", 0.8)
+        send(type="config", mode="focus", size=100, **HERE5, **base)
+        send(type="state", sessions=five(focus="sidetone"), history=HISTORY)
+        shot(f"s-{firm}-selected", 1.0)
+        send(type="config", mode="dots", layout="island", **HERE5, **base)
+        shot(f"s-{firm}-island", 1.2)
+        send(type="config", mode="dots", layout="bar", **HERE5, **base)
+        send(type="state", sessions=seen(crowd(20)), history=HISTORY)
+        shot(f"s-{firm}-twenty", 1.0)
+    send(type="config", seen_done="thin")
+
 if "still" in WHAT:  # Reduce Motion with working_motion lively: nothing moves, so nothing should be drawn
     send(type="config", mode="dots", monitor=0, corner="bottom-right", offset_x=420, offset_y=260, opaque=True, still=True, still_lights=True, working_motion="lively", hotkeys=KEYS)
     send(type="state", sessions=sessions(), history=HISTORY)
