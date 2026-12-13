@@ -188,6 +188,13 @@ One commit per change, each pushed.
   Contrast on the opaque bar (`#282D36`), brightest dot of each against the bar: check 5.2
   to 1 thin and 12.9 firmer, ring 2.5 and 4.3. With a dark Done color of one's own
   (`#1B5E20`) the thin check is 2.3 to 1 and the firmer one 17.8.
+- `538b61d` **Settle Done Once Seen no longer says "a thin outline"** (design's check of
+  c55db82, 06:40): the description ended "Then its check settles to a thin outline.",
+  untrue with Firmer; now "to an outline." One word, in the window. Design's numbers for
+  Firmer in its own pictures (`pictures/design/check3/`): check 9.8 to 1 opaque (thin
+  4.1), 8.0 over dark, 3.4 over white (thin 1.6). **For the author, from design:** over a
+  white window a Firmer seen check (3.4) is about as strong as a new done's (3.5); to
+  look at live, and if they read alike, Firmer's check at 65 %.
 - `4bed43d` **The picture tool keeps no glass picture without its test card** (Found 12).
   `glass_shot` counts the card's own color in the copy of the screen (296 dots at least in
   every good picture of design's, 20 at most in the wrong ones; the line is at 100) and
