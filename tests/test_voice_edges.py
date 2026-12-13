@@ -110,6 +110,30 @@ class WarmingTheVoice(unittest.TestCase):
         e.warm()
         self.assertEqual(e.made, [("Ready.", "af_heart")])
 
+    def test_only_a_line_of_kokoro_holds_it_off(self):  # a copied voice or a recording does not touch its libraries
+        made = []
+        e = tts.KokoroEngine("", 1.0, "af_heart")
+        e.kokoro = types.SimpleNamespace(create=lambda text, **_: made.append(text) or (np.zeros(24, np.float32), 24000))
+        e.voices, e.clones = {"af_heart"}, {"clone:Mine": ""}
+        e._clone_pcm = lambda text, voice: b"\0\0"
+        e._make("Hello.", "clone:Mine")
+        e.warm()
+        self.assertEqual(made, ["Ready."])
+        e.warm()
+        self.assertEqual(made, ["Ready."])
+
+    def test_two_prompts_at_once_make_it_once(self):
+        e = self.engine()
+        e._make = lambda text, voice: e.made.append((text, voice)) or setattr(e, "made_at", time.monotonic())
+        with e._making:  # a line is being made: both wait for it
+            both = [threading.Thread(target=e.warm) for _ in range(2)]
+            for t in both:
+                t.start()
+            time.sleep(0.2)
+        for t in both:
+            t.join(5)
+        self.assertEqual(e.made, [("Ready.", "af_heart")])
+
     def test_the_engine_makes_a_short_sentence_and_keeps_what_was_made_ahead(self):
         e = self.engine()
         e.warm()
@@ -132,6 +156,12 @@ class WarmingTheVoice(unittest.TestCase):
         self.assertTrue(wait_for(lambda: queue.current is not None))
         queue.warm()
         self.assertFalse(warmed.wait(0.1))
+        self.assertTrue(queue.wait_idle(5))
+        queue.pause()  # you are talking: a line that comes now waits
+        queue.put(tts.Utterance(text="Later.", voice="af_heart", session="a"))
+        queue.warm()
+        self.assertFalse(warmed.wait(0.1))
+        queue.resume()
         self.assertTrue(queue.wait_idle(5))
         queue.warm()
         self.assertTrue(warmed.wait(2))

@@ -148,7 +148,7 @@ class KokoroEngine:
         # When the line's last word will have played (time.monotonic()); infinity until it is
         # with the player. A cut after it was heard, so it is not said again.
         self.heard_at = math.inf
-        self.made_at = -math.inf  # when a sentence was last made, for warm()
+        self.made_at = -math.inf  # when Kokoro itself last made a sentence, for warm()
 
     def _session(self, path: str):
         """An onnxruntime session for the model at `path`, on the graphics card when wanted and
@@ -414,11 +414,12 @@ class KokoroEngine:
         libraries the voice runs on: the next line read them from disk, 200 ms on the card in
         place of 50. In a voice of Kokoro's own: a copied voice would load Pocket TTS."""
         voice = self.fallback_voice if self.fallback_voice in self.voices else min(self.voices, default="")
-        if self.kokoro is None or not voice or time.monotonic() - self.made_at < self.QUIET:
+        if self.kokoro is None or not voice:
             return
         try:
-            with self._making:
-                self._make("Ready.", voice)
+            with self._making:  # read here, not before: two prompts at once would both find it quiet
+                if time.monotonic() - self.made_at >= self.QUIET:
+                    self._make("Ready.", voice)
         except Exception:  # noqa: BLE001  only a head start
             pass
 
@@ -432,7 +433,6 @@ class KokoroEngine:
     def _make(self, text: str, voice: str) -> bytes:
         import numpy as np
 
-        self.made_at = time.monotonic()
         if voice.startswith(("sample:", "rec:")):  # the recording, whatever the text
             import sndfile
 
@@ -447,6 +447,7 @@ class KokoroEngine:
             return self._clone_pcm(text, voice)
         if voice.startswith("zh:"):
             return (np.clip(self._zh_pcm(text, voice[3:]), -1, 1) * 32767).astype("<i2").tobytes()
+        self.made_at = time.monotonic()
         samples, _ = self.kokoro.create(text, voice=self.custom.get(voice, voice), speed=self.speed, lang=voice_lang(voice))
         return (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
 
