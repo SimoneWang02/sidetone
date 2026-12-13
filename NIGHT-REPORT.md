@@ -8,7 +8,8 @@ Status: list done at about 01:00 (started 00:34). The orchestrator's next job (f
 01:24) done at 01:45: section 8. The merge rehearsal (02:25) done at about 02:50: section 9.
 The worktree `~/personal/sidetone-swarm/flaky` holds the rehearsal merge (a5fdb14) for the
 final one. Morning (06:09): voice's two claims measured again, both hold: section 10. The
-final merge rehearsal comes when the orchestrator asks (about 08:30).
+final merge rehearsal (07:24) done at 07:40: section 9, "The final rehearsal". All six branches
+merge, 804 tests pass twice.
 
 **The point, first.** Claude Code still does not speak, nine versions on, and nothing found
 speaks while the reply streams; one new rival on Windows comes close in features. Nothing in
@@ -375,6 +376,49 @@ adds hub's one line, as both their reports already say.
   `test_timing.py`: nothing at either delay.
 - **Scratch**: `~/personal/sidetone-swarm/hubtip` (hub's tip da797a9, clean) was made for the
   loops; removed after this section. Nothing left in `/tmp`.
+
+### The final rehearsal (the orchestrator's job of 07:24)
+
+**The point**: all six branches merge onto main with one conflict in code, a planned one, and
+the full suite passes twice on the merged tree: 804 tests, 138.4 s and 139.7 s, hub's two
+roll-call tests included. Nothing to send to an owner.
+
+**Tips merged**, fetched and checked against the orchestrator's list, in this order onto main
+85899a1 (every branch's base): hooks `b6e3256`, hub `b7457c0`, voice `fa45a4f`, overlay
+`362f022`, design `2b2588b`, scout `6d6b56a`. Result `8b6f808` in
+`~/personal/sidetone-swarm/flaky`, detached, nothing pushed; each tip is an ancestor of it.
+
+- **Conflicts**:
+  - `NIGHT-REPORT.md`, add/add at the hub, voice, overlay, design and scout merges: I kept
+    hooks' copy each time (the first merged). The merged tree's report is hooks' alone; the
+    others stay on their branches.
+  - `hub/hub.py:369-370`, hub against voice, in `_apply` under `UserPromptSubmit`: hub changed
+    the line `s.turn_started, s.spoken = ...` to also reset `s.turn_ended`, and voice added
+    `self.speech.warm()` right under that line (bd25114, the one line both reports name for
+    the merge). Kept both: hub's line, then `self.speech.warm()`. Only one call of `warm()` in
+    the tree (hub's branch has none).
+- **Files two branches both changed** (106 files in all, 114 changes): `NIGHT-REPORT.md`
+  (all six); `hub/hub.py` (hub, voice; the conflict above, nothing else of voice's in it);
+  `hub/overlay.py` (hub adds the `roll_call` hotkey, overlay adds `seen_done`: different keys of
+  `DEFAULTS`, merged by itself); `hub/settings.py` (hub adds the Roll Call line under Keys;
+  overlay adds Seen Done, and refuses a key another hotkey already has: merged by itself).
+- **Where they meet, read by hand**: overlay's refusal (`_taken_by`) goes through every
+  hotkey, hub's new `roll_call` among them. Its default is empty, so it clashes with nothing;
+  given a key another has, it is refused with the label "Roll Call", found from hub's line in
+  `SECTIONS`. No method name is defined twice across `hub.py`, `talk.py` and
+  `permissions.py` (the break of 2026-12-07).
+- **Hooks on the merges**: each merge that needed resolving was committed through the
+  pre-commit hook, so the quick tests passed on the tree after hub, voice, overlay, design and
+  scout were each added; the hooks merge completed by itself, without the hook.
+- **Full suite**, hub's `swarm-notes/test_roll_call_meets.py` copied into `tests/` (left
+  uncommitted in the merged tree), run with `swarm-notes/flaky/run.sh` (the silent variables
+  of RULES.md, own folders, a 4 GB scope): run 1, 804 tests in 138.4 s, OK; run 2, 804 in
+  139.7 s, OK. No other test run was going (load 1.0 to 2.2), so this is the quiet case; the
+  crowded runs of the night (section 8) are where flaky tests showed. Summary in
+  `swarm-notes/final/summary.txt`.
+- **Not checked**: that the two roll-call tests fail on either branch alone (hub's report says
+  so); runs under load; the overlay itself (`Overlay.cs` changed on overlay's branch only, and
+  no picture was taken of the merged tree).
 
 ## 10. Voice's two claims, measured again (the orchestrator's job of 06:09)
 

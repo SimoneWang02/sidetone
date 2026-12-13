@@ -1,0 +1,14 @@
+== run 1
+run 1 start 07:29:59 load 2.21 2.01 1.03
+other unittest runs at start: 0 (this one not yet started)
+Ran 804 tests in 138.392s
+
+OK
+run 1 end 07:32:18 rc 0 seconds 138.741618352 load 1.01 1.77 1.08
+== run 2
+run 2 start 07:32:18 load 1.01 1.77 1.08
+other unittest runs at start: 0 (this one not yet started)
+Ran 804 tests in 139.700s
+
+OK
+run 2 end 07:34:37 rc 0 seconds 139.909817120 load 1.00 1.61 1.12
