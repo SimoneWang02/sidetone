@@ -5,8 +5,9 @@ they were written are in `swarm-notes/` (Claude Code changes, a lab's events, tw
 helpers' notes, the transcript count script).
 
 Status: list done at about 01:00 (started 00:34). The orchestrator's next job (flaky tests,
-01:24) done at 01:45: section 8. The merge (brief item 5) waits for the orchestrator; the
-worktree `~/personal/sidetone-swarm/flaky` (main, 85899a1, clean) is kept for it.
+01:24) done at 01:45: section 8. The merge rehearsal (02:25) done at about 02:50: section 9.
+The worktree `~/personal/sidetone-swarm/flaky` holds the rehearsal merge (a5fdb14) for the
+final one.
 
 **The point, first.** Claude Code still does not speak, nine versions on, and nothing found
 speaks while the reply streams; one new rival on Windows comes close in features. Nothing in
@@ -313,3 +314,63 @@ one-line mend tried; both are in the owners' inboxes. Nothing else failed.
 - **Not checked**: rounds of four or more copies; the full suite on the other branches' tips
   (that is the merge rehearsal); whether the mend should also bound the wait with a clearer
   failure message than the 2 s loop's.
+
+## 9. Merge rehearsal (the orchestrator's job of 02:25)
+
+**Tips merged** (in this order, onto main 85899a1): hooks `4ca9b5a`, hub `da797a9` (its local
+tip; pushed later), voice `fb1170c`, overlay `19a5001`, design `d8ee5f2`, scout `2cf6d66`.
+Result `a5fdb14` in `~/personal/sidetone-swarm/flaky`, nothing pushed. Since then hooks
+(`9f51557`), voice (`a2c0412`) and overlay (`5ad2b7f`) moved on: the final rehearsal takes
+those.
+
+**The point**: no code conflict; two full runs on the merged tree, 774 tests, one failure in
+one run, which is not the merge: a new test of hub's that is flaky on hub's tip alone, proven
+and mended in a scratch copy, in hub's inbox. Voice's warm-up has no caller until the merge
+adds hub's one line, as both their reports already say.
+
+- **Conflicts**: only `NIGHT-REPORT.md`, added by hooks, hub, voice, design and scout (overlay
+  has none yet): add/add at the hub, voice, design and scout merges. No other file is changed
+  by two branches (78 files in all). For the rehearsal I let `-X ours` settle that one file,
+  safe only because the file count shows nothing else can conflict; the report in the merged
+  tree is a blend and means nothing. For the real merge: keep the reports on their branches
+  (as on 2026-12-07) or move each to a file of its own first. `swarm-notes/` of design and
+  scout land in one folder with no clash; whether they belong in main is the author's call.
+- **No hook ran on these merges**: a merge that completes by itself makes its commit without
+  the pre-commit hook, and `.githooks` has no `pre-merge-commit`. The two full runs below are
+  the check instead.
+- **Full suite on the merged tree**, isolated as RULES.md says, in a 4 GB scope, beside the
+  others' tests: run 1, 774 tests in 137.6 s, 1 failure; run 2, 774 in 137.9 s, all pass. Load
+  1.2 to 5.3.
+- **The failure**: `test_prompts_at_once.SaidAtOnce.test_a_notice_is_said_once_the_agent_whose_prompt_was_said_has_ended`
+  (hub's c8dd0c1), "['I need your input'] != ['Permission needed: Run tests', 'I need your
+  input']". On hub's tip alone, looped: 0 of 300 quiet, 1 of 300 under load (8 busy loops); on
+  the merged tree 0 of 300 under load. So not caused by the merge. Cause: the test sends the
+  next notice without waiting for the first line to be said, and a session's newer needs-you
+  line replaces its waiting one (`hub/tts.py:707-709`, right for the product). Made to fail
+  every time by starting the speech worker 0.3 s late (`swarm-notes/merge/repro_notice.py`);
+  one added line (wait for the first line, as the sibling test does) passes 3 of 3 that way and
+  0 of 300 under load. In hub's inbox.
+- **Where the branches meet, read by hand**:
+  - The speech-to-text model's life: hub now counts `whisper_unload_minutes` again from each
+    press of the talk key (`Talk._unload_later`, 9237f9f); voice warms the model on the card
+    with a pass on silence inside `load` (521bea6) and gives its memory back when let go
+    (1e5410f). They fit: the warm pass runs under `load`'s lock, which a real transcription
+    waits on, and the timer cannot fire during a hold.
+  - Voice's `SpeechQueue.warm()` (49408c1, 8cb8289) has no caller in the merged tree. Hub's
+    report has the one line for the merge (`self.speech.warm()` in `_apply`), asked by voice
+    and the orchestrator. Planned, not a gap; the final rehearsal should include it.
+  - My clone-test mend is in voice's branch (76b500a), so the merged tree has it.
+- **A probe for more of the same**: `swarm-notes/merge/late_start.py` runs a test file with the
+  speech worker starting late, which shows tests that assume a line leaves the queue at once.
+  At 20 ms (a delay a busy machine can give) on hub's tip: the test above, plus
+  `test_hub.State.test_a_turn_from_prompt_to_stop` (hub, on main since 12-07: a waiting "I need
+  your input" replaced by "alpha is done") and
+  `test_voice_edges.WhereTalkingMeetsTheRest.test_words_for_a_session_whose_turn_ends_while_you_talk_reach_it_once`
+  (voice: "Sent." goes ahead of a waiting "A is done."). Neither failed in tonight's 11 full
+  runs: latent, sent as lower priority to hub and voice. At 0.3 s, 11 tests of `test_hub.py`
+  and 3 of `test_voice_edges.py` fail, but that delay is beyond a real scheduler's and many of
+  them test the queue's order on purpose; not reported. `test_prompts_at_once.py`,
+  `test_silent_end.py`, `test_session_keys.py`, `test_talk_order.py`, `test_long_day.py`,
+  `test_timing.py`: nothing at either delay.
+- **Scratch**: `~/personal/sidetone-swarm/hubtip` (hub's tip da797a9, clean) was made for the
+  loops; removed after this section. Nothing left in `/tmp`.
