@@ -115,8 +115,11 @@ One commit per change, each pushed.
   change or after a minute. The bar's and the island's focus keys may share a combination
   (only one pair is claimed at a time). Reset of Keys still puts swapped keys back; if a key
   outside the window (`jump`) has a default's combination, the reset is refused whole, not
-  left half done; that key is named "Go to the Terminal", as it was in the window (a second
-  small commit). No change in the overlay. Design read the sentence in the window's red on
+  left half done, and the window says so under the key that could not go back: "Not reset:
+  Ctrl+Alt+R is already the key for Go to the Terminal (jump in config.json). Change that
+  one first, or choose another." (`after/settings-key-refused-reset.png`, two lines, nothing
+  cut). Design found that this refusal first came with no word in the window; mended in a
+  third small commit, with the test. No change in the overlay. Design read the sentence in the window's red on
   the card: 6.0 to 1. Tests: `tests/test_settings.py`
   `test_a_key_another_hotkey_has_is_refused_and_the_window_says_why`,
   `test_keys_that_may_be_the_same`, `test_no_two_keys_of_a_new_install_are_the_same`,
@@ -278,7 +281,9 @@ both mended 2026-12-13.
   pair in use of `focus_prev`/`focus_next` and `focus_left`/`focus_right` is claimed, so
   the two pairs may be the same. `reset` of Keys checks every key first with the ones being
   reset left out, so swapped keys go back, and refuses whole when a key outside the section
-  has a default's combination. Before, Windows gave the second key to nobody and the window
+  has a default's combination (only `jump`, named "Go to the Terminal (jump in
+  config.json)"), with the same note under the key that could not go back, begun "Not
+  reset:". Before, Windows gave the second key to nobody and the window
   showed both as set.
 
 **features.md**, at the bar's placing:
@@ -381,3 +386,7 @@ each fix (they fail there) and read the rest. Two limits it named, both left as 
   second monitors while the bar is on it puts the bar on the other second monitor, not the
   main one. Before tonight that showed at the next session; now at once. Not tried by
   either of us (one and two monitors here).
+
+Design's second look at the branch (02:45, `pictures/design/check2/`): the character fix, the
+placed-again fix and the key's name are right in its pictures; it found the silent Reset
+above, since mended.
