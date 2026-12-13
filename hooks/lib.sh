@@ -1,6 +1,11 @@
 # Shared paths and hub client for the hooks (sourced, not executed).
 # The hub (hub/hub.py) does the speaking when it is running; every hook can also work without it.
-CS_ROOT=${CS_ROOT:-$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)}
+if [ -z "${CS_ROOT:-}" ]; then
+  case ${BASH_SOURCE[0]} in   # a subshell is 0.33 ms of every hook (measured); only a relative path needs it
+    /?*/hooks/lib.sh) CS_ROOT=${BASH_SOURCE[0]%/hooks/lib.sh} ;;
+    *) CS_ROOT=$(cd "${BASH_SOURCE[0]%/*}/.." && pwd) ;;
+  esac
+fi
 if [ -z "${CS_RUN:-}" ]; then
   if [ -n "${XDG_RUNTIME_DIR:-}" ]; then CS_RUN=$XDG_RUNTIME_DIR/sidetone; else CS_RUN=/tmp/sidetone-$UID; fi
 fi
