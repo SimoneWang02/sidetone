@@ -10,8 +10,8 @@ orchestrator.
 **The point, first.** Claude Code still does not speak, nine versions on, and nothing found
 speaks while the reply streams; one new rival on Windows comes close in features. Nothing in
 Claude Code 2.1.339 to 2.1.346 breaks Sidetone. Three things are worth knowing: hooks now say
-the model's real context window; in Claude Code's graphical VS Code panel the line can only
-come after each message ends, and nobody has tried Sidetone there; and Claude Code already
+the model's real context window; in Claude Code's graphical VS Code panel the line most likely
+comes only after each message ends, and nobody has tried Sidetone there; and Claude Code already
 pushes "needs you" to Anthropic's phone app, so Sidetone's own phone ideas can wait or go. My
 three to build first: the version check with the `Interrupt` event, background sessions that
 get the voice instruction at their start, and a roll call key. Two borrowed ideas measured and
@@ -27,8 +27,9 @@ Ranked by how much it would hurt a user.
    14 days have `"entrypoint": "cli"`; `docs/dev/` never mentions the panel). Claude Code's
    docs say the VS Code extension and Claude Desktop host Claude Code through the Agent SDK,
    and that there `MessageDisplay` "runs once per assistant message ... after the message
-   completes" (hooks.md, MessageDisplay). So in the panel the spoken line cannot start while
-   the reply streams: it comes at the message's end. The panel also has no terminal, so
+   completes" (hooks.md, MessageDisplay). That sentence names "Agent SDK queries", not the
+   panel, so most likely, not surely: in the panel the spoken line cannot start while the
+   reply streams, only at the message's end. The panel also has no terminal, so
    following the terminal, Jump, clear and the extension's Escape have nothing to act on;
    whether `listen.sh`'s `asyncRewake` wakes a panel session is not known. VS Code is where
    70 to 76% of developers work (`docs/dev/developers.md`), and the panel is what Claude
@@ -105,11 +106,11 @@ session. ★ marks the three I would build first. Sizes: S is under a day, M one
 | # | What | Who, how often | Latency saved | Size | Setting (default keeps today) | Depends on |
 |---|---|---|---|---|---|---|
 | 1 ★ | **Version check, then the `Interrupt` event.** `install.sh` and `sidetone status` say the Claude Code version and what is needed (2.1.339 or later); then an `Interrupt` hook: the light leaves "working" the moment Esc or a denial ends the turn, and the cancel key's "Stopped" comes when the turn really ends | everyone installing; Esc about 5 times a day for the author, plus every denial and cancel | a broken first start (Claude Code shows a dialog for an event it does not know); about 3 s of a stale light after Esc (today read from the session file); "Stopped" on time | S + S | none needed: nothing looks different, it is sooner | step 5, with the author; the snippet gains `Interrupt` only after the check exists |
-| 2 ★ | **Sessions without a typed prompt get the voice instruction.** Background sessions (`claude --bg`, Agent View) and sessions started with their task never get the reminder (`UserPromptSubmit` output does not reach a background session, `docs/dev/facts.md`). Give it from `SessionStart` when the session has no terminal | Agent View users (Anthropic's own multi-session way, growing); the swarm nights | today such a session says only "<title> is done" (since 12-07); with it, what it did | S | "Voice Instruction at Start", on for sessions with no terminal only (today: nothing) | a test against a silent hub; facts.md says such sessions also took the focus with each prompt (2026-11-30, not re-checked tonight) |
+| 2 ★ | **Sessions without a typed prompt get the voice instruction.** Background sessions (`claude --bg`, Agent View) and sessions started with their task never get the reminder (`UserPromptSubmit` output does not reach a background session, `docs/dev/facts.md`). Give it from `SessionStart` when the session has no terminal | Agent View users (Anthropic's own multi-session way, growing); the swarm nights | today such a session says only "<title> is done" (since 12-07); with it, what it did | S | "Voice Instruction at Start", off (today); I recommend on, for sessions with no terminal only (section 5) | a test against a silent hub; facts.md says such sessions also took the focus with each prompt (2026-11-30, not re-checked tonight) |
 | 3 ★ | **Roll call.** One key says one short line for all sessions, waiting ones first: "Two need you: api, docs. Tests is working. Three are done." | anyone with three or more sessions, eyes elsewhere; a few times a day | replaces a look at the overlay; the only eyes-free way to know where everything stands | S | "Roll Call" key, none by default (pick one in Keys) | nothing; the hub has every state. Already listed in `TODO.md` step 4 (from Happy); Heard sells the same as "Two things need you" |
 | 4 | **Away from the desk: point to Claude Code's own push.** Claude Code pushes "needs you" to the Claude phone app for Remote Control sessions (`/config`, "Push when actions required"; a maintainer's comment on issue 29438, not tried here) and Remote Control answers prompts from the phone | anyone who leaves the desk | minutes to hours: today nothing reaches an empty room | a README paragraph | none | the documentation step (7). Makes most of "Later: away from the PC" unneeded: no phone work of our own until this is tried |
 | 5 | **The context arc's window from the hook.** Since 2.1.345, `Stop` and tool hooks carry `context_window.context_window_size`. Use the smaller of it and `context_window` (400K) | anyone on a model with a window under 400K; nobody on the author's models (all 1M) | none; a right arc | XS | none, a mend | nothing |
-| 6 | **tmux panes without VS Code.** Session files now hold `"tmux": "<session>:@<window>.%<pane>"` when Claude Code runs in tmux. Jump selects the pane, the cancel and clear keys `send-keys` to it, and a tmux `pane-focus-in` hook tells the hub which session you look at | tmux users (worktrees plus tmux is the common setup, `developers.md`); today the focus, Jump, clear and Escape are VS Code only | the same as the extension gives VS Code users | M | on when the file names a pane, "Follow tmux" | after the first version, unless the author wants tmux users in it |
+| 6 | **tmux panes without VS Code.** Session files now hold `"tmux": "<session>:@<window>.%<pane>"` when Claude Code runs in tmux. Jump selects the pane, the cancel and clear keys `send-keys` to it, and a tmux `pane-focus-in` hook tells the hub which session you look at | tmux users (worktrees plus tmux is the common setup, `developers.md`); today the focus, Jump, clear and Escape are VS Code only | the same as the extension gives VS Code users | M | "Follow tmux", off | after the first version, unless the author wants tmux users in it |
 | 7 | **Check the VS Code panel** (section 1, item 1). Not an addition: an hour to learn what works there | everyone who uses Claude Code's VS Code panel | unknown until tried | S to try; unknown to mend | none | the author's VS Code, or a lab through the Agent SDK |
 | 8 | A terminal that needs you turns amber (cmux's rings), with the same write as the tint | people who look at their terminals more than the overlay | a glance | S | "Needs You Tint", off | `TODO.md` step 4 has it; a look, so a picture first |
 
@@ -146,7 +147,11 @@ session. ★ marks the three I would build first. Sizes: S is under a day, M one
    ("check what it does before building any of this"); it now pushes prompts and finished
    tasks to the Claude app and answers prompts there. If it is enough, the section becomes a
    README paragraph.
-3. **Roll call's words**: count first ("Two need you: api, docs"), or name by name ("api needs
+3. **"Voice Instruction at Start" on by default** (proposal 2)? The rules for tonight keep
+   today's behaviour as the default, so it is proposed off. I recommend on for sessions with no
+   terminal only: they are silent today but for "<title> is done", and a typed session keeps
+   its reminder on every prompt as now, so nothing changes for it.
+4. **Roll call's words**: count first ("Two need you: api, docs"), or name by name ("api needs
    you, docs needs you, tests is working")? I recommend count first, as Heard does: it is
    shorter with many sessions and the first word says if anything waits.
 
