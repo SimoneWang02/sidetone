@@ -41,6 +41,9 @@ class Installing(unittest.TestCase):
                     "CS_RUN": os.path.join(self.tmp, "run"), "CS_STATE": self.tmp,
                     "KOKORO_DIR": os.path.join(self.tmp, "kokoro"), "CODE_LOG": self.log}
         self.env.pop("CODE_FAILS", None)
+        # Nothing is fetched, whatever install.sh a test runs: run against an older one (to see
+        # the test fail), the wrong-code test fetched the real voice, 338 MB into /tmp.
+        self.stand_in("curl", "#!/bin/sh\necho FETCHED by curl\nexit 1\n")
 
     def stand_in(self, name, text="#!/bin/sh\nexit 0\n"):
         path = os.path.join(self.bin, name)
